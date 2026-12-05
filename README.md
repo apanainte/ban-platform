@@ -1,6 +1,6 @@
 # BAN members platform (MVP)
 
-A members platform for the BEST Alumni Network (BAN). BEST alumni apply on the website and pay a yearly membership through Stripe. An admin approves them. Only members with a paid, current membership can sign in. Members choose their mailing lists and join the WhatsApp community. Admins see who is a member, until when, and who is on which list.
+A members platform for the BEST Alumni Network (BAN). BEST alumni apply on the website. An admin reviews each application. If it is accepted, the applicant pays a yearly membership through Stripe and becomes a member. Only members with a paid, current membership can sign in. Members choose their mailing lists and join the WhatsApp community. Admins see who is a member, until when, and who is on which list.
 
 **Agents working in this repo (Claude, Grok Bot, Gemini or any other) read [CLAUDE.md](CLAUDE.md) first.** It holds the git rules and the data rules.
 
@@ -39,7 +39,7 @@ The exact header is in [samples/registration-form-synthetic.csv](samples/registr
 | In **5 of 17 rows the payer email differs** from the registrant email, and payer names are spelled differently (initials, missing diacritics, capitals). | People are matched by a stable ID; a member can have several emails; never match on names. |
 | Phone numbers come without `+` and were fixed by hand in tab 2. | Store phones in E.164 (`+34…`), normalised on input. |
 | Local groups are free text (`Iasi`, `BEST Iasi`, trailing spaces, two cities in one cell). | A fixed list of local groups; several per person. |
-| Every confirmation email is a **draft that was never sent**; in tab 2 every row is "Not sent". | A welcome email after approval, with its status tracked. |
+| Every confirmation email is a **draft that was never sent**; in tab 2 every row is "Not sent". | An email at each step (application received, accepted, welcome after payment), with its status tracked. |
 | Diet and room wishes sit in free-text comments next to everything else. | Event data stays separate from member data (events come later). |
 | The second-participant and guest columns are empty in all 17 rows. | Guests are out of scope for now. |
 
@@ -49,45 +49,49 @@ The MVP is built and shown on **synthetic data**, with **Stripe in test mode on 
 
 ### The one rule behind everything
 
-**A person is an active member when their membership is approved, not suspended, and its end date is in the future.** "Expired" is never stored: it is computed from the end date on every request. So access ends by itself the moment the date passes, with no nightly job and no one having to click anything.
+**A person is an active member when their status is `member` and the end date of their paid membership is in the future.** "Expired" is never stored: it is computed from the end date on every request. So access ends by itself the moment the date passes, with no nightly job and no one having to click anything.
 
 ### Statuses
 
 | Status | Meaning | Can sign in to the member area |
 |---|---|---|
-| `pending_payment` | Filled in the form, hasn't paid yet | No |
-| `pending_approval` | Paid, waiting for an admin | No |
-| `approved` | Approved by an admin; **active** while the end date is in the future, **expired** after | Only while active |
-| `rejected` | An admin said no; the payment was refunded | No |
+| `applied` | Sent the application, waiting for an admin | No |
+| `rejected` | An admin said no | No |
+| `accepted` | An admin said yes; the last step is the payment | No (sees only the Pay page) |
+| `member` | Paid; **active** while the end date is in the future, **expired** after | Only while active |
 | `suspended` | Stopped by an admin; can be reactivated, never deleted | No |
 | `cancelled` | The member deleted their account | No |
 
-### Applicant: apply and pay
+The flow: **apply → an admin reviews → accepted → pay → member.** Nobody pays before they are accepted.
 
-- **R1. Application form** (public page). Fields:
+### Applicant: apply
+
+- **R1. Application form** (public page). No payment here. Fields, all required unless marked:
   - full name;
   - email;
   - WhatsApp number, stored in E.164;
-  - local BEST group(s), chosen from the fixed list;
-  - years in BEST (from–to);
-  - an optional note for the admins ("anything that helps us confirm you're a BEST alumnus").
-  - A consent checkbox in plain words: what we keep, why, and who sees it. There is no application without consent.
-- **R2. Payment.** After the form, the applicant goes straight to Stripe Checkout: a yearly subscription of €10. The price is found by its lookup key `ban_yearly`, never by a hard-coded ID. The status stays `pending_payment` until the webhook confirms the payment; then it becomes `pending_approval`.
-- **R3. After paying.** The applicant sees a page: "Thank you, an admin will check your application." The same text goes to the outbox (R22).
-- **R4. Applying twice.** The same email never creates a second person. If the payment wasn't finished, the applicant goes back to Checkout. If the person already applied or is already a member, they get a page that says so.
+  - **Are you a BEST alumnus?** (yes / no). With "no", the form explains that BAN is for BEST alumni and doesn't send;
+  - **local BEST group(s) (LBG)** where they were active, chosen from the fixed list, one or more;
+  - **LinkedIn profile URL**, checked to be a `linkedin.com/in/…` address. The admin opens it while reviewing; the platform doesn't fetch it;
+  - a consent checkbox in plain words: what we keep, why, and who sees it. There is no application without consent.
+- **R2. After sending.** The status is `applied`. The applicant sees a page: "Thank you, an admin will review your application." The same text goes to the outbox (R22).
+- **R3. Applying twice.** The same email never creates a second person. Someone who has already applied, been accepted or become a member gets a page that says where they are.
 
-### Admin: approve or reject
+### Admin: review
 
-- **R5. Approval queue.** Admins see every `pending_approval` application with all its fields and the payment.
-  - **Approve:** the status becomes `approved` and the end date is the end of the paid Stripe period. A welcome email goes to the outbox (R22).
-  - **Reject** (with a reason): the Stripe subscription is cancelled, the payment is refunded (test mode), the status becomes `rejected`, and an email goes to the outbox.
-  - Until there is an automatic check against BEST's member database (after the MVP), the admin checks by hand.
+- **R4. Review queue.** Admins see every `applied` application with all its fields, the LinkedIn link clickable. Until there is an automatic check against BEST's member database (after the MVP), the admin checks by hand.
+  - **Accept:** the status becomes `accepted`. The "accepted" email goes to the outbox (R22): congratulations, there is one step left to become a member, the payment, with a link to the website.
+  - **Reject** (with a reason, for the admins only): the status becomes `rejected` and a polite email goes to the outbox. No money is involved.
+
+### Accepted applicant: pay
+
+- **R5. Payment.** The link in the "accepted" email leads to sign-in (R7). An `accepted` person who signs in sees only a Pay page, which opens Stripe Checkout: a yearly subscription of €10. The price is found by its lookup key `ban_yearly`, never by a hard-coded ID. When the webhook confirms the payment, the status becomes `member`, the end date is the end of the paid Stripe period, and the welcome email goes to the outbox (R22). Only `accepted` people can reach Checkout.
 - **R6. Add or extend by hand.** For special cases, such as someone who paid outside Stripe, an admin can add a member or set their end date, with a required note.
 
 ### Sign-in: only for active members
 
 - **R7. Sign-in** by email magic link; a member can use any of their emails. The member area checks the rule above on the server, on every request, in one shared function covered by tests. A member whose end date was yesterday is refused today.
-- **R8. Not active.** Someone who signs in but isn't active sees only one page, which says why: waiting for payment, waiting for approval, expired on a given date, suspended, or rejected. An expired member gets a **Renew** button to Stripe Checkout; after the payment their end date moves one year on. Nothing else is visible to them.
+- **R8. Not active.** Someone who signs in but isn't active sees only one page, which says why: application under review, rejected, expired on a given date, or suspended. An `accepted` person gets the **Pay** page (R5). An expired member gets a **Renew** button to Stripe Checkout; after the payment their end date moves one year on. Nothing else is visible to them.
 - **R9. Admins.** The `admin` role is separate from membership. An admin always reaches the admin area. The first admin is created by the seed or by a command, never through the website.
 
 ### Member area
@@ -111,7 +115,7 @@ The MVP is built and shown on **synthetic data**, with **Stripe in test mode on 
 ### Admin area
 
 - **R16. Dashboard.**
-  - The number of members by state: active, pending approval, expired, suspended.
+  - The number of people by state: applications to review, accepted but not paid yet, active, expired, suspended.
   - Who joined this month, and who left (expired, cancelled or suspended).
   - Who expires in the next 30 days.
 - **R17. Members table.** One row per person. Sort by end date, filter by state, search by name or email. Each row shows:
@@ -133,8 +137,9 @@ The MVP is built and shown on **synthetic data**, with **Stripe in test mode on 
 
 - **R22. Outbox, not sending.** In the MVP every email is written to an `outbox` table, and admins see it in the admin area; nothing is really sent. The emails:
   - application received;
-  - welcome: how to sign in, what membership gives, the mailing lists, the WhatsApp community, and a LinkedIn link left as a placeholder;
-  - rejected, with the reason;
+  - accepted: congratulations, one step left, the payment, with the link (R4);
+  - rejected, polite and without the admins' reason;
+  - welcome, after the payment: how to sign in, what membership gives, the mailing lists, the WhatsApp community, and a LinkedIn link left as a placeholder;
   - renewed;
   - membership ended.
 
@@ -149,7 +154,7 @@ The MVP is built and shown on **synthetic data**, with **Stripe in test mode on 
 
 ### Decisions behind the MVP (2026-12-05)
 
-- **Pay first, then approval.** This is how Andrei described the flow. The cost: a rejected applicant has to be refunded (R5). If the board prefers approval before payment, only R2, R3 and R5 change.
+- **Approval first, then payment.** Nobody pays before an admin accepts them, so a rejection never needs a refund.
 - **No guest level in the MVP.** Only active members sign in. A free guest level that invites people to upgrade can come later.
 - **A Stripe subscription**, not a one-off payment, so renewals and failed cards follow from Stripe.
 - **Lists and WhatsApp are recorded and reconciled by hand**, not synced. Syncing with Google Groups needs BAN's Google admin rights; WhatsApp has no API for this.
@@ -165,10 +170,11 @@ The MVP is built and shown on **synthetic data**, with **Stripe in test mode on 
 
 | Table | What it holds |
 |---|---|
-| `people` | One row per person: name, WhatsApp number (E.164), years in BEST, admin note |
+| `people` | One row per person: name, WhatsApp number (E.164), LinkedIn URL, BEST alumnus (yes), admin note |
+| `applications` | The application: date, status, which admin reviewed it and when, the reason if rejected |
 | `emails` | Several per person, one primary; the sign-in identity |
 | `memberships` | Status (see Statuses), start date, end date, source (`stripe`, `manual`, `import`), Stripe customer and subscription IDs |
-| `payments` | Stripe IDs, amount, currency, date, refunded or not |
+| `payments` | Stripe IDs, amount, currency, date |
 | `local_groups`, `person_local_groups` | The fixed list of local BEST groups, several per person |
 | `roles` | Who is an admin |
 | `consents` | What the person agreed to, the text version, when |
@@ -192,13 +198,13 @@ Each milestone is small enough for one or two sessions and ends with something t
 - The shared "is active" function, with tests for every row of the Statuses table and for the day the end date passes.
 - Done when: one command resets the database and loads the seed, and the tests pass.
 
-**M2. Apply and pay** (R1–R4, R14, R15)
-- The application form, Stripe Checkout, the webhook, the outbox entry for "application received".
-- Done when: a test-card payment turns a new applicant into `pending_approval`; applying twice with one email creates one person; a repeated webhook event changes nothing; a renewal payment moves the end date one year on.
+**M2. Apply and review** (R1–R4, R22)
+- The application form, the review queue with accept and reject, the outbox and its view for admins.
+- Done when: a new application appears in the queue; "no" to "BEST alumnus" or a non-LinkedIn URL stops the form; applying twice with one email creates one person; accepting and rejecting each put the right email in the outbox.
 
-**M3. Approval and the sign-in gate** (R5–R9, R22)
-- The approval queue, approve and reject with refund, add or extend by hand, magic-link sign-in, the "not active" page with Renew, the outbox view for admins.
-- Done when: an approved member signs in; the same member with yesterday's end date is refused and can renew; suspended, rejected and pending people see only their status page; the welcome email is in the outbox.
+**M3. Pay and the sign-in gate** (R5–R9, R14, R15)
+- Magic-link sign-in, the Pay page, Stripe Checkout, the webhook, the "not active" page with Renew, add or extend by hand.
+- Done when: an `accepted` person pays with a test card and becomes an active member with the right end date; nobody else can reach Checkout; the same member with yesterday's end date is refused and can renew; applied, rejected and suspended people see only their status page; a repeated webhook event changes nothing; the welcome email is in the outbox.
 
 **M4. Member area** (R10–R13)
 - Profile, mailing lists, the WhatsApp link, the Customer Portal, data download, account deletion.
