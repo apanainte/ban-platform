@@ -197,7 +197,7 @@ Each milestone is small enough for one or two sessions and ends with something t
   3. **Tests:** `npm test`.
   4. **Build:** `npm run build`, with placeholder environment values.
   5. **Secret scan:** fails if anything in the repo looks like a key: `sk_live_`, `sk_test_`, `rk_live_`, `rk_test_`, `whsec_`, or a Supabase service-role key. Use gitleaks (free for personal repos) or a plain `grep` step, whichever is lighter; `.env.example` with empty values must pass.
-- Done when: `npm run dev`, `npm test`, `npm run lint`, `npm run typecheck` and `npm run build` all work on a fresh clone; the workflow is green on the M0 pull request; a test commit with a fake `sk_test_` key on a throwaway branch makes the secret scan fail (described in the pull request, the branch then deleted).
+- Done when: `npm run dev`, `npm test`, `npm run lint`, `npm run typecheck` and `npm run build` all work on a fresh clone; the workflow is green on the M0 pull request; the secret scan, run locally (`npm run scan:secrets`) on a temporary untracked file with a fake `sk_test_` key, fails, and the output is pasted in the pull request; the file is never committed and no extra branch is created.
 
 **M1. Data model and synthetic data**
 - The tables above, with row-level security.
