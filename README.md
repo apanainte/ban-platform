@@ -161,7 +161,7 @@ How BAN's current statuses map, for the import (R23):
 
 ### Emails
 
-- **R22. Outbox, not sending.** In the MVP every email is written to an `outbox` table, and admins see it in the admin area; nothing is really sent. The emails:
+- **R22. Outbox, not sending.** In the MVP every email is written to an `outbox` table, with its subject and body, and admins see it in the admin area; nothing is really sent. The texts are in [docs/emails.md](docs/emails.md), word for word, in BAN's voice. The emails:
   - application received;
   - already applied: where you are, with the right link (R3);
   - accepted: congratulations, one step left, the payment, with the link (R4);
