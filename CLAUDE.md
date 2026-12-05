@@ -19,8 +19,9 @@ Rules for every agent working in this repo: Claude Code, Grok Bot, Gemini or any
 - **Small pull requests:** one milestone step at a time, ideally under 400 changed lines. A large change is split.
 - **Commit messages:** an imperative subject under 72 characters (`Add phone normalisation to the importer`), a blank line, then why. End with a trailer naming the agent, for example `Co-Authored-By: Grok Bot` or `Co-Authored-By: Claude`.
 - **Never** force-push, rebase or rewrite history on a branch someone else works on, delete branches you didn't create, change repo settings, add collaborators, add or change remotes, or create releases and tags.
-- **Before you open a pull request:** `npm test` and `npm run lint` pass, and the branch is up to date with `main` (merge `main` into it; don't rebase a shared branch).
+- **Before you open a pull request:** `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` pass locally, and the branch is up to date with `main` (merge `main` into it; don't rebase a shared branch).
 - **Pull request description:** the milestone and step, what changed, how you tested it, which "Done when" criteria from the README are now met, and open questions. Open questions go here, not into guesses in the code.
+- **The checks must be green.** GitHub Actions runs lint, types, tests, build and the secret scan on every pull request (README, M0). A pull request with a red check isn't ready: fix it, don't switch the check off or weaken it. Changing the workflow needs Andrei's OK in the pull request.
 - **After the merge, clean up.** GitHub deletes the merged branch on GitHub by itself (repo setting since 2026-12-05). Delete your local copy too: `git switch main && git pull && git fetch --prune && git branch -d <branch>`. A branch is deleted only after its pull request is merged or closed, never right after a push, because deleting it closes the pull request. Don't keep old branches around; start each new task from an up-to-date `main`.
 
 ## How to work
