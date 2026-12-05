@@ -20,7 +20,9 @@ describe("findSecretsInText", () => {
     const restricted = shaped(["rk", "test", "FAKE000000000000"]);
     const restrictedLive = shaped(["rk", "live", "FAKE000000000000"]);
     const webhook = shaped(["whsec", "FAKE000000000000"]);
+    const secretKey = shaped(["sb", "secret", "FAKE000000000000"]);
     const barePrefix = shaped(["sk", "test", ""]);
+    const bareSecret = shaped(["sb", "secret", ""]);
 
     const text = [
       `token=${stripe}`,
@@ -28,8 +30,11 @@ describe("findSecretsInText", () => {
       `restricted=${restricted}`,
       `restrictedLive=${restrictedLive}`,
       `webhook=${webhook}`,
-      `NEXT_PUBLIC_SUPABASE_ANON_KEY=`,
+      `secret=${secretKey}`,
+      `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=`,
+      `SUPABASE_SECRET_KEY=`,
       `documented ${barePrefix}, stays`,
+      `documented ${bareSecret}, stays`,
       `anon=${jwt("anon")}`,
       `service=${jwt("service_role")}`,
     ].join("\n");
@@ -40,7 +45,8 @@ describe("findSecretsInText", () => {
       { line: 3, kind: "rk_test_" },
       { line: 4, kind: "rk_live_" },
       { line: 5, kind: "whsec_" },
-      { line: 9, kind: "supabase_service_role" },
+      { line: 6, kind: "sb_secret_" },
+      { line: 12, kind: "supabase_service_role" },
     ]);
   });
 });
