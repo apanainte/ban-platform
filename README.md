@@ -4,7 +4,7 @@ A members platform for the BEST Alumni Network (BAN). BEST alumni apply on the w
 
 **Agents working in this repo (Claude Code, Grok Build, Grok Bot, Cursor, Gemini or any other) read [AGENTS.md](AGENTS.md) first.** It holds the git rules and the data rules.
 
-Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton) merged; M1 (data model and synthetic data) merged; M2 next (2026-12-05).
+Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton), M1 (data model and synthetic data) and M2 (apply and review) merged; M3 next (2026-12-05).
 
 ## The problem
 
@@ -119,6 +119,8 @@ How BAN's current statuses map, for the import (R23):
 - **R8. Not active.** Someone who signs in but isn't active sees only one page, which says why: application under review, rejected, expired on a given date, or suspended. An `accepted` person gets the **Pay** page (R5). An expired member gets a **Renew** button to Stripe Checkout; after the payment their end date moves one year on. Nothing else is visible to them.
 - **R9. Admins.** The `admin` role is separate from membership. An admin always reaches the admin area. The first admin is created by the seed or by a command, never through the website. Admins sign in the same way (R7), from M2 on, before members can (M3).
 - **R9a. Who gets a sign-in link.** The sign-in page always answers the same: "If this email can sign in, a link is on its way." The server sends a link only to an email that belongs to a person who may sign in (in M2, only admins), so nobody learns from the page whether an address is known, and no stray accounts are created. On the first sign-in, the server links the Supabase Auth user to that person (`people.user_id`), matching any of their emails.
+  - **Known gap, kept in the MVP.** Supabase Auth's public API answers differently for an email that has an Auth user and one that doesn't (`POST /auth/v1/otp`: 200 or 422), and anyone can call it with the publishable key. Our page hides nothing from that API. The M2 review checked on the local stack: turning the email provider off, a captcha or an Auth hook don't make the answers match. In the MVP this is accepted: the online demo holds only synthetic people.
+  - **Before go-live,** the fix to build and test on the local stack: each Auth user gets an internal address (such as `<person id>@users.invalid`), never the person's real email; the server decides who may sign in, creates the link with `auth.admin.generateLink` for that internal address, and sends it to the real email by our own mail path. The public API then answers the same for every real email. It needs real sending ("After the MVP").
 
 ### Member area
 
@@ -212,7 +214,7 @@ How BAN's current statuses map, for the import (R23):
 | `NEXT_PUBLIC_SUPABASE_URL` | The Supabase project URL | No | M0 |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The Supabase publishable key (`sb_publishable_…`). It replaces `NEXT_PUBLIC_SUPABASE_ANON_KEY` from M0. | No | M1 |
 | `SUPABASE_SECRET_KEY` | The Supabase secret key (`sb_secret_…`). It bypasses row-level security, so only trusted server code uses it. | Yes | M2 |
-| `NEXT_PUBLIC_SITE_URL` | The site's address, for magic links and Stripe return pages (`http://localhost:3000` locally) | No | M3 |
+| `NEXT_PUBLIC_SITE_URL` | The site's address (`http://127.0.0.1:3000` locally). Required: every link in an email and every Stripe return page is built from it, never from the request's `Host` header, and the server fails if it is missing. | No | M2 |
 | `STRIPE_SECRET_KEY` | Stripe test secret key (`sk_test_…`, never `sk_live_`) | Yes | M3 |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret (`whsec_…`) | Yes | M3 |
 | `WHATSAPP_INVITE_URL` | The WhatsApp community invite link; a made-up one in the demo | Yes | M4 |
@@ -224,7 +226,7 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 | Table | What it holds |
 |---|---|
 | `people` | One row per person: member number (sequential, kept from BAN's list on import), name, WhatsApp number (E.164), LinkedIn URL, BEST Private Area link, BEST alumnus (yes or no), how they are connected (if not an alumnus), admin note |
-| `applications` | The application: date, status, which admin reviewed it and when, the reason if rejected |
+| `applications` | The application: date, status, which admin reviewed it and when. The rejection reason is only in `audit_log`, which only admins read |
 | `emails` | Several per person, one primary; the sign-in identity. Each has a kind: `personal` or `ban` (an @bestalumni.net address) |
 | `memberships` | Status (see Statuses), start date, end date, source (`stripe`, `manual`, `import`), Stripe customer and subscription IDs |
 | `payments` | Method (`stripe`, `bank_transfer`, `manual`), amount (any, such as 9.79 or 20), currency, date, Stripe IDs or bank reference |
@@ -233,9 +235,11 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 | `consents` | What the person agreed to, the text version, when |
 | `mailing_lists`, `list_subscriptions` | The lists; per person and list: wants it, is in the group, dates |
 | `whatsapp` | Per person: invite opened (date), in the community (date, ticked by which admin) |
-| `outbox` | Every email the platform would send: to, template, body, date |
+| `outbox` | Every email the platform would send: to, template, subject, body, date |
 | `audit_log` | Every admin action |
 | `stripe_events` | IDs of processed webhook events, so a repeated event is ignored |
+
+**Table privileges (since M2).** `anon` may only read; row-level security decides which rows. `authenticated` gets only the writes a policy allows: in M2, update `applications` and insert into `outbox` and `audit_log`. A table created later gets only `select` for both. A migration that adds a policy for a new write also grants that write, or the write fails with "permission denied".
 
 ## Milestones
 
@@ -296,7 +300,7 @@ Each milestone is small enough for one or two sessions and ends with something t
 - Inviting new BEST alumni to join as soon as they become alumni, only with their consent.
 - A free guest level, events and event registration, a LinkedIn sync.
 - Visual design and logo: the board has a mock-up. Until then the UI stays plain.
-- Going live: BAN's Stripe account, domain and hosting.
+- Going live: BAN's Stripe account, domain and hosting, and the sign-in fix in R9a.
 
 ## What needs other people (later)
 
