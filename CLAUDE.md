@@ -13,8 +13,8 @@ Rules for every agent working in this repo: Claude Code, Grok Bot, Gemini or any
 
 ## Git
 
-- **Never commit to `main`.** Every change goes on its own branch and through a pull request. Only Andrei merges.
-- **Branch name:** `<agent>/<milestone>-<short-task>`, lowercase and hyphenated, for example `grok/m1-seed-script`, `claude/m4-stripe-webhook`, `gemini/m2-phone-normalise`.
+- **Never commit to `main` and never push to `main`.** Every change goes on its own branch and through a pull request, even a one-line change to the README or to this file, and even when Andrei asks to "put it on Git": that means a branch and a pull request. Only Andrei merges. (Rule since 2026-12-05.)
+- **Branch name:** `<agent>/<milestone>-<short-task>`, lowercase and hyphenated, for example `grok/m1-seed-script`, `claude/m4-stripe-webhook`, `gemini/m2-phone-normalise`. A change to the docs uses `docs` in place of the milestone, for example `claude/docs-git-rules`.
 - **One task per branch, one agent per branch.** Don't push to another agent's branch. Before you start, check the open pull requests: if one already covers the task or touches the same files, don't start a second one; say so instead.
 - **Small pull requests:** one milestone step at a time, ideally under 400 changed lines. A large change is split.
 - **Commit messages:** an imperative subject under 72 characters (`Add phone normalisation to the importer`), a blank line, then why. End with a trailer naming the agent, for example `Co-Authored-By: Grok Bot` or `Co-Authored-By: Claude`.
