@@ -4,7 +4,7 @@ A members platform for the BEST Alumni Network (BAN). BEST alumni apply on the w
 
 **Agents working in this repo (Claude Code, Grok Build, Grok Bot, Cursor, Gemini or any other) read [AGENTS.md](AGENTS.md) first.** It holds the git rules and the data rules.
 
-Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton) merged; M1 next (2026-12-05).
+Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton) merged; M1 (data model) reviewed in PR #11, waiting for the merge; M2 next (2026-12-05).
 
 ## The problem
 
@@ -263,7 +263,11 @@ Each milestone is small enough for one or two sessions and ends with something t
 
 **M2. Apply and review** (R1–R4, R22)
 - The application form, the review queue with accept and reject, the outbox and its view for admins.
-- Done when: a new application appears in the queue; "no" to "BEST alumnus" still sends the application, marked for the admin, but only with the "how are you connected" answer; a non-LinkedIn URL stops the form; applying twice with one email creates one person; accepting and rejecting each put the right email in the outbox.
+- Fixes from the M1 review (2026-12-05). Each goes in a new migration; never edit M1's migration.
+  - **Helper functions are not public.** Revoke `execute` from `anon` on `current_person_id`, `is_admin` and `person_is_active`. Today anyone without a login can ask the API whether a person ID belongs to an active member. `authenticated` keeps `execute`, because the row-level security policies call these functions.
+  - **The rejection reason is for admins only (R4).** A person can read their own application row, and row-level security can't hide one column. Drop `applications.rejection_reason`; the reason goes only in `audit_log`, with the reject action, which only admins read.
+  - **Workflow housekeeping.** In `.github/workflows/checks.yml`, rename the build's `NEXT_PUBLIC_SUPABASE_ANON_KEY` to `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and move `actions/checkout` and `actions/setup-node` to versions that run on Node.js 24 (GitHub warns that v4 targets Node.js 20). Andrei approved this workflow change on 2026-12-05; say so in the pull request. Nothing else in the workflow changes: no services, no secrets, the same five steps.
+- Done when: a new application appears in the queue; "no" to "BEST alumnus" still sends the application, marked for the admin, but only with the "how are you connected" answer; a non-LinkedIn URL stops the form; applying twice with one email creates one person; accepting and rejecting each put the right email in the outbox; `npm run test:db` shows that `anon` can't call the three helper functions and that an applicant can't read the reason they were rejected; the CI checks are green with the renamed key and without the Node.js 20 warning.
 
 **M3. Pay and the sign-in gate** (R5–R9, R14, R15)
 - Magic-link sign-in, the Pay page, Stripe Checkout, the webhook, the "not active" page with Renew, add or extend by hand.
