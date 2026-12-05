@@ -149,8 +149,7 @@ insert into public.applications (
   applied_at,
   status,
   reviewed_by,
-  reviewed_at,
-  rejection_reason
+  reviewed_at
 )
 select
   pg_temp.pid(i),
@@ -164,11 +163,6 @@ select
   case
     when i = 3 then null
     else now() - interval '390 days' + (i || ' days')::interval
-  end,
-  case
-    when i = 4
-      then 'The application did not show a link to BEST. Synthetic reason, for admins only.'
-    else null
   end
 from generate_series(1, 50) as i;
 
@@ -375,12 +369,19 @@ values
   (pg_temp.pid(8), now() - interval '40 days', null, null);
 
 insert into public.audit_log (actor_id, action, target_person_id, details)
-values (
-  pg_temp.pid(1),
-  'suspend',
-  pg_temp.pid(6),
-  'Suspended after a board decision. Synthetic note.'
-);
+values
+  (
+    pg_temp.pid(1),
+    'suspend',
+    pg_temp.pid(6),
+    'Suspended after a board decision. Synthetic note.'
+  ),
+  (
+    pg_temp.pid(1),
+    'reject',
+    pg_temp.pid(4),
+    'The application did not show a link to BEST. Synthetic reason, for admins only.'
+  );
 
 select setval(
   'public.member_number_seq',
