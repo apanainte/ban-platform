@@ -1,5 +1,5 @@
 -- Synthetic people only. Emails are @example.com or @bestalumni.net.
--- Phones use the +34 600 000 0xx range, plus the messy forms from BAN's files.
+-- Phones use the +34 600 000 0xx range, plus the messy forms from the BAN files.
 -- Dates are relative to now() so "expired yesterday" and "expires tomorrow"
 -- stay true whenever the database is reset.
 
@@ -135,7 +135,7 @@ select
 from generate_series(1, 50) as i
 where i not in (3, 4, 5);
 
--- The payer address differs from the registrant's. Same person id.
+-- The payer address differs from the registrant address. Same person id.
 insert into public.emails (person_id, address, kind, is_primary)
 values (
   pg_temp.pid(10),

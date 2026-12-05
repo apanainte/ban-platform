@@ -25,5 +25,5 @@ alter default privileges for role postgres in schema public
   revoke insert, update, delete, truncate, references, trigger on tables from authenticated;
 
 -- Migrations run as postgres, so this is the default that applies to tables
--- created later in this project. Changing supabase_admin's defaults is refused
+-- created later in this project. Changing the defaults of supabase_admin is refused
 -- (SQLSTATE 42501) by the migration role.
