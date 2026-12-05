@@ -1,0 +1,56 @@
+body {
+  font-family: sans-serif;
+  line-height: 1.45;
+  max-width: 42rem;
+  margin: 1.5rem auto;
+  padding: 0 1rem;
+}
+
+label,
+fieldset {
+  display: block;
+  margin-top: 0.9rem;
+}
+
+input,
+textarea,
+button,
+select {
+  font: inherit;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="url"],
+input[type="tel"],
+input:not([type]),
+textarea {
+  display: block;
+  margin-top: 0.2rem;
+}
+
+nav a {
+  margin-right: 0.8rem;
+}
+
+.error {
+  color: #8a1f11;
+}
+
+.mark {
+  font-weight: bold;
+}
+
+article {
+  border-top: 1px solid #ccc;
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+
+.connection {
+  display: none;
+}
+
+form:has(input[name="bestAlumnus"][value="no"]:checked) .connection {
+  display: block;
+}
