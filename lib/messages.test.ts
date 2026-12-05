@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   acceptedEmail,
   alreadyAppliedEmail,
@@ -14,15 +14,32 @@ import {
 const now = new Date("2026-12-05T12:00:00.000Z");
 const site = "http://127.0.0.1:3000";
 const link = "http://127.0.0.1:3000/sign-in";
+const siteName = "NEXT_PUBLIC_SITE_URL";
 const name = "Synthetic Applicant";
 const reason = "The application did not show a link to BEST. Synthetic reason, for admins only.";
 const signOff = "Hugs and see you soon!\nYour lovely Board of BEST Alumni Network";
 
 describe("email texts", () => {
+  const previousSite = process.env[siteName];
+
+  afterEach(() => {
+    if (previousSite === undefined) {
+      delete process.env[siteName];
+      return;
+    }
+    process.env[siteName] = previousSite;
+  });
+
   it("keeps the contact address and the LinkedIn page in one place", () => {
+    process.env[siteName] = site;
     expect(contactEmail).toBe("board@example.com");
     expect(linkedinLink).toBe("https://www.linkedin.com/company/example");
-    expect(signInLink(site)).toBe(link);
+    expect(signInLink()).toBe(link);
+  });
+
+  it("fails when the site address is missing instead of storing a bare path", () => {
+    delete process.env[siteName];
+    expect(() => signInLink()).toThrow("Missing NEXT_PUBLIC_SITE_URL");
   });
 
   it("stores application_received as written in docs/emails.md", () => {
@@ -45,6 +62,7 @@ describe("email texts", () => {
   });
 
   it("stores already_applied with one paragraph per status", () => {
+    process.env[siteName] = site;
     const intro = [
       `Dear ${name},`,
       "Someone, probably you, just sent the BAN application form with this email address. We already know this address, so we did not create a new application. Here is where things stand:",
@@ -62,7 +80,6 @@ describe("email texts", () => {
       alreadyAppliedEmail(
         name,
         { applicationStatus: "applied", membershipStatus: null, membershipEnd: null },
-        site,
         now,
       ),
     ).toEqual(
@@ -75,7 +92,6 @@ describe("email texts", () => {
       alreadyAppliedEmail(
         name,
         { applicationStatus: "accepted", membershipStatus: null, membershipEnd: null },
-        site,
         now,
       ),
     ).toEqual(
@@ -92,7 +108,6 @@ describe("email texts", () => {
           membershipStatus: "member",
           membershipEnd: new Date("2027-06-01T00:00:00.000Z"),
         },
-        site,
         now,
       ),
     ).toEqual(
@@ -107,7 +122,6 @@ describe("email texts", () => {
           membershipStatus: "member",
           membershipEnd: new Date("2026-12-04T12:00:00.000Z"),
         },
-        site,
         now,
       ),
     ).toEqual(
@@ -119,7 +133,6 @@ describe("email texts", () => {
     const rejected = alreadyAppliedEmail(
       name,
       { applicationStatus: "rejected", membershipStatus: null, membershipEnd: null },
-      site,
       now,
     );
     expect(rejected).toEqual(
@@ -137,7 +150,6 @@ describe("email texts", () => {
           membershipStatus: "suspended",
           membershipEnd: new Date("2027-06-01T00:00:00.000Z"),
         },
-        site,
         now,
       ),
     ).toEqual(email(`For questions about your membership, write to ${contactEmail}.`));
@@ -146,14 +158,14 @@ describe("email texts", () => {
       alreadyAppliedEmail(
         name,
         { applicationStatus: "accepted", membershipStatus: "cancelled", membershipEnd: null },
-        site,
         now,
       ),
     ).toEqual(email(`For questions about your membership, write to ${contactEmail}.`));
   });
 
   it("stores accepted as written in docs/emails.md", () => {
-    const email = acceptedEmail(name, site);
+    process.env[siteName] = site;
+    const email = acceptedEmail(name);
     expect(email).toEqual({
       subject: "BEST Alumni Network - You're in! One step left",
       body: [

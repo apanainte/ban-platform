@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { validateApplication, normaliseWhatsApp, type ApplicationDraft } from "./application";
+import {
+  personalEmailError,
+  validateApplication,
+  normaliseWhatsApp,
+  type ApplicationDraft,
+} from "./application";
 
 const groups = ["10000000-0000-4000-8000-0000000000aa"];
 
@@ -33,6 +38,20 @@ describe("WhatsApp numbers", () => {
 });
 
 describe("application form", () => {
+  it("refuses every @bestalumni.net address with the same error", () => {
+    for (const email of [
+      "synthetic.person.01@bestalumni.net",
+      "Synthetic.New.M2@BESTALUMNI.NET",
+    ]) {
+      const result = validateApplication(draft({ email }));
+      expect(result.ok).toBe(false);
+      if (result.ok) {
+        continue;
+      }
+      expect(result.errors.email).toBe(personalEmailError);
+    }
+  });
+
   it("accepts an alumnus and lowercases the email", () => {
     const result = validateApplication(draft());
     expect(result.ok).toBe(true);

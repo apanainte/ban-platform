@@ -73,6 +73,8 @@ export function isBanEmail(email: string): boolean {
   return email.endsWith("@bestalumni.net");
 }
 
+export const personalEmailError = "Please use your personal email address.";
+
 export function normaliseLinkedIn(input: string): string | null {
   const value = input.trim();
   if (!linkedInPattern.test(value)) {
@@ -107,6 +109,8 @@ export function validateApplication(
   const email = normaliseEmail(draft.email);
   if (!email) {
     errors.email = "Enter a valid email address.";
+  } else if (isBanEmail(email)) {
+    errors.email = personalEmailError;
   }
 
   const whatsapp = normaliseWhatsApp(draft.whatsapp);
@@ -149,6 +153,7 @@ export function validateApplication(
     !fullName ||
     fullName.length > 200 ||
     !email ||
+    isBanEmail(email) ||
     !whatsapp ||
     (draft.bestAlumnus !== "yes" && draft.bestAlumnus !== "no") ||
     (draft.bestAlumnus === "no" && connectionNote.length === 0) ||

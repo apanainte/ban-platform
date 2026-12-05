@@ -1,4 +1,5 @@
 import { isActiveMember, type MembershipStatus } from "./membership";
+import { requireSiteUrl } from "./site";
 
 export const consentVersion = "2026-12";
 
@@ -30,9 +31,8 @@ export type KnownPlace = {
   membershipEnd: Date | null;
 };
 
-export function signInLink(siteUrl: string | null): string {
-  const base = (siteUrl ?? process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
-  return `${base}/sign-in`;
+export function signInLink(): string {
+  return `${requireSiteUrl()}/sign-in`;
 }
 
 export function applicationReceivedEmail(name: string): EmailMessage {
@@ -47,30 +47,25 @@ export function applicationReceivedEmail(name: string): EmailMessage {
   };
 }
 
-export function alreadyAppliedEmail(
-  name: string,
-  place: KnownPlace,
-  siteUrl: string | null,
-  now: Date,
-): EmailMessage {
+export function alreadyAppliedEmail(name: string, place: KnownPlace, now: Date): EmailMessage {
   return {
     subject: "BEST Alumni Network - Where your membership stands",
     body: withSignOff([
       `Dear ${name},`,
       "Someone, probably you, just sent the BAN application form with this email address. We already know this address, so we did not create a new application. Here is where things stand:",
-      alreadyAppliedParagraph(place, signInLink(siteUrl), now),
+      alreadyAppliedParagraph(place, now),
       "If you did not send the form, you can ignore this email.",
     ]),
   };
 }
 
-export function acceptedEmail(name: string, siteUrl: string | null): EmailMessage {
+export function acceptedEmail(name: string): EmailMessage {
   return {
     subject: "BEST Alumni Network - You're in! One step left",
     body: withSignOff([
       `Dear ${name},`,
       "Great news: your application to the BEST Alumni Network was accepted!",
-      `One step is left to become a member: the yearly fee of €10. Sign in with this email address and you will find the payment page: ${signInLink(siteUrl)}`,
+      `One step is left to become a member: the yearly fee of €10. Sign in with this email address and you will find the payment page: ${signInLink()}`,
       "No password is needed: we send you a sign-in link by email.",
       "As soon as the payment goes through, you are a member, and we will send you everything you need to get started.",
     ]),
@@ -90,12 +85,12 @@ export function rejectedEmail(name: string): EmailMessage {
   };
 }
 
-function alreadyAppliedParagraph(place: KnownPlace, link: string, now: Date): string {
+function alreadyAppliedParagraph(place: KnownPlace, now: Date): string {
   if (place.membershipStatus === "member" && place.membershipEnd) {
     if (isActiveMember("member", place.membershipEnd, now)) {
-      return `You are a member until ${formatDate(place.membershipEnd)}. Sign in to the members area: ${link}`;
+      return `You are a member until ${formatDate(place.membershipEnd)}. Sign in to the members area: ${signInLink()}`;
     }
-    return `Your membership ended on ${formatDate(place.membershipEnd)}. You can renew it anytime, with no need to apply again. Sign in to renew: ${link}`;
+    return `Your membership ended on ${formatDate(place.membershipEnd)}. You can renew it anytime, with no need to apply again. Sign in to renew: ${signInLink()}`;
   }
 
   if (place.membershipStatus === "suspended" || place.membershipStatus === "cancelled") {
@@ -103,7 +98,7 @@ function alreadyAppliedParagraph(place: KnownPlace, link: string, now: Date): st
   }
 
   if (place.applicationStatus === "accepted") {
-    return `Your application was accepted! One step is left to become a member: the yearly fee of €10. Sign in to pay: ${link}`;
+    return `Your application was accepted! One step is left to become a member: the yearly fee of €10. Sign in to pay: ${signInLink()}`;
   }
 
   if (place.applicationStatus === "rejected") {

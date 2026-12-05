@@ -115,7 +115,6 @@ export async function decideApplication(
   applicationId: string,
   decision: "accepted" | "rejected",
   reason: string | null,
-  siteUrl: string | null,
 ): Promise<void> {
   const { data: admin, error: adminError } = await supabase.rpc("is_admin");
   if (adminError) {
@@ -126,8 +125,7 @@ export async function decideApplication(
   }
 
   const name = await applicantName(supabase, applicationId);
-  const email =
-    decision === "accepted" ? acceptedEmail(name, siteUrl) : rejectedEmail(name);
+  const email = decision === "accepted" ? acceptedEmail(name) : rejectedEmail(name);
   const { error } = await supabase.rpc("review_application", {
     p_application_id: applicationId,
     p_decision: decision,

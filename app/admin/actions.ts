@@ -3,7 +3,6 @@
 import { redirect } from "next/navigation";
 import { decideApplication } from "@/lib/review";
 import { requireAdminPage } from "@/lib/require-admin";
-import { siteOrigin } from "@/lib/site";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
 export async function acceptApplicationAction(formData: FormData) {
@@ -15,7 +14,6 @@ export async function acceptApplicationAction(formData: FormData) {
       applicationId,
       "accepted",
       null,
-      await siteOrigin(),
     );
   } catch (error) {
     console.error("accept failed", error instanceof Error ? error.name : "error");
@@ -37,7 +35,6 @@ export async function rejectApplicationAction(formData: FormData) {
       applicationId,
       "rejected",
       reason.trim(),
-      await siteOrigin(),
     );
   } catch (error) {
     console.error("reject failed", error instanceof Error ? error.name : "error");

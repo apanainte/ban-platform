@@ -7,7 +7,12 @@ import { fileURLToPath } from "node:url";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readAdmin } from "./admin-session";
-import type { ValidApplication } from "./application";
+import {
+  personalEmailError,
+  validateApplication,
+  type ApplicationDraft,
+  type ValidApplication,
+} from "./application";
 import { submitApplication } from "./apply";
 import {
   acceptedEmail,
@@ -28,9 +33,16 @@ const applicantEmail = "synthetic.applicant.m2@example.com";
 const connectedEmail = "synthetic.connected.m2@example.com";
 const newBanEmail = "synthetic.newban.m2@bestalumni.net";
 const rejectionReason = "Synthetic rejection, for admins only.";
-const siteUrl = "http://127.0.0.1:3000";
+const knownAcceptedEmail = "synthetic.person.05@example.com";
 
-const createdEmails = [applicantEmail, connectedEmail, newBanEmail, adminEmail, adminBanEmail];
+const createdEmails = [
+  applicantEmail,
+  connectedEmail,
+  newBanEmail,
+  adminEmail,
+  adminBanEmail,
+  knownAcceptedEmail,
+];
 
 function loadLocalEnv(): void {
   if (process.env.SUPABASE_SECRET_KEY && process.env.NEXT_PUBLIC_SUPABASE_URL) {
@@ -110,6 +122,31 @@ async function groupId(secret: SupabaseClient): Promise<string> {
     throw error;
   }
   return data.id;
+}
+
+function banDraft(email: string): ApplicationDraft {
+  return {
+    fullName: "Synthetic Applicant M2",
+    email,
+    whatsapp: "+34 600 000 099",
+    bestAlumnus: "yes",
+    connectionNote: "",
+    localGroupIds: [],
+    linkedinUrl: "https://www.linkedin.com/in/synthetic-applicant-m2",
+    privateAreaUrl: "",
+    consent: true,
+  };
+}
+
+async function outboxCount(client: SupabaseClient, addresses: string[]): Promise<number> {
+  const { count, error } = await client
+    .from("outbox")
+    .select("id", { count: "exact", head: true })
+    .in("to_address", addresses);
+  if (error) {
+    throw error;
+  }
+  return count ?? 0;
 }
 
 function application(email: string, group: string, overrides: Partial<ValidApplication> = {}): ValidApplication {
@@ -307,6 +344,50 @@ $$;
 describe("M2 database access", () => {
   afterAll(() => {
     execute("drop function if exists public.test_m2_privileges()");
+    execute("drop table if exists public.privilege_probe");
+  });
+
+  it("shows that anon has no unused write privileges and authenticated cannot truncate", () => {
+    execute("create table public.privilege_probe (id integer)");
+    const rows = query(`
+      select json_build_object(
+        'anon_write_grants', (
+          select count(*)::int
+          from information_schema.role_table_grants
+          where table_schema = 'public'
+            and grantee = 'anon'
+            and privilege_type in (
+              'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'
+            )
+        ),
+        'authenticated_truncate', (
+          select count(*)::int
+          from information_schema.role_table_grants
+          where table_schema = 'public'
+            and grantee = 'authenticated'
+            and privilege_type = 'TRUNCATE'
+        ),
+        'anon_insert_on_new_table', has_table_privilege('anon', 'public.privilege_probe', 'INSERT'),
+        'anon_truncate_on_new_table', has_table_privilege('anon', 'public.privilege_probe', 'TRUNCATE'),
+        'authenticated_truncate_on_new_table', has_table_privilege('authenticated', 'public.privilege_probe', 'TRUNCATE'),
+        'authenticated_can_update_applications', has_table_privilege('authenticated', 'public.applications', 'UPDATE'),
+        'authenticated_can_insert_outbox', has_table_privilege('authenticated', 'public.outbox', 'INSERT'),
+        'authenticated_can_insert_audit_log', has_table_privilege('authenticated', 'public.audit_log', 'INSERT')
+      ) as result
+    `);
+    execute("drop table public.privilege_probe");
+    const result = (rows[0] as { result: Record<string, unknown> }).result;
+    console.log(JSON.stringify(result, null, 2));
+    expect(result).toEqual({
+      anon_write_grants: 0,
+      authenticated_truncate: 0,
+      anon_insert_on_new_table: false,
+      anon_truncate_on_new_table: false,
+      authenticated_truncate_on_new_table: false,
+      authenticated_can_update_applications: true,
+      authenticated_can_insert_outbox: true,
+      authenticated_can_insert_audit_log: true,
+    });
   });
 
   it("shows that anon cannot call the helper functions, and an applicant cannot read a rejection reason", () => {
@@ -338,6 +419,7 @@ describe("apply, review and admin sign-in", () => {
 
   beforeAll(async () => {
     loadLocalEnv();
+    process.env.NEXT_PUBLIC_SITE_URL = "http://127.0.0.1:3000";
     secret = secretClient();
     madrid = await groupId(secret);
     await clearMail();
@@ -361,7 +443,7 @@ describe("apply, review and admin sign-in", () => {
   });
 
   it("puts a new application in the queue and the received email in the outbox", async () => {
-    const outcome = await submitApplication(secret, application(applicantEmail, madrid), siteUrl);
+    const outcome = await submitApplication(secret, application(applicantEmail, madrid));
     expect(outcome).toBe("created");
 
     const { count } = await secret
@@ -404,7 +486,7 @@ describe("apply, review and admin sign-in", () => {
   });
 
   it("keeps one person when the same email applies again", async () => {
-    const outcome = await submitApplication(secret, application(applicantEmail, madrid), siteUrl);
+    const outcome = await submitApplication(secret, application(applicantEmail, madrid));
     expect(outcome).toBe("known");
 
     const { count } = await secret
@@ -416,7 +498,6 @@ describe("apply, review and admin sign-in", () => {
     const already = alreadyAppliedEmail(
       "Synthetic Applicant M2",
       { applicationStatus: "applied", membershipStatus: null, membershipEnd: null },
-      siteUrl,
       new Date(),
     );
     const { data } = await secret
@@ -436,12 +517,12 @@ describe("apply, review and admin sign-in", () => {
     if (!item) {
       throw new Error("missing application");
     }
-    await decideApplication(admin, item.id, "accepted", null, siteUrl);
+    await decideApplication(admin, item.id, "accepted", null);
 
     const again = await loadReviewQueue(admin);
     expect(again.find((row) => row.email === applicantEmail)).toBeUndefined();
 
-    const accepted = acceptedEmail("Synthetic Applicant M2", siteUrl);
+    const accepted = acceptedEmail("Synthetic Applicant M2");
     const { data } = await secret
       .from("outbox")
       .select("subject, body")
@@ -462,7 +543,6 @@ describe("apply, review and admin sign-in", () => {
         linkedinUrl: "https://www.linkedin.com/in/synthetic-connected-m2",
         privateAreaUrl: null,
       }),
-      siteUrl,
     );
     expect(outcome).toBe("created");
 
@@ -476,7 +556,7 @@ describe("apply, review and admin sign-in", () => {
       throw new Error("missing connected application");
     }
 
-    await decideApplication(admin, item.id, "rejected", rejectionReason, siteUrl);
+    await decideApplication(admin, item.id, "rejected", rejectionReason);
     const rejected = rejectedEmail("Synthetic Connected M2");
     const { data: email } = await secret
       .from("outbox")
@@ -495,15 +575,64 @@ describe("apply, review and admin sign-in", () => {
     expect(audit).toEqual([{ action: "reject", details: rejectionReason }]);
   });
 
-  it("does not create a person for a new @bestalumni.net address", async () => {
-    const outcome = await submitApplication(
-      secret,
-      application(newBanEmail, madrid, { email: newBanEmail }),
-      siteUrl,
+  it("refuses a known and a new @bestalumni.net address with the same error and writes nothing", async () => {
+    const knownDraft = banDraft(adminBanEmail);
+    const freshDraft = banDraft(newBanEmail);
+    const known = validateApplication(knownDraft);
+    const fresh = validateApplication(freshDraft);
+    expect(known.ok).toBe(false);
+    expect(fresh.ok).toBe(false);
+    if (known.ok || fresh.ok) {
+      return;
+    }
+    expect(known.errors.email).toBe(personalEmailError);
+    expect(fresh.errors.email).toBe(personalEmailError);
+
+    const before = await outboxCount(secret, [adminBanEmail, newBanEmail]);
+    await expect(submitApplication(secret, application(adminBanEmail, madrid, { email: adminBanEmail }))).rejects.toThrow(
+      personalEmailError,
     );
-    expect(outcome).toBe("ignored");
+    await expect(submitApplication(secret, application(newBanEmail, madrid, { email: newBanEmail }))).rejects.toThrow(
+      personalEmailError,
+    );
+    expect(await outboxCount(secret, [adminBanEmail, newBanEmail])).toBe(before);
     const { data } = await secret.from("emails").select("id").eq("address", newBanEmail);
     expect(data).toEqual([]);
+  });
+
+  it("stores NEXT_PUBLIC_SITE_URL in the outbox and fails when it is missing", async () => {
+    const previous = process.env.NEXT_PUBLIC_SITE_URL;
+    const forgedHost = "evil.example";
+    process.env.NEXT_PUBLIC_SITE_URL = "http://members.example";
+
+    await submitApplication(
+      secret,
+      application(knownAcceptedEmail, madrid, {
+        email: knownAcceptedEmail,
+        fullName: "Synthetic Person 05",
+      }),
+    );
+    const { data } = await secret
+      .from("outbox")
+      .select("body")
+      .eq("to_address", knownAcceptedEmail)
+      .eq("template", "already_applied");
+    expect(data?.[0]?.body).toContain("http://members.example/sign-in");
+    expect(JSON.stringify(data)).not.toContain(forgedHost);
+
+    delete process.env.NEXT_PUBLIC_SITE_URL;
+    const before = await outboxCount(secret, [knownAcceptedEmail]);
+    await expect(
+      submitApplication(
+        secret,
+        application(knownAcceptedEmail, madrid, {
+          email: knownAcceptedEmail,
+          fullName: "Synthetic Person 05",
+        }),
+      ),
+    ).rejects.toThrow("Missing NEXT_PUBLIC_SITE_URL");
+    expect(await outboxCount(secret, [knownAcceptedEmail])).toBe(before);
+    process.env.NEXT_PUBLIC_SITE_URL = previous;
   });
 
   it("sends nothing for an unknown email or a person who is not an admin", async () => {
@@ -559,7 +688,7 @@ describe("apply, review and admin sign-in", () => {
     const applied = await member.from("applications").select("id").eq("status", "applied");
     expect(applied.data).toEqual([]);
     await expect(
-      decideApplication(member, "20000000-0000-4000-8000-000000000003", "accepted", null, siteUrl),
+      decideApplication(member, "20000000-0000-4000-8000-000000000003", "accepted", null),
     ).rejects.toThrow(/not admin/i);
   });
 });
