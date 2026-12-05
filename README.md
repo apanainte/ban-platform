@@ -100,7 +100,7 @@ How BAN's current statuses map, for the import (R23):
   - **BEST Private Area profile link** (optional), the way BAN checks alumni today. Same rule: shown to the admin, never fetched;
   - a consent checkbox in plain words: what we keep, why, and who sees it. There is no application without consent.
 - **R2. After sending.** The status is `applied`. The applicant sees a page: "Thank you, an admin will review your application." The same text goes to the outbox (R22).
-- **R3. Applying twice.** The same email never creates a second person. Someone who has already applied, been accepted or become a member gets a page that says where they are.
+- **R3. Applying twice.** The same email never creates a second person or a second application. The page after sending is always the R2 page, whether the email is new or not, so it never tells a stranger whether someone applied or is a member. When the email is already known, the platform writes an email to that address instead (R22, "already applied"), saying where they are: under review, accepted with the link to pay, member until a date, expired with the link to renew. Only the owner of the address learns it.
 
 ### Admin: review
 
@@ -117,7 +117,8 @@ How BAN's current statuses map, for the import (R23):
 
 - **R7. Sign-in** by email magic link; a member can use any of their emails. The member area checks the rule above on the server, on every request, in one shared function covered by tests. A member whose end date was yesterday is refused today.
 - **R8. Not active.** Someone who signs in but isn't active sees only one page, which says why: application under review, rejected, expired on a given date, or suspended. An `accepted` person gets the **Pay** page (R5). An expired member gets a **Renew** button to Stripe Checkout; after the payment their end date moves one year on. Nothing else is visible to them.
-- **R9. Admins.** The `admin` role is separate from membership. An admin always reaches the admin area. The first admin is created by the seed or by a command, never through the website.
+- **R9. Admins.** The `admin` role is separate from membership. An admin always reaches the admin area. The first admin is created by the seed or by a command, never through the website. Admins sign in the same way (R7), from M2 on, before members can (M3).
+- **R9a. Who gets a sign-in link.** The sign-in page always answers the same: "If this email can sign in, a link is on its way." The server sends a link only to an email that belongs to a person who may sign in (in M2, only admins), so nobody learns from the page whether an address is known, and no stray accounts are created. On the first sign-in, the server links the Supabase Auth user to that person (`people.user_id`), matching any of their emails.
 
 ### Member area
 
@@ -162,6 +163,7 @@ How BAN's current statuses map, for the import (R23):
 
 - **R22. Outbox, not sending.** In the MVP every email is written to an `outbox` table, and admins see it in the admin area; nothing is really sent. The emails:
   - application received;
+  - already applied: where you are, with the right link (R3);
   - accepted: congratulations, one step left, the payment, with the link (R4);
   - rejected, polite and without the admins' reason;
   - welcome, after the payment: how to sign in, what membership gives, the mailing lists, the WhatsApp community, and a LinkedIn link left as a placeholder;
@@ -199,6 +201,7 @@ How BAN's current statuses map, for the import (R23):
 - **While building (M1 onwards): the Supabase local stack** on Andrei's Mac. The Supabase CLI is an npm dev dependency (`npx supabase …`), and it runs in Docker. No Supabase account is needed for this.
 - **For the online demo: a hosted Supabase project** on the free plan, in Frankfurt. Andrei creates it before the first deploy to Vercel and keeps its keys in his password manager.
 - The CI checks stay as they are: no database and no services. Tests that need the database run locally (see M1).
+- **Sign-in emails while building** land in the local stack's mail catcher (Mailpit, `local_smtp` in `supabase/config.jsonc`, at `http://127.0.0.1:54324`), not in a real inbox. Nothing is really sent.
 
 ### Environment variables
 
@@ -261,16 +264,17 @@ Each milestone is small enough for one or two sessions and ends with something t
   - add `sb_secret_` to the secret scan, with a test. As in M0, a prefix counts only when key material follows it, so the names written in these docs pass.
 - Done when: on a fresh clone with Docker running, `npm ci` then `npm run db:reset` creates the tables and loads the seed with no errors; `npm test` and `npm run test:db` pass; the CI checks are green; the pull request pastes the output of `npm run test:db` and the row counts per table after the seed.
 
-**M2. Apply and review** (R1–R4, R22)
+**M2. Apply and review** (R1–R4, R9, R9a, R22)
 - The application form, the review queue with accept and reject, the outbox and its view for admins.
+- Magic-link sign-in for admins only (R9, R9a), so the queue and the outbox have a real login. Turn on the local mail catcher (`local_smtp`) in `supabase/config.jsonc`. Every admin page and every admin action checks on the server, on each request, that the signed-in person has the `admin` role. No test login, no bypass and no "dev mode" switch: tests sign in through the real flow or call the server functions with a signed-in admin. Members' sign-in and the status pages (R7, R8) stay in M3.
 - Fixes from the M1 review (2026-12-05). Each goes in a new migration; never edit M1's migration.
   - **Helper functions are not public.** Revoke `execute` from `anon` on `current_person_id`, `is_admin` and `person_is_active`. Today anyone without a login can ask the API whether a person ID belongs to an active member. `authenticated` keeps `execute`, because the row-level security policies call these functions.
   - **The rejection reason is for admins only (R4).** A person can read their own application row, and row-level security can't hide one column. Drop `applications.rejection_reason`; the reason goes only in `audit_log`, with the reject action, which only admins read.
   - **Workflow housekeeping.** In `.github/workflows/checks.yml`, rename the build's `NEXT_PUBLIC_SUPABASE_ANON_KEY` to `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and move `actions/checkout` and `actions/setup-node` to versions that run on Node.js 24 (GitHub warns that v4 targets Node.js 20). Andrei approved this workflow change on 2026-12-05; say so in the pull request. Nothing else in the workflow changes: no services, no secrets, the same five steps.
-- Done when: a new application appears in the queue; "no" to "BEST alumnus" still sends the application, marked for the admin, but only with the "how are you connected" answer; a non-LinkedIn URL stops the form; applying twice with one email creates one person; accepting and rejecting each put the right email in the outbox; `npm run test:db` shows that `anon` can't call the three helper functions and that an applicant can't read the reason they were rejected; the CI checks are green with the renamed key and without the Node.js 20 warning.
+- Done when: a new application appears in the queue; "no" to "BEST alumnus" still sends the application, marked for the admin, but only with the "how are you connected" answer; a non-LinkedIn URL stops the form; applying twice with one email creates one person, shows the same page as the first time and puts the "already applied" email in the outbox; accepting and rejecting each put the right email in the outbox; the seeded admin asks for a link, finds it in the mail catcher, signs in and sees the queue; someone not signed in, or signed in without the `admin` role, can't open the queue, the outbox or an admin action; asking for a link for an unknown email shows the same page and sends nothing; `npm run test:db` shows that `anon` can't call the three helper functions and that an applicant can't read the reason they were rejected; the CI checks are green with the renamed key and without the Node.js 20 warning.
 
 **M3. Pay and the sign-in gate** (R5–R9, R14, R15)
-- Magic-link sign-in, the Pay page, Stripe Checkout, the webhook, the "not active" page with Renew, add or extend by hand.
+- Magic-link sign-in for everyone who may sign in (admins have it since M2), the Pay page, Stripe Checkout, the webhook, the "not active" page with Renew, add or extend by hand.
 - Done when: an `accepted` person pays with a test card and becomes an active member with the right end date; nobody else can reach Checkout; the same member with yesterday's end date is refused and can renew; applied, rejected and suspended people see only their status page; a repeated webhook event changes nothing; the welcome email is in the outbox.
 
 **M4. Member area** (R10–R13)
