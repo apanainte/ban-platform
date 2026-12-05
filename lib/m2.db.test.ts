@@ -9,7 +9,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readAdmin } from "./admin-session";
 import type { ValidApplication } from "./application";
 import { submitApplication } from "./apply";
-import { applicationReceivedText, rejectedEmailBody } from "./messages";
+import {
+  acceptedEmail,
+  alreadyAppliedEmail,
+  applicationReceivedEmail,
+  rejectedEmail,
+} from "./messages";
 import { decideApplication, loadOutbox, loadReviewQueue } from "./review";
 import { requestSignInLink } from "./sign-in";
 
@@ -274,6 +279,7 @@ begin
       (select id from public.applications where status = 'applied' limit 1),
       'accepted',
       null,
+      'subject that should not be stored',
       'should not be sent'
     );
     member_review := 'allowed';
@@ -388,10 +394,12 @@ describe("apply, review and admin sign-in", () => {
     expect(item?.linkedinUrl).toBe("https://www.linkedin.com/in/synthetic-applicant-m2");
     expect(item?.bestAlumnus).toBe(true);
 
+    const received = applicationReceivedEmail("Synthetic Applicant M2");
     const outbox = await loadOutbox(admin);
     expect(outbox.find((email) => email.toAddress === applicantEmail)).toMatchObject({
       template: "application_received",
-      body: applicationReceivedText,
+      subject: received.subject,
+      body: received.body,
     });
   });
 
@@ -405,13 +413,19 @@ describe("apply, review and admin sign-in", () => {
       .eq("address", applicantEmail);
     expect(count).toBe(1);
 
+    const already = alreadyAppliedEmail(
+      "Synthetic Applicant M2",
+      { applicationStatus: "applied", membershipStatus: null, membershipEnd: null },
+      siteUrl,
+      new Date(),
+    );
     const { data } = await secret
       .from("outbox")
-      .select("template, body")
+      .select("template, subject, body")
       .eq("to_address", applicantEmail)
       .eq("template", "already_applied");
     expect(data).toEqual([
-      { template: "already_applied", body: "Your application is under review." },
+      { template: "already_applied", subject: already.subject, body: already.body },
     ]);
   });
 
@@ -427,14 +441,14 @@ describe("apply, review and admin sign-in", () => {
     const again = await loadReviewQueue(admin);
     expect(again.find((row) => row.email === applicantEmail)).toBeUndefined();
 
+    const accepted = acceptedEmail("Synthetic Applicant M2", siteUrl);
     const { data } = await secret
       .from("outbox")
-      .select("body")
+      .select("subject, body")
       .eq("to_address", applicantEmail)
       .eq("template", "accepted")
       .single();
-    expect(data?.body).toMatch(/payment/);
-    expect(data?.body).toContain(`${siteUrl}/`);
+    expect(data).toEqual({ subject: accepted.subject, body: accepted.body });
   });
 
   it("marks a non-alumnus and rejects them without emailing the reason", async () => {
@@ -463,13 +477,14 @@ describe("apply, review and admin sign-in", () => {
     }
 
     await decideApplication(admin, item.id, "rejected", rejectionReason, siteUrl);
+    const rejected = rejectedEmail("Synthetic Connected M2");
     const { data: email } = await secret
       .from("outbox")
-      .select("body")
+      .select("subject, body")
       .eq("to_address", connectedEmail)
       .eq("template", "rejected")
       .single();
-    expect(email?.body).toBe(rejectedEmailBody());
+    expect(email).toEqual({ subject: rejected.subject, body: rejected.body });
     expect(email?.body).not.toContain(rejectionReason);
 
     const { data: audit } = await secret

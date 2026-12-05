@@ -1,57 +1,92 @@
 import { describe, expect, it } from "vitest";
 import {
-  acceptedEmailBody,
-  alreadyAppliedEmailBody,
+  acceptedEmail,
+  alreadyAppliedEmail,
+  applicationReceivedEmail,
   applicationReceivedText,
-  rejectedEmailBody,
+  contactEmail,
+  linkedinLink,
+  rejectedEmail,
+  signInLink,
   signInMessage,
 } from "./messages";
 
 const now = new Date("2026-12-05T12:00:00.000Z");
 const site = "http://127.0.0.1:3000";
+const link = "http://127.0.0.1:3000/sign-in";
+const name = "Synthetic Applicant";
 const reason = "The application did not show a link to BEST. Synthetic reason, for admins only.";
+const signOff = "Hugs and see you soon!\nYour lovely Board of BEST Alumni Network";
 
-describe("emails", () => {
-  it("uses the same words on the page and in the received email", () => {
+describe("email texts", () => {
+  it("keeps the contact address and the LinkedIn page in one place", () => {
+    expect(contactEmail).toBe("board@example.com");
+    expect(linkedinLink).toBe("https://www.linkedin.com/company/example");
+    expect(signInLink(site)).toBe(link);
+  });
+
+  it("stores application_received as written in docs/emails.md", () => {
+    expect(applicationReceivedEmail(name)).toEqual({
+      subject: "BEST Alumni Network - We received your application",
+      body: [
+        `Dear ${name},`,
+        "Thank you for applying to the BEST Alumni Network!",
+        "An admin will review your application soon. We look at every application by hand, so it can take a few days. We will write to you as soon as there is a decision.",
+        `Any questions? Write to ${contactEmail}.`,
+        signOff,
+      ].join("\n\n"),
+    });
+  });
+
+  it("keeps the short thank-you sentence on the page after applying", () => {
     expect(applicationReceivedText).toBe(
       "Thank you, an admin will review your application.",
     );
   });
 
-  it("tells an accepted applicant that payment is the remaining step", () => {
-    const body = acceptedEmailBody(site);
-    expect(body).toMatch(/Congratulations/);
-    expect(body).toMatch(/payment/);
-    expect(body).toContain("http://127.0.0.1:3000/");
-    expect(body).not.toContain(reason);
-  });
+  it("stores already_applied with one paragraph per status", () => {
+    const intro = [
+      `Dear ${name},`,
+      "Someone, probably you, just sent the BAN application form with this email address. We already know this address, so we did not create a new application. Here is where things stand:",
+    ];
+    const closing = ["If you did not send the form, you can ignore this email.", signOff];
 
-  it("keeps the rejection reason out of the email", () => {
-    const body = rejectedEmailBody();
-    expect(body).toMatch(/not able to accept/i);
-    expect(body).not.toContain(reason);
-    expect(body).not.toMatch(/reason/i);
-  });
+    function email(paragraph: string) {
+      return {
+        subject: "BEST Alumni Network - Where your membership stands",
+        body: [...intro, paragraph, ...closing].join("\n\n"),
+      };
+    }
 
-  it("tells the address owner where they are, and no one else", () => {
     expect(
-      alreadyAppliedEmailBody(
+      alreadyAppliedEmail(
+        name,
         { applicationStatus: "applied", membershipStatus: null, membershipEnd: null },
         site,
         now,
       ),
-    ).toBe("Your application is under review.");
+    ).toEqual(
+      email(
+        "Your application is still under review. We will write to you as soon as there is a decision.",
+      ),
+    );
 
     expect(
-      alreadyAppliedEmailBody(
+      alreadyAppliedEmail(
+        name,
         { applicationStatus: "accepted", membershipStatus: null, membershipEnd: null },
         site,
         now,
       ),
-    ).toContain("http://127.0.0.1:3000/");
+    ).toEqual(
+      email(
+        `Your application was accepted! One step is left to become a member: the yearly fee of €10. Sign in to pay: ${link}`,
+      ),
+    );
 
     expect(
-      alreadyAppliedEmailBody(
+      alreadyAppliedEmail(
+        name,
         {
           applicationStatus: "accepted",
           membershipStatus: "member",
@@ -60,30 +95,43 @@ describe("emails", () => {
         site,
         now,
       ),
-    ).toBe("You are a member until 1 June 2027.");
-
-    const expired = alreadyAppliedEmailBody(
-      {
-        applicationStatus: "accepted",
-        membershipStatus: "member",
-        membershipEnd: new Date("2026-12-04T12:00:00.000Z"),
-      },
-      site,
-      now,
+    ).toEqual(
+      email(`You are a member until 1 June 2027. Sign in to the members area: ${link}`),
     );
-    expect(expired).toMatch(/ended on 4 December 2026/);
-    expect(expired).toContain("http://127.0.0.1:3000/");
 
     expect(
-      alreadyAppliedEmailBody(
-        { applicationStatus: "rejected", membershipStatus: null, membershipEnd: null },
+      alreadyAppliedEmail(
+        name,
+        {
+          applicationStatus: "accepted",
+          membershipStatus: "member",
+          membershipEnd: new Date("2026-12-04T12:00:00.000Z"),
+        },
         site,
         now,
       ),
-    ).toBe("Your application was not accepted.");
+    ).toEqual(
+      email(
+        `Your membership ended on 4 December 2026. You can renew it anytime, with no need to apply again. Sign in to renew: ${link}`,
+      ),
+    );
+
+    const rejected = alreadyAppliedEmail(
+      name,
+      { applicationStatus: "rejected", membershipStatus: null, membershipEnd: null },
+      site,
+      now,
+    );
+    expect(rejected).toEqual(
+      email(
+        `We already reviewed your application and were not able to accept it. If you think we got something wrong, write to ${contactEmail}.`,
+      ),
+    );
+    expect(rejected.body).not.toContain(reason);
 
     expect(
-      alreadyAppliedEmailBody(
+      alreadyAppliedEmail(
+        name,
         {
           applicationStatus: "accepted",
           membershipStatus: "suspended",
@@ -92,15 +140,48 @@ describe("emails", () => {
         site,
         now,
       ),
-    ).toBe("Your membership is suspended.");
+    ).toEqual(email(`For questions about your membership, write to ${contactEmail}.`));
 
     expect(
-      alreadyAppliedEmailBody(
+      alreadyAppliedEmail(
+        name,
         { applicationStatus: "accepted", membershipStatus: "cancelled", membershipEnd: null },
         site,
         now,
       ),
-    ).toBe("Your account is cancelled.");
+    ).toEqual(email(`For questions about your membership, write to ${contactEmail}.`));
+  });
+
+  it("stores accepted as written in docs/emails.md", () => {
+    const email = acceptedEmail(name, site);
+    expect(email).toEqual({
+      subject: "BEST Alumni Network - You're in! One step left",
+      body: [
+        `Dear ${name},`,
+        "Great news: your application to the BEST Alumni Network was accepted!",
+        `One step is left to become a member: the yearly fee of €10. Sign in with this email address and you will find the payment page: ${link}`,
+        "No password is needed: we send you a sign-in link by email.",
+        "As soon as the payment goes through, you are a member, and we will send you everything you need to get started.",
+        signOff,
+      ].join("\n\n"),
+    });
+    expect(email.body).not.toContain(reason);
+  });
+
+  it("stores rejected as written in docs/emails.md, without the admin's reason", () => {
+    const email = rejectedEmail(name);
+    expect(email).toEqual({
+      subject: "BEST Alumni Network - About your application",
+      body: [
+        `Dear ${name},`,
+        "Thank you for your interest in the BEST Alumni Network.",
+        "We reviewed your application, and we are not able to accept it. BAN membership is for BEST alumni and for people closely connected to BEST.",
+        `If you think we got something wrong, for example because you were active in a BEST local group, write to ${contactEmail} and tell us more.`,
+        "Kind regards,\nThe Board of BEST Alumni Network",
+      ].join("\n\n"),
+    });
+    expect(email.body).not.toContain(reason);
+    expect(email.body).not.toContain("Hugs and see you soon!");
   });
 
   it("answers every sign-in request with the same sentence", () => {

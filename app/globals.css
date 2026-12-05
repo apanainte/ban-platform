@@ -47,6 +47,10 @@ article {
   padding-top: 1rem;
 }
 
+.email-body {
+  white-space: pre-wrap;
+}
+
 .connection {
   display: none;
 }

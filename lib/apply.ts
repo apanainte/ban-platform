@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isBanEmail, type ValidApplication } from "./application";
 import {
-  alreadyAppliedEmailBody,
-  applicationReceivedText,
+  alreadyAppliedEmail,
+  applicationReceivedEmail,
   consentStatement,
   consentVersion,
   type KnownPlace,
@@ -13,6 +13,7 @@ export type SubmitOutcome = "created" | "known" | "ignored";
 type SubmitRow = {
   outcome: "created" | "known";
   person_id: string;
+  full_name?: string | null;
   application_status?: "applied" | "accepted" | "rejected" | null;
   membership_status?: "member" | "suspended" | "cancelled" | null;
   membership_end?: string | null;
@@ -24,6 +25,7 @@ export async function submitApplication(
   siteUrl: string | null,
   now = new Date(),
 ): Promise<SubmitOutcome> {
+  const received = applicationReceivedEmail(value.fullName);
   const { data, error } = await secret.rpc("submit_application", {
     p_full_name: value.fullName,
     p_email: value.email,
@@ -35,7 +37,8 @@ export async function submitApplication(
     p_local_group_ids: value.localGroupIds,
     p_consent_statement: consentStatement,
     p_consent_version: consentVersion,
-    p_received_body: applicationReceivedText,
+    p_received_subject: received.subject,
+    p_received_body: received.body,
   });
 
   if (error) {
@@ -57,12 +60,14 @@ export async function submitApplication(
     membershipStatus: row.membership_status ?? null,
     membershipEnd: row.membership_end ? new Date(row.membership_end) : null,
   };
+  const already = alreadyAppliedEmail(row.full_name ?? value.fullName, place, siteUrl, now);
 
   const { error: outboxError } = await secret.from("outbox").insert({
     person_id: row.person_id,
     to_address: value.email,
     template: "already_applied",
-    body: alreadyAppliedEmailBody(place, siteUrl, now),
+    subject: already.subject,
+    body: already.body,
   });
 
   if (outboxError) {

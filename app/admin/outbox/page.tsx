@@ -27,10 +27,11 @@ async function OutboxList() {
 
   return emails.map((email) => (
     <article key={email.id}>
-      <h2>{email.template}</h2>
+      <h2>{email.subject}</h2>
+      <p>{email.template}</p>
       <p>To: {email.toAddress}</p>
       <p>{formatWhen(email.createdAt)} UTC</p>
-      <p>{email.body}</p>
+      <p className="email-body">{email.body}</p>
     </article>
   ));
 }

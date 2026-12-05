@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { acceptedEmailBody, rejectedEmailBody } from "./messages";
+import { acceptedEmail, rejectedEmail } from "./messages";
 
 export type ReviewApplication = {
   id: string;
@@ -18,6 +18,7 @@ export type OutboxEmail = {
   id: string;
   toAddress: string;
   template: string;
+  subject: string;
   body: string;
   createdAt: string;
 };
@@ -92,7 +93,7 @@ export async function loadReviewQueue(supabase: SupabaseClient): Promise<ReviewA
 export async function loadOutbox(supabase: SupabaseClient): Promise<OutboxEmail[]> {
   const { data, error } = await supabase
     .from("outbox")
-    .select("id, to_address, template, body, created_at")
+    .select("id, to_address, template, subject, body, created_at")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -103,6 +104,7 @@ export async function loadOutbox(supabase: SupabaseClient): Promise<OutboxEmail[
     id: row.id,
     toAddress: row.to_address,
     template: row.template,
+    subject: row.subject,
     body: row.body,
     createdAt: row.created_at,
   }));
@@ -123,15 +125,37 @@ export async function decideApplication(
     throw new Error("not admin");
   }
 
-  const body = decision === "accepted" ? acceptedEmailBody(siteUrl) : rejectedEmailBody();
+  const name = await applicantName(supabase, applicationId);
+  const email =
+    decision === "accepted" ? acceptedEmail(name, siteUrl) : rejectedEmail(name);
   const { error } = await supabase.rpc("review_application", {
     p_application_id: applicationId,
     p_decision: decision,
     p_reason: reason,
-    p_body: body,
+    p_subject: email.subject,
+    p_body: email.body,
   });
 
   if (error) {
     throw error;
   }
+}
+
+async function applicantName(supabase: SupabaseClient, applicationId: string): Promise<string> {
+  const { data, error } = await supabase
+    .from("applications")
+    .select("people!applications_person_id_fkey(full_name)")
+    .eq("id", applicationId)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  const people = data?.people as { full_name: string } | { full_name: string }[] | null;
+  const name = Array.isArray(people) ? people[0]?.full_name : people?.full_name;
+  if (!name) {
+    throw new Error("not awaiting review");
+  }
+  return name;
 }
