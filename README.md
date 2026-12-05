@@ -167,6 +167,28 @@ The flow: **apply → an admin reviews → accepted → pay → member.** Nobody
 - **Vitest** for tests.
 - **GitHub Actions** for the checks on every pull request (free minutes of a private repo).
 
+### Where the database runs
+
+- **While building (M1 onwards): the Supabase local stack** on Andrei's Mac. The Supabase CLI is an npm dev dependency (`npx supabase …`), and it runs in Docker. No Supabase account is needed for this.
+- **For the online demo: a hosted Supabase project** on the free plan, in Frankfurt. Andrei creates it before the first deploy to Vercel and keeps its keys in his password manager.
+- The CI checks stay as they are: no database and no services. Tests that need the database run locally (see M1).
+
+### Environment variables
+
+`.env.example` lists every name below with an empty value. The values live only in `.env.local` (gitignored) and in Vercel's settings. For the local stack they come from `npx supabase status`. A secret is read only in server code and never gets a `NEXT_PUBLIC_` prefix.
+
+| Name | What it holds | Secret | First read in |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | The Supabase project URL | No | M0 |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The Supabase publishable key (`sb_publishable_…`). It replaces `NEXT_PUBLIC_SUPABASE_ANON_KEY` from M0. | No | M1 |
+| `SUPABASE_SECRET_KEY` | The Supabase secret key (`sb_secret_…`). It bypasses row-level security, so only trusted server code uses it. | Yes | M2 |
+| `NEXT_PUBLIC_SITE_URL` | The site's address, for magic links and Stripe return pages (`http://localhost:3000` locally) | No | M3 |
+| `STRIPE_SECRET_KEY` | Stripe test secret key (`sk_test_…`, never `sk_live_`) | Yes | M3 |
+| `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret (`whsec_…`) | Yes | M3 |
+| `WHATSAPP_INVITE_URL` | The WhatsApp community invite link; a made-up one in the demo | Yes | M4 |
+
+The Stripe price is found by its lookup key, `ban_yearly`, written in the code: it is not a secret.
+
 ### Data model
 
 | Table | What it holds |
@@ -200,10 +222,17 @@ Each milestone is small enough for one or two sessions and ends with something t
 - Done when: `npm run dev`, `npm test`, `npm run lint`, `npm run typecheck` and `npm run build` all work on a fresh clone; the workflow is green on the M0 pull request; the secret scan, run locally (`npm run scan:secrets`) on a temporary untracked file with a fake `sk_test_` key, fails, and the output is pasted in the pull request; the file is never committed and no extra branch is created.
 
 **M1. Data model and synthetic data**
-- The tables above, with row-level security.
-- A seed script that creates about 50 synthetic people with realistic mess: two emails for one person, phones without `+`, local groups spelled two ways. It covers every status, including an expired member, a suspended one and one who expires tomorrow. It also creates one admin, the made-up mailing lists and the local groups.
-- The shared "is active" function, with tests for every row of the Statuses table and for the day the end date passes.
-- Done when: one command resets the database and loads the seed, and the tests pass.
+- The tables above, with row-level security, as SQL migrations in `supabase/migrations/`, run on the Supabase local stack (see "Where the database runs").
+- A seed that creates about 50 synthetic people with realistic mess: two emails for one person, phones without `+`, local groups spelled two ways. It covers every status, including an expired member, a suspended one and one who expires tomorrow. It also creates one admin, the made-up mailing lists and the local groups. The seed is `supabase/seed.sql`; if a script generates it, the generated file is committed.
+- `npm run db:reset` is the one command: it runs `supabase db reset`, which recreates the database from the migrations and loads the seed.
+- The "is active" rule lives in two places, kept identical: a SQL function that the row-level security policies use, and a TypeScript function that the app uses. Both are tested against the same list of cases: every row of the Statuses table, the day the end date passes, and an end date exactly now.
+  - The TypeScript tests run in `npm test`, so they run in CI.
+  - The SQL tests (the function and a few row-level security checks: a member can't read another member's row, an admin can) run with `npm run test:db`, locally against the local stack. They are not in CI yet.
+- Housekeeping from M0:
+  - fill `.env.example` with every name from "Environment variables";
+  - rename `NEXT_PUBLIC_SUPABASE_ANON_KEY` to `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`;
+  - add `sb_secret_` to the secret scan, with a test. As in M0, a prefix counts only when key material follows it, so the names written in these docs pass.
+- Done when: on a fresh clone with Docker running, `npm ci` then `npm run db:reset` creates the tables and loads the seed with no errors; `npm test` and `npm run test:db` pass; the CI checks are green; the pull request pastes the output of `npm run test:db` and the row counts per table after the seed.
 
 **M2. Apply and review** (R1–R4, R22)
 - The application form, the review queue with accept and reject, the outbox and its view for admins.
