@@ -165,6 +165,7 @@ The flow: **apply → an admin reviews → accepted → pay → member.** Nobody
 - **Supabase**: Postgres and Auth (magic link), project in the **EU (Frankfurt)** region. Row-level security on every table.
 - **Stripe** in test mode: Checkout in subscription mode, the Customer Portal, a webhook.
 - **Vitest** for tests.
+- **GitHub Actions** for the checks on every pull request (free minutes of a private repo).
 
 ### Data model
 
@@ -190,7 +191,13 @@ Each milestone is small enough for one or two sessions and ends with something t
 
 **M0. Project skeleton**
 - Next.js app, Supabase client, `.env.example` with every variable name and no values, Vitest set up, one passing test.
-- Done when: `npm run dev`, `npm test` and `npm run lint` all work on a fresh clone.
+- A GitHub Actions workflow (`.github/workflows/checks.yml`) that runs on every pull request and every push, with no secrets and no services, five steps:
+  1. **Lint:** `npm run lint`.
+  2. **Types:** `npm run typecheck` (`tsc --noEmit`).
+  3. **Tests:** `npm test`.
+  4. **Build:** `npm run build`, with placeholder environment values.
+  5. **Secret scan:** fails if anything in the repo looks like a key: `sk_live_`, `sk_test_`, `rk_live_`, `rk_test_`, `whsec_`, or a Supabase service-role key. Use gitleaks (free for personal repos) or a plain `grep` step, whichever is lighter; `.env.example` with empty values must pass.
+- Done when: `npm run dev`, `npm test`, `npm run lint`, `npm run typecheck` and `npm run build` all work on a fresh clone; the workflow is green on the M0 pull request; a test commit with a fake `sk_test_` key on a throwaway branch makes the secret scan fail (described in the pull request, the branch then deleted).
 
 **M1. Data model and synthetic data**
 - The tables above, with row-level security.
