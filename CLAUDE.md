@@ -1,35 +1,5 @@
 # CLAUDE.md
 
-Rules for every agent working in this repo: Claude Code, Grok Bot, Gemini or any other. Read this file and [README.md](README.md) before any change. Andrei Panainte owns the repo and is the only one who merges.
+The rules for every agent, Claude Code included, live in AGENTS.md. Change them there, not here.
 
-## Data: the rules that matter most
-
-- **No real personal data, ever.** No real names, emails, phone numbers, local groups or payments of real people, in code, tests, seeds, fixtures, commits, issues or pull requests. Use the synthetic samples in `samples/` and the seed script; make up anything else (`@example.com` emails, `+34 600 000 0xx` phones).
-- If you see real personal data anywhere in the repo, stop, don't copy it, and tell Andrei.
-- Real exports are run only by Andrei, on his machine, from outside this repo. `data/` is git-ignored as a second guard; don't rely on it.
-- **No secrets in git.** Keys live in `.env.local`, which is git-ignored. `.env.example` lists the variable names with empty values.
-- **Stripe test mode only.** Keys start with `sk_test_` / `pk_test_`. Never use, ask for or commit a live key (`sk_live_`), and never call the live Stripe API.
-- Don't send real emails or messages to anyone. Emails go to the `outbox` table (README, R22).
-
-## Git
-
-- **Never commit to `main` and never push to `main`.** Every change goes on its own branch and through a pull request, even a one-line change to the README or to this file, and even when Andrei asks to "put it on Git": that means a branch and a pull request. Only Andrei merges. (Rule since 2026-12-05.)
-- **Branch name:** `<agent>/<milestone>-<short-task>`, lowercase and hyphenated, for example `grok/m1-seed-script`, `claude/m4-stripe-webhook`, `gemini/m2-phone-normalise`. A change to the docs uses `docs` in place of the milestone, for example `claude/docs-git-rules`.
-- **One task per branch, one agent per branch.** Don't push to another agent's branch. Before you start, check the open pull requests: if one already covers the task or touches the same files, don't start a second one; say so instead.
-- **Small pull requests:** one milestone step at a time, ideally under 400 changed lines. A large change is split.
-- **Commit messages:** an imperative subject under 72 characters (`Add phone normalisation to the importer`), a blank line, then why. End with a trailer naming the agent, for example `Co-Authored-By: Grok Bot` or `Co-Authored-By: Claude`.
-- **Never** force-push, rebase or rewrite history on a branch someone else works on, delete branches you didn't create, change repo settings, add collaborators, add or change remotes, or create releases and tags.
-- **Before you open a pull request:** `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` pass locally, and the branch is up to date with `main` (merge `main` into it; don't rebase a shared branch).
-- **Pull request description:** the milestone and step, what changed, how you tested it, which "Done when" criteria from the README are now met, and open questions. Open questions go here, not into guesses in the code.
-- **The checks must be green.** GitHub Actions runs lint, types, tests, build and the secret scan on every pull request (README, M0). A pull request with a red check isn't ready: fix it, don't switch the check off or weaken it. Changing the workflow needs Andrei's OK in the pull request.
-- **After the merge, clean up.** GitHub deletes the merged branch on GitHub by itself (repo setting since 2026-12-05). Delete your local copy too: `git switch main && git pull && git fetch --prune && git branch -d <branch>`. A branch is deleted only after its pull request is merged or closed, never right after a push, because deleting it closes the pull request. Don't keep old branches around; start each new task from an up-to-date `main`.
-
-## How to work
-
-- Follow the milestones in the README, in order. Don't start a milestone whose predecessor isn't merged.
-- **The stack is fixed** (README, Stack). Don't add a framework, a database, a hosted service or a heavy dependency without asking in the pull request first. Prefer what Next.js, Supabase and Stripe already offer.
-- Write a test for every rule in the README's findings table that your change touches.
-- Keep the UI plain. No design work, logos or styling libraries beyond what the skeleton has.
-- Don't contact anyone, sign up for any service, or create accounts on Andrei's behalf. If something needs an account, a key or a person, write it in the pull request.
-- Code, comments, commits and docs are in English.
-- When this file and a request disagree, this file wins; say so in the pull request.
+@AGENTS.md

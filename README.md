@@ -2,7 +2,7 @@
 
 A members platform for the BEST Alumni Network (BAN). BEST alumni apply on the website. An admin reviews each application. If it is accepted, the applicant pays a yearly membership through Stripe and becomes a member. Only members with a paid, current membership can sign in. Members choose their mailing lists and join the WhatsApp community. Admins see who is a member, until when, and who is on which list.
 
-**Agents working in this repo (Claude, Grok Bot, Gemini or any other) read [CLAUDE.md](CLAUDE.md) first.** It holds the git rules and the data rules.
+**Agents working in this repo (Claude Code, Grok Build, Grok Bot, Cursor, Gemini or any other) read [AGENTS.md](AGENTS.md) first.** It holds the git rules and the data rules.
 
 Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: MVP requirements written, no code yet (2026-12-05).
 
@@ -18,7 +18,7 @@ Today BAN has no platform and no sign-in:
 
 ## What the current data looks like
 
-The only real data seen so far is the 2026 reunion registration form, exported to a Google Sheet with two tabs. **The real data never enters this repo** (see CLAUDE.md). What follows is its structure, and the problems the platform has to solve.
+The only real data seen so far is the 2026 reunion registration form, exported to a Google Sheet with two tabs. **The real data never enters this repo** (see AGENTS.md). What follows is its structure, and the problems the platform has to solve.
 
 ### Tab 1: "Info collected" (the form export, 36 columns)
 
