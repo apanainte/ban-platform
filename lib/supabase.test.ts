@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createSupabaseClient } from "./supabase";
 
 const urlName = "NEXT_PUBLIC_SUPABASE_URL";
-const keyName = "NEXT_PUBLIC_SUPABASE_ANON_KEY";
+const keyName = "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY";
 
 describe("createSupabaseClient", () => {
   const previousUrl = process.env[urlName];
@@ -18,7 +18,7 @@ describe("createSupabaseClient", () => {
     delete process.env[keyName];
 
     expect(() => createSupabaseClient()).toThrow(
-      /NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY/,
+      /NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/,
     );
   });
 

@@ -11,6 +11,7 @@ const patterns: { kind: string; regex: RegExp }[] = [
   { kind: "rk_live_", regex: /rk_live_[A-Za-z0-9]/ },
   { kind: "rk_test_", regex: /rk_test_[A-Za-z0-9]/ },
   { kind: "whsec_", regex: /whsec_[A-Za-z0-9]/ },
+  { kind: "sb_secret_", regex: /sb_secret_[A-Za-z0-9]/ },
 ];
 
 const jwtPattern = /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g;
