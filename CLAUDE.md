@@ -21,6 +21,7 @@ Rules for every agent working in this repo: Claude Code, Grok Bot, Gemini or any
 - **Never** force-push, rebase or rewrite history on a branch someone else works on, delete branches you didn't create, change repo settings, add collaborators, add or change remotes, or create releases and tags.
 - **Before you open a pull request:** `npm test` and `npm run lint` pass, and the branch is up to date with `main` (merge `main` into it; don't rebase a shared branch).
 - **Pull request description:** the milestone and step, what changed, how you tested it, which "Done when" criteria from the README are now met, and open questions. Open questions go here, not into guesses in the code.
+- **After the merge, clean up.** GitHub deletes the merged branch on GitHub by itself (repo setting since 2026-12-05). Delete your local copy too: `git switch main && git pull && git fetch --prune && git branch -d <branch>`. A branch is deleted only after its pull request is merged or closed, never right after a push, because deleting it closes the pull request. Don't keep old branches around; start each new task from an up-to-date `main`.
 
 ## How to work
 
