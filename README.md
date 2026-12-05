@@ -4,7 +4,7 @@ A members platform for the BEST Alumni Network (BAN). BEST alumni apply on the w
 
 **Agents working in this repo (Claude Code, Grok Build, Grok Bot, Cursor, Gemini or any other) read [AGENTS.md](AGENTS.md) first.** It holds the git rules and the data rules.
 
-Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: MVP requirements written, no code yet (2026-12-05).
+Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton) merged; M1 next (2026-12-05).
 
 ## The problem
 
@@ -43,6 +43,21 @@ The exact header is in [samples/registration-form-synthetic.csv](samples/registr
 | Diet and room wishes sit in free-text comments next to everything else. | Event data stays separate from member data (events come later). |
 | The second-participant and guest columns are empty in all 17 rows. | Guests are out of scope for now. |
 
+### BAN's membership admin files (read on 2026-12-05)
+
+The board's own files: a members list (about 330 rows since 2019), the application form answers (about 520 rows since 2018), a payments log (about 1,000 rows), the secretary and treasurer procedures and a GDPR policy. Only their structure is written here.
+
+| Finding | What the platform needs |
+|---|---|
+| Members are checked as BEST alumni with a **link to their BEST Private Area profile** and their consent to check it; people without one name three referrals. LinkedIn is used nowhere, and the local-group answer is mostly empty. | An optional Private Area link on the form, next to LinkedIn (R1). |
+| Today people **pay first and are checked afterwards**. | Confirms "approval first, then payment". |
+| About half the payments are **bank transfers** to BAN's bank; amounts vary (9.79 after bank fees, 20 for two years). BAN has used **its own Stripe account** since 2019. | A payment records its method and bank reference, not only Stripe IDs (R6). The demo stays on Andrei's test account; going live means BAN's account. |
+| Each member has a **@bestalumni.net Google account** next to their personal email. Payments are linked to members through that address. | An email has a kind (personal or BAN); the importer joins payments on the BAN address. |
+| Every member has a **sequential member number**. | Kept as the member number. |
+| BAN's statuses come from its statutes: Active, Active (fees due), **Suspended (= did not pay)**, Excluded (by the general assembly), Resigned. | Mapped to the platform's statuses (see "Statuses"). |
+| Today an expired member stays active for a week, is deactivated after three months, and must then apply again. | Not copied: see "No grace period" in the decisions. |
+| The data is messy: four date formats, phones with `00`, `(+34)`, spaces or no prefix, "Not Available" instead of an address, first name and surname swapped, duplicate rows. | The seed (M1) and the importer (R23) reproduce and handle this mess. |
+
 ## MVP requirements
 
 The MVP is built and shown on **synthetic data**, with **Stripe in test mode on Andrei's own Stripe account**, on free hosting. Nothing in it waits for anyone else.
@@ -64,6 +79,15 @@ The MVP is built and shown on **synthetic data**, with **Stripe in test mode on 
 
 The flow: **apply → an admin reviews → accepted → pay → member.** Nobody pays before they are accepted.
 
+How BAN's current statuses map, for the import (R23):
+
+| BAN today | Platform |
+|---|---|
+| Active, Active (fees due) | `member`, with their end date (active or expired follows from the date) |
+| Suspended (did not pay) | `member` with an end date in the past, so **expired**. Not `suspended`: on the platform that word means an admin stopped someone. |
+| Excluded (by the general assembly) | `suspended`, with the reason |
+| Resigned | `cancelled` |
+
 ### Applicant: apply
 
 - **R1. Application form** (public page). No payment here. Fields, all required unless marked:
@@ -73,6 +97,7 @@ The flow: **apply → an admin reviews → accepted → pay → member.** Nobody
   - **Are you a BEST alumnus?** (yes / no). "No" does not stop the application: there are exceptions, and the admin decides. With "no", a required question appears: "How are you connected to BEST or BAN?";
   - **local BEST group(s) (LBG)** where they were active, chosen from the fixed list, one or more; required with "yes", optional with "no";
   - **LinkedIn profile URL**, checked to be a `linkedin.com/in/…` address. The admin opens it while reviewing; the platform doesn't fetch it;
+  - **BEST Private Area profile link** (optional), the way BAN checks alumni today. Same rule: shown to the admin, never fetched;
   - a consent checkbox in plain words: what we keep, why, and who sees it. There is no application without consent.
 - **R2. After sending.** The status is `applied`. The applicant sees a page: "Thank you, an admin will review your application." The same text goes to the outbox (R22).
 - **R3. Applying twice.** The same email never creates a second person. Someone who has already applied, been accepted or become a member gets a page that says where they are.
@@ -86,7 +111,7 @@ The flow: **apply → an admin reviews → accepted → pay → member.** Nobody
 ### Accepted applicant: pay
 
 - **R5. Payment.** The link in the "accepted" email leads to sign-in (R7). An `accepted` person who signs in sees only a Pay page, which opens Stripe Checkout: a yearly subscription of €10. The price is found by its lookup key `ban_yearly`, never by a hard-coded ID. When the webhook confirms the payment, the status becomes `member`, the end date is the end of the paid Stripe period, and the welcome email goes to the outbox (R22). Only `accepted` people can reach Checkout.
-- **R6. Add or extend by hand.** For special cases, such as someone who paid outside Stripe, an admin can add a member or set their end date, with a required note.
+- **R6. Add or extend by hand.** For special cases, such as someone who paid by bank transfer, an admin can add a member or set their end date, with a required note. A payment made outside Stripe is recorded with its method (`bank_transfer` or `manual`), amount, date and bank reference.
 
 ### Sign-in: only for active members
 
@@ -147,6 +172,7 @@ The flow: **apply → an admin reviews → accepted → pay → member.** Nobody
 
 - **R23. Import.** A script reads a CSV export and creates people, emails, payments and memberships. It applies the findings table:
   - phones in E.164 and local groups from the fixed list;
+  - BAN's statuses mapped as in "Statuses"; payments joined to members through their @bestalumni.net address; dates read in every format found;
   - a registrant and a payer with different emails are merged into one person when the payment row links them;
   - anything it can't decide is flagged instead of guessed.
 
@@ -157,6 +183,7 @@ The flow: **apply → an admin reviews → accepted → pay → member.** Nobody
 - **Approval first, then payment.** Nobody pays before an admin accepts them, so a rejection never needs a refund.
 - **No guest level in the MVP.** Only active members sign in. A free guest level that invites people to upgrade can come later.
 - **A Stripe subscription**, not a one-off payment, so renewals and failed cards follow from Stripe.
+- **No grace period.** Access ends on the end date, and an expired member can renew at any time without applying again. If BAN's board wants a grace period, it is one setting added later.
 - **Lists and WhatsApp are recorded and reconciled by hand**, not synced. Syncing with Google Groups needs BAN's Google admin rights; WhatsApp has no API for this.
 
 ## Stack (confirmed by Andrei, 2026-12-05)
@@ -193,11 +220,11 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 
 | Table | What it holds |
 |---|---|
-| `people` | One row per person: name, WhatsApp number (E.164), LinkedIn URL, BEST alumnus (yes or no), how they are connected (if not an alumnus), admin note |
+| `people` | One row per person: member number (sequential, kept from BAN's list on import), name, WhatsApp number (E.164), LinkedIn URL, BEST Private Area link, BEST alumnus (yes or no), how they are connected (if not an alumnus), admin note |
 | `applications` | The application: date, status, which admin reviewed it and when, the reason if rejected |
-| `emails` | Several per person, one primary; the sign-in identity |
+| `emails` | Several per person, one primary; the sign-in identity. Each has a kind: `personal` or `ban` (an @bestalumni.net address) |
 | `memberships` | Status (see Statuses), start date, end date, source (`stripe`, `manual`, `import`), Stripe customer and subscription IDs |
-| `payments` | Stripe IDs, amount, currency, date |
+| `payments` | Method (`stripe`, `bank_transfer`, `manual`), amount (any, such as 9.79 or 20), currency, date, Stripe IDs or bank reference |
 | `local_groups`, `person_local_groups` | The fixed list of local BEST groups, several per person |
 | `roles` | Who is an admin |
 | `consents` | What the person agreed to, the text version, when |
@@ -223,7 +250,7 @@ Each milestone is small enough for one or two sessions and ends with something t
 
 **M1. Data model and synthetic data**
 - The tables above, with row-level security, as SQL migrations in `supabase/migrations/`, run on the Supabase local stack (see "Where the database runs").
-- A seed that creates about 50 synthetic people with realistic mess: two emails for one person, phones without `+`, local groups spelled two ways. It covers every status, including an expired member, a suspended one and one who expires tomorrow. It also creates one admin, the made-up mailing lists and the local groups. The seed is `supabase/seed.sql`; if a script generates it, the generated file is committed.
+- A seed that creates about 50 synthetic people with the mess found in BAN's files (see "BAN's membership admin files"): a personal and a BAN email for one person, phones without `+` or with `00`, local groups spelled two ways, payments by Stripe and by bank transfer, one of 9.79 and one of 20 covering two years. It covers every status, including an expired member, a suspended one and one who expires tomorrow. It also creates one admin, the made-up mailing lists and the local groups. The seed is `supabase/seed.sql`; if a script generates it, the generated file is committed.
 - `npm run db:reset` is the one command: it runs `supabase db reset`, which recreates the database from the migrations and loads the seed.
 - The "is active" rule lives in two places, kept identical: a SQL function that the row-level security policies use, and a TypeScript function that the app uses. Both are tested against the same list of cases: every row of the Statuses table, the day the end date passes, and an end date exactly now.
   - The TypeScript tests run in `npm test`, so they run in CI.
