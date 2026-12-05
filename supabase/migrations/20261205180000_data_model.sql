@@ -13,7 +13,7 @@ create table public.people (
   member_number integer unique check (member_number is null or member_number > 0),
   full_name text not null,
   -- Intended form is E.164. The seed still stores the messy forms found
-  -- in BAN's files; the form (M2) and the importer (M6) normalise input.
+  -- in the BAN files; the form (M2) and the importer (M6) normalise input.
   whatsapp_number text,
   linkedin_url text,
   private_area_url text,
@@ -128,7 +128,7 @@ create index payments_person_id_idx on public.payments (person_id);
 create table public.local_groups (
   id uuid primary key default gen_random_uuid(),
   name text not null unique,
-  -- Other spellings from BAN's files that mean this same group.
+  -- Other spellings from the BAN files that mean this same group.
   aliases text[] not null default '{}'
 );
 

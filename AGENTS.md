@@ -33,4 +33,5 @@ Rules for every agent working in this repo: Claude Code, Grok Build, Grok Bot, C
 - Keep the UI plain. No design work, logos or styling libraries beyond what the skeleton has.
 - Don't contact anyone, sign up for any service, or create accounts on Andrei's behalf. If something needs an account, a key or a person, write it in the pull request.
 - Code, comments, commits and docs are in English.
+- **No apostrophes in SQL comments** (migrations and seed): write "the BAN files", not "BAN's files". The Supabase CLI (3.5.0) then splits the file into statements wrongly, and `supabase start` or `npm run db:reset` fails on the first statement with a misleading "already exists" error. Apostrophes inside SQL strings, escaped as `''`, are fine.
 - When this file and a request disagree, this file wins; say so in the pull request.
