@@ -9,7 +9,7 @@ Rules for every agent working in this repo: Claude Code, Grok Bot, Gemini or any
 - Real exports are run only by Andrei, on his machine, from outside this repo. `data/` is git-ignored as a second guard; don't rely on it.
 - **No secrets in git.** Keys live in `.env.local`, which is git-ignored. `.env.example` lists the variable names with empty values.
 - **Stripe test mode only.** Keys start with `sk_test_` / `pk_test_`. Never use, ask for or commit a live key (`sk_live_`), and never call the live Stripe API.
-- Don't send real emails or messages to anyone. Emails go to the outbox table (milestone M6).
+- Don't send real emails or messages to anyone. Emails go to the `outbox` table (README, R22).
 
 ## Git
 
