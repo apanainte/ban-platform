@@ -117,6 +117,13 @@ select
   end
 from generate_series(1, 50) as i;
 
+-- Login ids for the row-level checks. Sign-in adds further rows and does not
+-- replace these.
+insert into public.person_auth_users (user_id, person_id)
+select user_id, id
+from public.people
+where user_id is not null;
+
 insert into public.emails (person_id, address, kind, is_primary)
 select
   pg_temp.pid(i),
@@ -239,6 +246,7 @@ insert into public.payments (
   currency,
   paid_on,
   stripe_payment_intent_id,
+  stripe_invoice_id,
   bank_reference
 )
 select
@@ -263,6 +271,10 @@ select
   case
     when i in (13, 14, 20) then null
     else 'pi_synthetic_' || lpad(i::text, 2, '0')
+  end,
+  case
+    when i in (13, 14, 20) then null
+    else 'in_synthetic_' || lpad(i::text, 2, '0')
   end,
   case
     when i = 13 then 'SYN-BANK-0013'

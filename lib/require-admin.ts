@@ -1,12 +1,15 @@
 import { redirect } from "next/navigation";
-import { readAdmin, type AdminSession } from "./admin-session";
-import { createSecretClient } from "./supabase-secret";
-import { createSupabaseServerClient } from "./supabase-server";
+import { loadSession } from "./guard";
+import { pageFor } from "./person-state";
+import type { SignedInPerson } from "./read-person-state";
 
-export async function requireAdminPage(): Promise<Extract<AdminSession, { ok: true }>> {
-  const session = await readAdmin(await createSupabaseServerClient(), createSecretClient());
-  if (!session.ok) {
-    redirect(session.reason === "signed-out" ? "/sign-in" : "/admin/denied");
+export async function requireAdminPage(): Promise<SignedInPerson> {
+  const session = await loadSession();
+  if (!session.signedIn) {
+    redirect("/sign-in");
+  }
+  if (!session.isAdmin) {
+    redirect(pageFor(session));
   }
   return session;
 }

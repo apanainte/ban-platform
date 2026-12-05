@@ -1,5 +1,7 @@
-import { isActiveMember, type MembershipStatus } from "./membership";
+import { personState, type KnownPlace } from "./person-state";
 import { requireSiteUrl } from "./site";
+
+export type { KnownPlace };
 
 export const consentVersion = "2026-12";
 
@@ -23,12 +25,6 @@ const rejectedClosing = "Kind regards,\nThe Board of BEST Alumni Network";
 export type EmailMessage = {
   subject: string;
   body: string;
-};
-
-export type KnownPlace = {
-  applicationStatus: "applied" | "accepted" | "rejected" | null;
-  membershipStatus: Extract<MembershipStatus, "member" | "suspended" | "cancelled"> | null;
-  membershipEnd: Date | null;
 };
 
 export function signInLink(): string {
@@ -85,26 +81,78 @@ export function rejectedEmail(name: string): EmailMessage {
   };
 }
 
-function alreadyAppliedParagraph(place: KnownPlace, now: Date): string {
-  if (place.membershipStatus === "member" && place.membershipEnd) {
-    if (isActiveMember("member", place.membershipEnd, now)) {
-      return `You are a member until ${formatDate(place.membershipEnd)}. Sign in to the members area: ${signInLink()}`;
-    }
-    return `Your membership ended on ${formatDate(place.membershipEnd)}. You can renew it anytime, with no need to apply again. Sign in to renew: ${signInLink()}`;
-  }
+export function welcomeEmail(name: string, endDate: Date): EmailMessage {
+  return {
+    subject: "BEST Alumni Network - Welcome to BAN!",
+    body: withSignOff([
+      `Dear ${name},`,
+      "Welcome to BAN, we are thrilled to have you with us!",
+      "BAN is your place to connect with like-minded people, be inspired, and learn cool things for your grown-up life and your career :)",
+      [
+        "As a member you can:",
+        "- take part in online events: webinars, trainings and eCAMP discussions;",
+        "- meet other alumni at live meetings;",
+        "- become a mentor or find one;",
+        "- support BESTies and BEST as an organisation;",
+        "- vote at the General Assembly.",
+      ].join("\n"),
+      `Your membership is valid until ${formatUtcDate(endDate)}.`,
+      [
+        "**Your first steps:**",
+        `1. Sign in to the members area with this email address: ${signInLink()}. No password is needed: we send you a link.`,
+        "2. Choose your mailing lists in the members area.",
+        "3. Join the BAN WhatsApp community: the link is in the members area.",
+        `4. Follow BAN on LinkedIn: ${linkedinLink}`,
+      ].join("\n"),
+      `Any questions? Write to ${contactEmail}.`,
+    ]),
+  };
+}
 
-  if (place.membershipStatus === "suspended" || place.membershipStatus === "cancelled") {
+export function renewedEmail(name: string, endDate: Date): EmailMessage {
+  return {
+    subject: "BEST Alumni Network - Thank you! Your membership is renewed",
+    body: withSignOff([
+      `Dear ${name},`,
+      `We received your payment: your BAN membership is renewed until ${formatUtcDate(endDate)}.`,
+      "Thank you for staying with us :)",
+      `How are you doing? We'd love to hear from you: are you happy with the events and projects, and is there something you would like BAN to do? Write to ${contactEmail}.`,
+      `Your mailing lists and the WhatsApp community stay as they are. Members area: ${signInLink()}`,
+    ]),
+  };
+}
+
+export function membershipEndedEmail(name: string, endDate: Date): EmailMessage {
+  return {
+    subject: "BEST Alumni Network - Your membership has ended",
+    body: withSignOff([
+      `Dear ${name},`,
+      `Your BAN membership ended on ${formatUtcDate(endDate)}. We are sad to see you go!`,
+      "Your access to the members area has ended, and an admin will remove you from the members' mailing lists and the WhatsApp community.",
+      `You can come back anytime, with no need to apply again. Sign in to renew: ${signInLink()}`,
+      "If you have already renewed, you can ignore this email.",
+      "See you somewhere in Europe!",
+    ]),
+  };
+}
+
+function alreadyAppliedParagraph(place: KnownPlace, now: Date): string {
+  const view = personState(place, now);
+  if (view.state === "active" && view.endsAt) {
+    return `You are a member until ${formatUtcDate(view.endsAt)}. Sign in to the members area: ${signInLink()}`;
+  }
+  if (view.state === "expired" && view.endsAt) {
+    return `Your membership ended on ${formatUtcDate(view.endsAt)}. You can renew it anytime, with no need to apply again. Sign in to renew: ${signInLink()}`;
+  }
+  if (view.state === "suspended" || view.state === "cancelled") {
     return `For questions about your membership, write to ${contactEmail}.`;
   }
-
-  if (place.applicationStatus === "accepted") {
+  if (view.state === "accepted") {
     return `Your application was accepted! One step is left to become a member: the yearly fee of €10. Sign in to pay: ${signInLink()}`;
   }
-
-  if (place.applicationStatus === "rejected") {
+  if (view.state === "rejected") {
     return `We already reviewed your application and were not able to accept it. If you think we got something wrong, write to ${contactEmail}.`;
   }
-
   return "Your application is still under review. We will write to you as soon as there is a decision.";
 }
 
@@ -112,7 +160,7 @@ function withSignOff(paragraphs: string[]): string {
   return `${paragraphs.join("\n\n")}\n\n${signOff}`;
 }
 
-function formatDate(value: Date): string {
+export function formatUtcDate(value: Date): string {
   return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "long",

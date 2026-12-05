@@ -1,7 +1,8 @@
 import { type EmailOtpType } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { readAdmin } from "@/lib/admin-session";
+import { pageFor } from "@/lib/person-state";
+import { readPersonState } from "@/lib/read-person-state";
 import { createSecretClient } from "@/lib/supabase-secret";
 
 // The session cookie has to be written onto this redirect. A separate
@@ -50,17 +51,14 @@ export async function GET(request: NextRequest) {
     return response;
   }
 
-  const session = await readAdmin(supabase, createSecretClient());
-  if (!session.ok) {
+  const session = await readPersonState(supabase, createSecretClient());
+  if (!session.signedIn) {
     await supabase.auth.signOut();
-    response.headers.set(
-      "Location",
-      session.reason === "signed-out" ? "/sign-in?error=1" : "/admin/denied",
-    );
+    response.headers.set("Location", "/sign-in?error=1");
     return response;
   }
 
-  response.headers.set("Location", "/admin");
+  response.headers.set("Location", session.isAdmin ? "/admin" : pageFor(session));
   return response;
 }
 

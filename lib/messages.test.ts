@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   acceptedEmail,
@@ -6,9 +8,12 @@ import {
   applicationReceivedText,
   contactEmail,
   linkedinLink,
+  membershipEndedEmail,
   rejectedEmail,
+  renewedEmail,
   signInLink,
   signInMessage,
+  welcomeEmail,
 } from "./messages";
 
 const now = new Date("2026-12-05T12:00:00.000Z");
@@ -199,4 +204,42 @@ describe("email texts", () => {
   it("answers every sign-in request with the same sentence", () => {
     expect(signInMessage).toBe("If this email can sign in, a link is on its way.");
   });
+
+  it("stores welcome, renewed and membership_ended as written in docs/emails.md", () => {
+    process.env[siteName] = site;
+    const end = new Date("2027-12-05T00:00:00.000Z");
+    const values = {
+      "{{name}}": name,
+      "{{end_date}}": "5 December 2027",
+      "{{sign_in_link}}": link,
+      "{{contact_email}}": contactEmail,
+      "{{linkedin_link}}": linkedinLink,
+    };
+    expect(welcomeEmail(name, end)).toEqual(
+      emailFromDoc("## 5. Welcome", "## 6. Renewed", values),
+    );
+    expect(renewedEmail(name, end)).toEqual(
+      emailFromDoc("## 6. Renewed", "## 7. Membership ended", values),
+    );
+    expect(membershipEndedEmail(name, end)).toEqual(
+      emailFromDoc("## 7. Membership ended", "\n", values),
+    );
+  });
 });
+
+function emailFromDoc(
+  heading: string,
+  nextHeading: string,
+  values: Record<string, string>,
+): { subject: string; body: string } {
+  const doc = readFileSync(join(process.cwd(), "docs/emails.md"), "utf8");
+  const start = doc.indexOf(heading);
+  const end = nextHeading === "\n" ? doc.length : doc.indexOf(nextHeading, start + heading.length);
+  const section = doc.slice(start, end);
+  const subject = section.match(/\*\*Subject:\*\* (.+)/)?.[1]?.trim() ?? "";
+  let body = section.slice(section.indexOf("Dear ")).trim();
+  for (const [key, value] of Object.entries(values)) {
+    body = body.replaceAll(key, value);
+  }
+  return { subject, body: `${body}\n\n${signOff}` };
+}

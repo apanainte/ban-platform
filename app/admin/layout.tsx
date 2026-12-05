@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
-import { readAdmin } from "@/lib/admin-session";
-import { createSecretClient } from "@/lib/supabase-secret";
-import { createSupabaseServerClient } from "@/lib/supabase-server";
-import { signOutAction } from "./actions";
+import { signOutAction } from "@/app/auth/actions";
+import { loadSession } from "@/lib/guard";
+import { pageFor } from "@/lib/person-state";
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
@@ -19,15 +18,19 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
 async function AdminNav() {
   await connection();
-  const session = await readAdmin(await createSupabaseServerClient(), createSecretClient());
-  if (!session.ok) {
+  const session = await loadSession();
+  if (!session.signedIn || !session.isAdmin) {
     return null;
   }
 
   return (
     <nav>
       <Link href="/admin">Review queue</Link>
+      <Link href="/admin/people">People</Link>
       <Link href="/admin/outbox">Outbox</Link>
+      <Link href={pageFor(session)}>
+        {session.state === "accepted" ? "Pay" : session.state === "expired" ? "Renew" : "Membership"}
+      </Link>
       <form action={signOutAction}>
         <button type="submit">Sign out</button>
       </form>

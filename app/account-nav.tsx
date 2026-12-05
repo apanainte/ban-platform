@@ -1,0 +1,14 @@
+import Link from "next/link";
+import { signOutAction } from "./auth/actions";
+import type { SignedInPerson } from "@/lib/read-person-state";
+
+export function AccountNav({ session }: { session: SignedInPerson }) {
+  return (
+    <nav>
+      {session.isAdmin ? <Link href="/admin">Admin</Link> : null}
+      <form action={signOutAction}>
+        <button type="submit">Sign out</button>
+      </form>
+    </nav>
+  );
+}
