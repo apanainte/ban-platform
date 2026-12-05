@@ -154,13 +154,25 @@ describe("seed", () => {
           from public.applications
           where status = 'applied'
             and reviewed_by is null
-            and rejection_reason is null
+            and reviewed_at is null
         ),
-        'rejected_has_a_reason', (
+        'rejected_reason_is_in_the_audit_log', (
           select count(*)
-          from public.applications
-          where status = 'rejected'
-            and rejection_reason is not null
+          from public.audit_log
+          where action = 'reject'
+            and target_person_id = (
+              select person_id
+              from public.emails
+              where address = 'synthetic.person.04@example.com'
+            )
+            and details = 'The application did not show a link to BEST. Synthetic reason, for admins only.'
+        ),
+        'applications_have_no_reason_column', (
+          select count(*)
+          from information_schema.columns
+          where table_schema = 'public'
+            and table_name = 'applications'
+            and column_name = 'rejection_reason'
         ),
         'accepted_waiting_for_payment', (
           select count(*)
@@ -368,7 +380,7 @@ describe("seed", () => {
       list_subscriptions: 3,
       whatsapp: 3,
       outbox: 0,
-      audit_log: 1,
+      audit_log: 2,
       stripe_events: 0,
       admins: 1,
       primary_emails: 50,
@@ -376,7 +388,8 @@ describe("seed", () => {
       member_numbers_are_1_to_47: true,
       applicants_have_no_payment: 3,
       applied_has_no_reviewer: 1,
-      rejected_has_a_reason: 1,
+      rejected_reason_is_in_the_audit_log: 1,
+      applications_have_no_reason_column: 0,
       accepted_waiting_for_payment: 1,
       members_have_personal_and_ban_email: 47,
       payer_email_is_the_same_person: 1,
@@ -464,7 +477,7 @@ describe("row level security", () => {
       own_people: 1,
       whatsapp: 3,
       local_groups: 12,
-      audit_log: 1,
+      audit_log: 2,
     });
     expect(member).toEqual({
       people: 1,
