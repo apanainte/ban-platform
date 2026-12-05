@@ -70,8 +70,8 @@ The flow: **apply → an admin reviews → accepted → pay → member.** Nobody
   - full name;
   - email;
   - WhatsApp number, stored in E.164;
-  - **Are you a BEST alumnus?** (yes / no). With "no", the form explains that BAN is for BEST alumni and doesn't send;
-  - **local BEST group(s) (LBG)** where they were active, chosen from the fixed list, one or more;
+  - **Are you a BEST alumnus?** (yes / no). "No" does not stop the application: there are exceptions, and the admin decides. With "no", a required question appears: "How are you connected to BEST or BAN?";
+  - **local BEST group(s) (LBG)** where they were active, chosen from the fixed list, one or more; required with "yes", optional with "no";
   - **LinkedIn profile URL**, checked to be a `linkedin.com/in/…` address. The admin opens it while reviewing; the platform doesn't fetch it;
   - a consent checkbox in plain words: what we keep, why, and who sees it. There is no application without consent.
 - **R2. After sending.** The status is `applied`. The applicant sees a page: "Thank you, an admin will review your application." The same text goes to the outbox (R22).
@@ -79,7 +79,7 @@ The flow: **apply → an admin reviews → accepted → pay → member.** Nobody
 
 ### Admin: review
 
-- **R4. Review queue.** Admins see every `applied` application with all its fields, the LinkedIn link clickable. Until there is an automatic check against BEST's member database (after the MVP), the admin checks by hand.
+- **R4. Review queue.** Admins see every `applied` application with all its fields, the LinkedIn link clickable. Applications from people who are not BEST alumni are marked clearly, with their answer on how they are connected; the platform never rejects them by itself. Until there is an automatic check against BEST's member database (after the MVP), the admin checks by hand.
   - **Accept:** the status becomes `accepted`. The "accepted" email goes to the outbox (R22): congratulations, there is one step left to become a member, the payment, with a link to the website.
   - **Reject** (with a reason, for the admins only): the status becomes `rejected` and a polite email goes to the outbox. No money is involved.
 
@@ -170,7 +170,7 @@ The flow: **apply → an admin reviews → accepted → pay → member.** Nobody
 
 | Table | What it holds |
 |---|---|
-| `people` | One row per person: name, WhatsApp number (E.164), LinkedIn URL, BEST alumnus (yes), admin note |
+| `people` | One row per person: name, WhatsApp number (E.164), LinkedIn URL, BEST alumnus (yes or no), how they are connected (if not an alumnus), admin note |
 | `applications` | The application: date, status, which admin reviewed it and when, the reason if rejected |
 | `emails` | Several per person, one primary; the sign-in identity |
 | `memberships` | Status (see Statuses), start date, end date, source (`stripe`, `manual`, `import`), Stripe customer and subscription IDs |
@@ -200,7 +200,7 @@ Each milestone is small enough for one or two sessions and ends with something t
 
 **M2. Apply and review** (R1–R4, R22)
 - The application form, the review queue with accept and reject, the outbox and its view for admins.
-- Done when: a new application appears in the queue; "no" to "BEST alumnus" or a non-LinkedIn URL stops the form; applying twice with one email creates one person; accepting and rejecting each put the right email in the outbox.
+- Done when: a new application appears in the queue; "no" to "BEST alumnus" still sends the application, marked for the admin, but only with the "how are you connected" answer; a non-LinkedIn URL stops the form; applying twice with one email creates one person; accepting and rejecting each put the right email in the outbox.
 
 **M3. Pay and the sign-in gate** (R5–R9, R14, R15)
 - Magic-link sign-in, the Pay page, Stripe Checkout, the webhook, the "not active" page with Renew, add or extend by hand.
