@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import { assertStripeTestKey } from "./stripe";
+import { centsToAmount, parseStripeEvent } from "./stripe-event";
+
+function shaped(parts: string[]): string {
+  return parts.join("_");
+}
+
+describe("assertStripeTestKey", () => {
+  it("refuses a missing key and a live key, and keeps a test key", () => {
+    expect(() => assertStripeTestKey(undefined)).toThrow(/sk_test_/);
+    expect(() => assertStripeTestKey("")).toThrow(/sk_test_/);
+    expect(() => assertStripeTestKey(shaped(["sk", "live", "nope"]))).toThrow(/sk_test_/);
+    const testKey = shaped(["sk", "test", "example"]);
+    expect(assertStripeTestKey(`  ${testKey}  `)).toBe(testKey);
+  });
+});
+
+describe("parseStripeEvent", () => {
+  const personId = "20000000-0000-4000-8000-000000000005";
+  const periodEnd = Date.parse("2027-12-05T00:00:00.000Z") / 1000;
+
+  it("reads the current invoice shape, which has no payment intent", () => {
+    const parsed = parseStripeEvent({
+      id: "evt_1",
+      type: "invoice.paid",
+      livemode: false,
+      data: {
+        object: {
+          id: "in_1",
+          object: "invoice",
+          customer: "cus_1",
+          currency: "eur",
+          amount_paid: 979,
+          status_transitions: { paid_at: periodEnd },
+          parent: {
+            type: "subscription_details",
+            subscription_details: {
+              subscription: "sub_1",
+              metadata: { person_id: personId },
+            },
+          },
+          lines: { data: [{ period: { end: periodEnd } }] },
+        },
+      },
+    });
+    expect(parsed).toMatchObject({
+      kind: "invoice.paid",
+      personId,
+      customerId: "cus_1",
+      subscriptionId: "sub_1",
+      amount: "9.79",
+      currency: "EUR",
+      paidOn: "2027-12-05",
+      invoiceId: "in_1",
+    });
+    if (parsed.kind === "invoice.paid") {
+      expect(parsed.periodEnd.toISOString()).toBe("2027-12-05T00:00:00.000Z");
+    }
+    expect(centsToAmount(1000)).toBe("10.00");
+  });
+
+  it("reads an older invoice that still carries subscription metadata at the top", () => {
+    const parsed = parseStripeEvent({
+      type: "invoice.paid",
+      data: {
+        object: {
+          id: "in_old",
+          customer: { id: "cus_old" },
+          currency: "eur",
+          amount_paid: 1000,
+          created: periodEnd,
+          period_end: periodEnd,
+          subscription: "sub_old",
+          subscription_details: { metadata: { person_id: personId } },
+        },
+      },
+    });
+    expect(parsed).toMatchObject({
+      kind: "invoice.paid",
+      personId,
+      customerId: "cus_old",
+      subscriptionId: "sub_old",
+      amount: "10.00",
+    });
+  });
+
+  it("stores any other event and refuses live mode", () => {
+    expect(parseStripeEvent({ type: "invoice.payment_failed", data: { object: { id: "in_x" } } })).toEqual({
+      kind: "store",
+    });
+    expect(
+      parseStripeEvent({ type: "invoice.paid", livemode: true, data: { object: { id: "in_live" } } }),
+    ).toEqual({ kind: "invalid", reason: "live mode event" });
+  });
+});
