@@ -159,7 +159,7 @@ The flow: **apply → an admin reviews → accepted → pay → member.** Nobody
 - **A Stripe subscription**, not a one-off payment, so renewals and failed cards follow from Stripe.
 - **Lists and WhatsApp are recorded and reconciled by hand**, not synced. Syncing with Google Groups needs BAN's Google admin rights; WhatsApp has no API for this.
 
-## Stack (proposed 2026-12-05; Andrei confirms before the first code)
+## Stack (confirmed by Andrei, 2026-12-05)
 
 - **Next.js** (App Router, TypeScript), hosted on **Vercel** (free plan, `*.vercel.app` address).
 - **Supabase**: Postgres and Auth (magic link), project in the **EU (Frankfurt)** region. Row-level security on every table.
