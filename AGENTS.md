@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Rules for every agent working in this repo: Claude Code, Grok Build, Grok Bot, Cursor, Gemini or any other. This is the one file of rules; `CLAUDE.md` only imports it, so change the rules here. Read this file and [README.md](README.md) before any change. Andrei Panainte owns the repo and is the only one who merges.
+Rules for every agent working in this repo: Claude Code, Grok Build, Grok Bot, Cursor, Gemini or any other. This is the one file of rules; `CLAUDE.md` only imports it, so change the rules here. Read this file and [README.md](README.md) before any change. Andrei Panainte owns the repo and decides what is merged (see Git).
 
 ## Data: the rules that matter most
 
@@ -13,7 +13,7 @@ Rules for every agent working in this repo: Claude Code, Grok Build, Grok Bot, C
 
 ## Git
 
-- **Never commit to `main` and never push to `main`.** Every change goes on its own branch and through a pull request, even a one-line change to the README or to this file, and even when Andrei asks to "put it on Git": that means a branch and a pull request. Only Andrei merges. (Rule since 2026-12-05.)
+- **Never commit to `main` and never push to `main`.** Every change goes on its own branch and through a pull request, even a one-line change to the README or to this file, and even when Andrei asks to "put it on Git": that means a branch and a pull request. (Rule since 2026-12-05.)
 - **Branch name:** `<agent>/<milestone>-<short-task>`, lowercase and hyphenated, for example `grok/m1-seed-script`, `claude/m4-stripe-webhook`, `gemini/m2-phone-normalise`. A change to the docs uses `docs` in place of the milestone, for example `claude/docs-git-rules`.
 - **One task per branch, one agent per branch.** Don't push to another agent's branch. Before you start, check the open pull requests: if one already covers the task or touches the same files, don't start a second one; say so instead.
 - **Small pull requests:** one milestone step at a time, ideally under 400 changed lines. A large change is split.
@@ -22,7 +22,8 @@ Rules for every agent working in this repo: Claude Code, Grok Build, Grok Bot, C
 - **Before you open a pull request:** `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` pass locally, and the branch is up to date with `main` (merge `main` into it; don't rebase a shared branch).
 - **Pull request description:** the milestone and step, what changed, how you tested it, which "Done when" criteria from the README are now met, and open questions. Open questions go here, not into guesses in the code.
 - **The checks must be green.** GitHub Actions runs lint, types, tests, build and the secret scan on every pull request (README, M0). A pull request with a red check isn't ready: fix it, don't switch the check off or weaken it. Changing the workflow needs Andrei's OK in the pull request.
-- **Merging is squash only, and branches are deleted automatically.** Andrei merges with "Squash and merge": each pull request becomes one commit on `main`, titled with the pull request's title, so write a clear title. After a successful merge GitHub deletes the branch by itself (repo settings since 2026-12-05). **No agent deletes a branch by hand**, on GitHub or locally, before or after the merge. Start each new task from an up-to-date `main` (`git switch main && git pull`).
+- **Who merges.** Andrei merges every pull request, with one exception: **Claude may squash-merge its own pull requests** when Andrei has asked for the change in a Claude session and every check is green (Andrei's decision, 2026-12-05). No other agent merges anything, and no agent ever merges another agent's pull request.
+- **Merging is squash only, and branches are deleted automatically.** Pull requests are merged with "Squash and merge": each pull request becomes one commit on `main`, titled with the pull request's title, so write a clear title. After a successful merge GitHub deletes the branch by itself (repo settings since 2026-12-05). **No agent deletes a branch by hand**, on GitHub or locally, before or after the merge. Start each new task from an up-to-date `main` (`git switch main && git pull`).
 
 ## How to work
 
