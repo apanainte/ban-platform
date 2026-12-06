@@ -2,7 +2,10 @@ import type { PersonSession } from "./read-person-state";
 
 export const priceLookupKey = "ban_yearly";
 
-const blockingSubscription = new Set(["active", "trialing", "past_due", "incomplete"]);
+// past_due is a failed renewal Stripe is still retrying. The person is
+// expired and must be able to pay again. The new invoice cancels that
+// subscription the same way as any replaced one.
+const blockingSubscription = new Set(["active", "trialing", "incomplete"]);
 
 export type CheckoutResult =
   | { ok: true; url: string; customerId: string; customerCreated: boolean }

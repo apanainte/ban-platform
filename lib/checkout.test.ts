@@ -168,6 +168,26 @@ describe("createMembershipCheckout", () => {
     expect(calls.create).toEqual([]);
   });
 
+  it("opens a new Checkout when the stored subscription is past due", async () => {
+    const { stripe, calls } = fakeStripe([{ id: "price_from_lookup" }], {
+      subscriptions: [{ status: "past_due" }],
+    });
+    await expect(
+      createMembershipCheckout({
+        session: session("expired"),
+        stripe,
+        siteUrl,
+        customerId: "cus_existing",
+      }),
+    ).resolves.toEqual({
+      ok: true,
+      url: "https://checkout.stripe.test/c/session",
+      customerId: "cus_existing",
+      customerCreated: false,
+    });
+    expect(calls.create).toHaveLength(1);
+  });
+
   it("sends the person back to an open Checkout session", async () => {
     const { stripe, calls } = fakeStripe([{ id: "price_from_lookup" }], {
       openSessions: [{ status: "open", url: "https://checkout.stripe.test/c/open" }],
