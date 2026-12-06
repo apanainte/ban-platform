@@ -41,6 +41,8 @@ These variables are in the Production environment only, not Preview and not Deve
 
 `WHATSAPP_INVITE_URL` waits for M4.
 
+Preview deployments are public too. They get no environment variables, so they cannot reach the database or Stripe. This branch's preview webhook answers 500. Production, which has the variables, answers 400 ("Invalid signature") for the same unsigned call.
+
 ## Stripe
 
 - Account: BEST Alumni Network sandbox, test mode.
@@ -61,6 +63,13 @@ Run on `https://ban-platform.vercel.app` with the test card 4242 4242 4242 4242.
 2. **Passed.** The second address applied. The admin accepted. The application is `accepted`, reviewed by person 1, and the outbox has template `accepted` with subject "BEST Alumni Network - You're in! One step left". That letter is stored, not sent (R22).
 3. **Passed.** The second address signed in, paid, and became a member. Member number 48, source `stripe`, end date 6 December 2027. The outbox has template `welcome`. `checkout.session.completed` and `invoice.paid` were delivered (`pending_webhooks` 0) and stored in `stripe_events`. No `customer.subscription.deleted` was expected for the first payment.
 4. **Passed.** Opening `/pay` again redirected to `/members` and did not open a second Checkout. The database still had one subscription.
-5. **Did not pass.** The admin set the end date to 5 December 2026. The member signed in and saw Renew. Clicking Renew did not open Checkout or take a payment. It showed "The payment is being confirmed." Stripe still had the subscription from step 3, status `active`. The end date stayed 5 December 2026. There was no `renewed` email and no `membership_ended` email. The code was not changed: R5 refuses a second Checkout while a subscription is `active`, `trialing`, or `incomplete`, and this date change only updates our database. See the open question below.
+5. **Passed** on the second try. The first try could not work: R5 refuses a second Checkout while a subscription is `active`, `trialing`, or `incomplete`. Moving the end date only changes our database, so Stripe still had the subscription from step 3 and Renew showed "The payment is being confirmed." No payment was taken. The code was not changed.
+
+The end date was set to yesterday again, after step 6 had left no live subscription. The member signed in, clicked Renew, and paid with 4242 4242 4242 4242. The person is active again, with the end date a year on: 6 December 2027, 14:04:47 UTC. The outbox has `renewed`. `checkout.session.completed` (`evt_1Ujg3aFuVMamFDq4Sh94ZFPR`) and `invoice.paid` (`evt_1Ujg3aFuVMamFDq4RqpnigzQ`) were delivered (`pending_webhooks` 0). `memberships.stripe_subscription_id` was the subscription from that payment, `sub_1Ujg3ZFuVMamFDq4aKwPhy1v`.
+
+A second subscription was then created for the same customer: price `ban_yearly`, `metadata.person_id` set to that person, charged at once (`sub_1Ujg6LFuVMamFDq4RPwgu60Q`). `invoice.paid` (`evt_1Ujg6NFuVMamFDq4qEfjDjXr`) was delivered (`pending_webhooks` 0). `memberships.stripe_subscription_id` became that second subscription, and `pending_cancel_subscription_id` was null. In Stripe, the subscription from the Renew payment is `canceled`, cancelled by our webhook. Its `customer.subscription.deleted` (`evt_1Ujg6PFuVMamFDq4W1faMpl6`) was delivered (`pending_webhooks` 0) and changed nothing else: the person stayed a member, and the outbox has no `membership_ended` email. The end date did move again, to 6 December 2027, 14:07:41 UTC, and the outbox has a second `renewed` row.
+
+That remaining subscription was then cancelled in Stripe. `customer.subscription.deleted` (`evt_1UjgWQFuVMamFDq43Kyvcivp`) was delivered (`pending_webhooks` 0) and stored. `memberships.stripe_subscription_id` is null. The person stays a member until 6 December 2027, 14:07:41 UTC. No `membership_ended` email was written.
+
 6. **Passed.** The end date was put back to 7 December 2027 (the picker saved 7 December, not 6). The subscription was then cancelled in the Stripe dashboard. `customer.subscription.deleted` (`evt_1UjfiHFuVMamFDq4oNH7LMvG`) was delivered (`pending_webhooks` 0) and stored. `memberships.stripe_subscription_id` is null. The person stays a member until 7 December 2027. No `membership_ended` email was written.
 7. **Passed.** Resending that same event was delivered again (`pending_webhooks` 0). `stripe_events` still holds it once. Status, end date, subscription id, and the outbox did not change.
