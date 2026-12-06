@@ -4,7 +4,7 @@ A members platform for the BEST Alumni Network (BAN). BEST alumni apply on the w
 
 **Agents working in this repo (Claude Code, Grok Build, Grok Bot, Cursor, Gemini or any other) read [AGENTS.md](AGENTS.md) first.** It holds the git rules and the data rules.
 
-Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton), M1 (data model and synthetic data), M2 (apply and review), M3 (pay and the sign-in gate) and the online demo (D) merged; next M4 (2026-12-06). The demo runs at https://ban-platform.vercel.app, with Stripe in test mode ([docs/deploy.md](docs/deploy.md)).
+Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton), M1 (data model and synthetic data), M2 (apply and review), M3 (pay and the sign-in gate) and the online demo (D) merged; M4 in progress: part 1 (profile, lists, WhatsApp, Customer Portal) in review, part 2 (my data, account deletion) next (2026-12-06). The demo runs at https://ban-platform.vercel.app, with Stripe in test mode ([docs/deploy.md](docs/deploy.md)).
 
 ## The problem
 
@@ -131,7 +131,9 @@ How BAN's current statuses map, for the import (R23):
 ### Member area
 
 - **R10. Profile.** The member can:
-  - edit their name, WhatsApp number, local groups and emails;
+  - edit their name, WhatsApp number and local groups; whether they are a BEST alumnus, their member number, status and end date stay as the admins set them;
+  - choose their primary email and remove one, never the last one or the one they are signed in with. A removed email can no longer sign in: its Supabase Auth user is deleted too;
+  - **not add an email** in the MVP: it sends no real email, so nothing would prove a new address is theirs, and a mistyped one could then sign in to their account. The page says to write to the board (Andrei's decision, 2026-12-06);
   - see their end date and their payments;
   - change their card or cancel their renewal in the Stripe Customer Portal (test mode).
 - **R11. Mailing lists.** A page lists BAN's mailing lists (Google Groups; a table with name, group address and description, seeded with made-up lists). The member turns each list on or off. The MVP records the member's choice and does not call Google.
@@ -230,7 +232,7 @@ How BAN's current statuses map, for the import (R23):
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret (`whsec_…`) | Yes | M3 |
 | `WHATSAPP_INVITE_URL` | The WhatsApp community invite link; a made-up one in the demo | Yes | M4 |
 
-The Stripe price is found by its lookup key, `ban_yearly`, written in the code: it is not a secret. `npm run stripe:setup` (reads `.env.local`) creates the product "BAN membership" and that yearly €10 price if they are missing. Every Stripe call, the setup included, refuses a key that doesn't start with `sk_test_`. The build needs no Stripe variables.
+The Stripe price is found by its lookup key, `ban_yearly`, written in the code: it is not a secret. `npm run stripe:setup` (reads `.env.local`) creates the product "BAN membership" and that yearly €10 price if they are missing, and since M4 the Customer Portal configuration the profile page opens: card update, cancel at the end of the period and invoice history on, plan changes off. It finds that configuration by its metadata (`ban: member_portal`), so it is safe to run twice. Every Stripe call, the setup included, refuses a key that doesn't start with `sk_test_`. The build needs no Stripe variables.
 
 `npm run test:db` reads `.env.local` for the local stack's keys and `NEXT_PUBLIC_SITE_URL`; without that file every database test fails.
 

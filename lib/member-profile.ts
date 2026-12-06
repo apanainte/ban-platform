@@ -1,0 +1,60 @@
+import { normaliseWhatsApp } from "./application";
+
+// Rules for the member profile (R10). The database checks them again in
+// member_update_profile and member_remove_email.
+
+export type ProfileDraft = {
+  fullName: string;
+  whatsapp: string;
+  localGroupIds: string[];
+};
+
+export type ProfileProblem = "name" | "whatsapp" | "groups";
+
+export type ValidProfile = ProfileDraft;
+
+export function validateProfile(
+  draft: ProfileDraft,
+  bestAlumnus: boolean,
+): { ok: true; value: ValidProfile } | { ok: false; problem: ProfileProblem } {
+  const fullName = draft.fullName.trim();
+  if (fullName.length === 0 || fullName.length > 200) {
+    return { ok: false, problem: "name" };
+  }
+  const whatsapp = normaliseWhatsApp(draft.whatsapp);
+  if (!whatsapp) {
+    return { ok: false, problem: "whatsapp" };
+  }
+  const localGroupIds = [...new Set(draft.localGroupIds.filter((id) => id.length > 0))];
+  if (bestAlumnus && localGroupIds.length === 0) {
+    return { ok: false, problem: "groups" };
+  }
+  return { ok: true, value: { fullName, whatsapp, localGroupIds } };
+}
+
+export type MemberEmail = {
+  id: string;
+  address: string;
+  isPrimary: boolean;
+};
+
+export type EmailRemoval = "ok" | "not_found" | "last" | "signed_in";
+
+// A member keeps at least one email, and the session they are using stays.
+export function emailRemoval(
+  emails: readonly MemberEmail[],
+  emailId: string,
+  signedInAddress: string,
+): EmailRemoval {
+  const target = emails.find((email) => email.id === emailId);
+  if (!target) {
+    return "not_found";
+  }
+  if (emails.length < 2) {
+    return "last";
+  }
+  if (target.address === signedInAddress.trim().toLowerCase()) {
+    return "signed_in";
+  }
+  return "ok";
+}
