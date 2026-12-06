@@ -1,0 +1,271 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { isBanEmail, normaliseEmail, personalEmailError } from "./application";
+import { renewedEmail, welcomeEmail } from "./messages";
+import { personState, type KnownPlace, type PersonView } from "./person-state";
+
+export type AdminPerson = PersonView & {
+  id: string;
+  fullName: string;
+  emails: string[];
+};
+
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function parseAmount(value: string): number | null {
+  const trimmed = value.trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) {
+    return null;
+  }
+  const amount = Number(trimmed);
+  if (!Number.isFinite(amount) || amount < 0) {
+    return null;
+  }
+  return amount;
+}
+
+export function parseCurrency(value: string): string | null {
+  const currency = value.trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(currency)) {
+    return null;
+  }
+  return currency;
+}
+
+export function parseUtcDate(value: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return null;
+  }
+  const date = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    return null;
+  }
+  return date;
+}
+
+export async function findPersonByEmail(
+  supabase: SupabaseClient,
+  rawEmail: string,
+  now = new Date(),
+): Promise<AdminPerson | null> {
+  const email = normaliseEmail(rawEmail);
+  if (!email) {
+    return null;
+  }
+
+  const { data, error } = await supabase
+    .from("emails")
+    .select("person_id")
+    .eq("address", email)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+  if (!data) {
+    return null;
+  }
+
+  return loadPerson(supabase, data.person_id, now);
+}
+
+export async function loadPerson(
+  supabase: SupabaseClient,
+  personId: string,
+  now = new Date(),
+): Promise<AdminPerson | null> {
+  const { data: person, error } = await supabase
+    .from("people")
+    .select("id, full_name, emails(address)")
+    .eq("id", personId)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+  if (!person) {
+    return null;
+  }
+
+  const [{ data: membership, error: membershipError }, { data: application, error: applicationError }] =
+    await Promise.all([
+      supabase
+        .from("memberships")
+        .select("status, ends_at")
+        .eq("person_id", personId)
+        .order("started_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase.from("applications").select("status").eq("person_id", personId).maybeSingle(),
+    ]);
+
+  if (membershipError) {
+    throw membershipError;
+  }
+  if (applicationError) {
+    throw applicationError;
+  }
+
+  const place: KnownPlace = {
+    applicationStatus:
+      application?.status === "applied" ||
+      application?.status === "accepted" ||
+      application?.status === "rejected"
+        ? application.status
+        : null,
+    membershipStatus:
+      membership?.status === "member" ||
+      membership?.status === "suspended" ||
+      membership?.status === "cancelled"
+        ? membership.status
+        : null,
+    membershipEnd: membership?.ends_at ? new Date(membership.ends_at) : null,
+  };
+  const view = personState(place, now);
+  const emailRows = person.emails as { address: string }[] | { address: string } | null;
+  const emails = Array.isArray(emailRows)
+    ? emailRows.map((row) => row.address)
+    : emailRows
+      ? [emailRows.address]
+      : [];
+
+  return {
+    id: person.id,
+    fullName: person.full_name,
+    emails,
+    state: view.state,
+    endsAt: view.endsAt,
+  };
+}
+
+export async function setEndDate(
+  supabase: SupabaseClient,
+  input: { personId: string; endsAt: Date; note: string },
+): Promise<void> {
+  await assertAdmin(supabase);
+  requireNote(input.note);
+  requirePersonId(input.personId);
+  const { error } = await supabase.rpc("admin_set_end_date", {
+    p_person_id: input.personId,
+    p_ends_at: input.endsAt.toISOString(),
+    p_note: input.note.trim(),
+  });
+  if (error) {
+    throw error;
+  }
+}
+
+export async function recordPayment(
+  supabase: SupabaseClient,
+  input: {
+    personId: string;
+    method: "bank_transfer" | "manual";
+    amount: number;
+    currency: string;
+    paidOn: string;
+    bankReference: string;
+    endsAt: Date;
+    note: string;
+  },
+): Promise<void> {
+  await assertAdmin(supabase);
+  requireNote(input.note);
+  requirePersonId(input.personId);
+  if (input.method !== "bank_transfer" && input.method !== "manual") {
+    throw new Error("invalid method");
+  }
+  if (input.method === "bank_transfer" && input.bankReference.trim().length === 0) {
+    throw new Error("bank reference required");
+  }
+  const person = await loadPerson(supabase, input.personId);
+  if (!person) {
+    throw new Error("person not found");
+  }
+  const welcome = welcomeEmail(person.fullName, input.endsAt);
+  const renewed = renewedEmail(person.fullName, input.endsAt);
+  const { error } = await supabase.rpc("admin_record_payment", {
+    p_person_id: input.personId,
+    p_method: input.method,
+    p_amount: input.amount,
+    p_currency: input.currency,
+    p_paid_on: input.paidOn,
+    p_bank_reference: input.bankReference.trim(),
+    p_ends_at: input.endsAt.toISOString(),
+    p_note: input.note.trim(),
+    p_welcome_subject: welcome.subject,
+    p_welcome_body: welcome.body,
+    p_renewed_subject: renewed.subject,
+    p_renewed_body: renewed.body,
+  });
+  if (error) {
+    throw error;
+  }
+}
+
+export async function addMember(
+  supabase: SupabaseClient,
+  input: {
+    fullName: string;
+    email: string;
+    bestAlumnus: boolean;
+    connectionNote: string;
+    endsAt: Date;
+    note: string;
+  },
+): Promise<string> {
+  await assertAdmin(supabase);
+  requireNote(input.note);
+  const email = normaliseEmail(input.email);
+  if (!email) {
+    throw new Error("invalid email");
+  }
+  if (isBanEmail(email)) {
+    throw new Error(personalEmailError);
+  }
+  if (input.fullName.trim().length === 0) {
+    throw new Error("invalid name");
+  }
+  if (!input.bestAlumnus && input.connectionNote.trim().length === 0) {
+    throw new Error("connection note required");
+  }
+  const welcome = welcomeEmail(input.fullName.trim(), input.endsAt);
+  const { data, error } = await supabase.rpc("admin_add_member", {
+    p_full_name: input.fullName.trim(),
+    p_email: email,
+    p_best_alumnus: input.bestAlumnus,
+    p_connection_note: input.bestAlumnus ? null : input.connectionNote.trim(),
+    p_ends_at: input.endsAt.toISOString(),
+    p_note: input.note.trim(),
+    p_welcome_subject: welcome.subject,
+    p_welcome_body: welcome.body,
+  });
+  if (error) {
+    throw error;
+  }
+  if (typeof data !== "string") {
+    throw new Error("person not found");
+  }
+  return data;
+}
+
+async function assertAdmin(supabase: SupabaseClient): Promise<void> {
+  const { data, error } = await supabase.rpc("is_admin");
+  if (error) {
+    throw error;
+  }
+  if (data !== true) {
+    throw new Error("not admin");
+  }
+}
+
+function requireNote(note: string): void {
+  if (note.trim().length === 0) {
+    throw new Error("note required");
+  }
+}
+
+function requirePersonId(personId: string): void {
+  if (!uuidPattern.test(personId)) {
+    throw new Error("person not found");
+  }
+}

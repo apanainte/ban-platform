@@ -5,6 +5,7 @@ import { decideApplication } from "@/lib/review";
 import { requireAdminPage } from "@/lib/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
+
 export async function acceptApplicationAction(formData: FormData) {
   await requireAdminPage();
   const applicationId = String(formData.get("applicationId") ?? "");
@@ -43,8 +44,3 @@ export async function rejectApplicationAction(formData: FormData) {
   redirect("/admin");
 }
 
-export async function signOutAction() {
-  const supabase = await createSupabaseServerClient();
-  await supabase.auth.signOut();
-  redirect("/sign-in");
-}

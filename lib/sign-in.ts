@@ -1,10 +1,11 @@
-import type { SupabaseClient, User } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { normaliseEmail } from "./application";
+import { mayReceiveSignInLink, type KnownPlace } from "./person-state";
 import { createSupabaseClient } from "./supabase";
 
 type PersonAuth = {
   id: string;
-  user_id: string | null;
+  membershipStatus: KnownPlace["membershipStatus"];
 };
 
 // The page always says the same thing. This returns whether a message was
@@ -18,20 +19,33 @@ export async function requestSignInLink(
     return { sent: false };
   }
 
-  const person = await findAdmin(secret, email);
-  if (!person) {
+  const person = await findPerson(secret, email);
+  if (!person || !mayReceiveSignInLink(person.membershipStatus)) {
     return { sent: false };
   }
 
-  await ensureAuthUser(secret, person, email);
+  const userId = await ensureAuthUser(secret, email);
+  await linkAuthUser(secret, person.id, userId);
 
   const publicClient = createSupabaseClient();
-  const { error } = await publicClient.auth.signInWithOtp({
+  let { error } = await publicClient.auth.signInWithOtp({
     email,
     options: {
       shouldCreateUser: false,
     },
   });
+  // Creating the auth user can count as a mail, and the local limit is one
+  // second. A second try after that second is the same link request.
+  if (error && /only request this after/i.test(error.message)) {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    const again = await publicClient.auth.signInWithOtp({
+      email,
+      options: {
+        shouldCreateUser: false,
+      },
+    });
+    error = again.error;
+  }
 
   if (error) {
     throw error;
@@ -40,7 +54,7 @@ export async function requestSignInLink(
   return { sent: true };
 }
 
-async function findAdmin(secret: SupabaseClient, email: string): Promise<PersonAuth | null> {
+async function findPerson(secret: SupabaseClient, email: string): Promise<PersonAuth | null> {
   const { data: emailRow, error } = await secret
     .from("emails")
     .select("person_id")
@@ -54,92 +68,59 @@ async function findAdmin(secret: SupabaseClient, email: string): Promise<PersonA
     return null;
   }
 
-  const { data: role, error: roleError } = await secret
-    .from("roles")
-    .select("role")
+  const { data: membership, error: membershipError } = await secret
+    .from("memberships")
+    .select("status")
     .eq("person_id", emailRow.person_id)
-    .eq("role", "admin")
+    .order("started_at", { ascending: false })
+    .limit(1)
     .maybeSingle();
 
-  if (roleError) {
-    throw roleError;
-  }
-  if (!role) {
-    return null;
+  if (membershipError) {
+    throw membershipError;
   }
 
-  const { data: person, error: personError } = await secret
-    .from("people")
-    .select("id, user_id")
-    .eq("id", emailRow.person_id)
-    .single();
-
-  if (personError) {
-    throw personError;
-  }
-
-  return person as PersonAuth;
+  const status = membership?.status;
+  return {
+    id: emailRow.person_id,
+    membershipStatus:
+      status === "member" || status === "suspended" || status === "cancelled" ? status : null,
+  };
 }
 
-async function ensureAuthUser(
-  secret: SupabaseClient,
-  person: PersonAuth,
-  email: string,
-): Promise<void> {
-  if (person.user_id) {
-    const existing = await secret.auth.admin.getUserById(person.user_id);
-    if (!existing.error && existing.data.user?.email?.toLowerCase() === email) {
-      return;
-    }
-    if (!existing.error && existing.data.user) {
-      await createAuthUser(secret, email);
-      return;
-    }
-  }
-
-  const created = await createAuthUser(secret, email, person.user_id);
-  if (!person.user_id && created?.id) {
-    const { error } = await secret
-      .from("people")
-      .update({ user_id: created.id })
-      .eq("id", person.id);
-    if (error) {
-      throw error;
-    }
-  }
-}
-
-async function createAuthUser(
-  secret: SupabaseClient,
-  email: string,
-  id: string | null = null,
-): Promise<User | null> {
-  const attributes = {
+async function ensureAuthUser(secret: SupabaseClient, email: string): Promise<string> {
+  const created = await secret.auth.admin.createUser({
     email,
     email_confirm: true,
-    ...(id ? { id } : {}),
-  };
-  const created = await secret.auth.admin.createUser(attributes);
-  if (!created.error) {
-    return created.data.user;
+  });
+  if (!created.error && created.data.user?.id) {
+    return created.data.user.id;
   }
-  if (alreadyRegistered(created.error.message) && id) {
-    const again = await secret.auth.admin.createUser({
+  if (created.error && alreadyRegistered(created.error.message)) {
+    const existing = await secret.auth.admin.generateLink({
+      type: "magiclink",
       email,
-      email_confirm: true,
     });
-    if (!again.error) {
-      return again.data.user;
+    if (existing.data.user?.id) {
+      return existing.data.user.id;
     }
-    if (alreadyRegistered(again.error.message)) {
-      return null;
-    }
-    throw again.error;
+    throw existing.error ?? new Error("auth user missing");
   }
-  if (alreadyRegistered(created.error.message)) {
-    return null;
+  throw created.error ?? new Error("auth user missing");
+}
+
+async function linkAuthUser(
+  secret: SupabaseClient,
+  personId: string,
+  userId: string,
+): Promise<void> {
+  const { error } = await secret.rpc("link_auth_user", {
+    p_person_id: personId,
+    p_user_id: userId,
+  });
+  if (error) {
+    throw error;
   }
-  throw created.error;
 }
 
 function alreadyRegistered(message: string): boolean {

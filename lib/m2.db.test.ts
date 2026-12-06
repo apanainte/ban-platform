@@ -267,6 +267,11 @@ begin
     select person_id from public.emails where address = 'synthetic.person.04@example.com'
   );
 
+  insert into public.person_auth_users (user_id, person_id)
+  select '40000000-0000-4000-8000-000000000004', person_id
+  from public.emails
+  where address = 'synthetic.person.04@example.com';
+
   perform set_config('request.jwt.claim.sub', '40000000-0000-4000-8000-000000000004', true);
   perform set_config(
     'request.jwt.claims',
@@ -288,6 +293,9 @@ begin
   where id = (
     select person_id from public.emails where address = 'synthetic.person.04@example.com'
   );
+
+  delete from public.person_auth_users
+  where user_id = '40000000-0000-4000-8000-000000000004';
 
   perform set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
   perform set_config(
@@ -635,10 +643,9 @@ describe("apply, review and admin sign-in", () => {
     process.env.NEXT_PUBLIC_SITE_URL = previous;
   });
 
-  it("sends nothing for an unknown email or a person who is not an admin", async () => {
+  it("sends nothing for an unknown email", async () => {
     await clearMail();
     expect(await requestSignInLink(secret, "nobody.m2@example.com")).toEqual({ sent: false });
-    expect(await requestSignInLink(secret, memberEmail)).toEqual({ sent: false });
     expect(await requestSignInLink(secret, "not-an-email")).toEqual({ sent: false });
 
     const list = (await fetch(`${mailpit}/api/v1/messages`).then((response) => response.json())) as {
