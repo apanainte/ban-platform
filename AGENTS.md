@@ -32,6 +32,7 @@ Rules for every agent working in this repo: Claude Code, Grok Build, Grok Bot, C
 - Write a test for every rule in the README's findings table that your change touches.
 - Keep the UI plain. No design work, logos or styling libraries beyond what the skeleton has.
 - Don't contact anyone, sign up for any service, or create accounts on Andrei's behalf. If something needs an account, a key or a person, write it in the pull request.
+- **The online demo** (since D) holds synthetic people and Andrei's test addresses only: never a real BAN member's data. Creating projects inside the accounts Andrei connected, when a milestone asks for it, is not creating an account. Its secrets live in Vercel's and Supabase's settings, never in the repo, a pull request or a chat.
 - Code, comments, commits and docs are in English.
 - **No apostrophes in SQL comments** (migrations and seed): write "the BAN files", not "BAN's files". The Supabase CLI (3.5.0) then splits the file into statements wrongly, and `supabase start` or `npm run db:reset` fails on the first statement with a misleading "already exists" error. Apostrophes inside SQL strings, escaped as `''`, are fine.
 - When this file and a request disagree, this file wins; say so in the pull request.
