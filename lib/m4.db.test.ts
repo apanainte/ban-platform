@@ -1,14 +1,8 @@
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { anonClient, execute, loadLocalEnv, secretClient, signIn } from "./db-test-helpers";
 
 // M4 part 1: the member functions (R10 to R12). Synthetic people 941 to 943.
-const repoRoot = join(fileURLToPath(new URL(".", import.meta.url)), "..");
-const cli = join(repoRoot, "node_modules", ".bin", "supabase");
 const member = "20000000-0000-4000-8000-000000000941";
 const other = "20000000-0000-4000-8000-000000000942";
 const expired = "20000000-0000-4000-8000-000000000943";
@@ -16,76 +10,6 @@ const one = "synthetic.m4.one@example.com";
 const two = "synthetic.m4.two@example.com";
 const three = "synthetic.m4.three@example.com";
 const expiredEmail = "synthetic.m4.expired@example.com";
-
-function loadLocalEnv(): void {
-  if (process.env.SUPABASE_SECRET_KEY && process.env.NEXT_PUBLIC_SUPABASE_URL) {
-    return;
-  }
-  for (const line of readFileSync(join(repoRoot, ".env.local"), "utf8").split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#") || !trimmed.includes("=")) {
-      continue;
-    }
-    const [name, ...rest] = trimmed.split("=");
-    if (name && process.env[name] === undefined) {
-      process.env[name] = rest.join("=");
-    }
-  }
-}
-
-// db query runs one command, so the statements go in one do block.
-function execute(sql: string): void {
-  const file = join(mkdtempSync(join(tmpdir(), "ban-m4-")), "query.sql");
-  writeFileSync(file, `do $m4$ begin ${sql} end $m4$;`);
-  execFileSync(cli, ["--log-level", "error", "db", "query", "-f", file], {
-    cwd: repoRoot,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-}
-
-function client(key: string | undefined): SupabaseClient {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url || !key) {
-    throw new Error("Missing local Supabase URL or key");
-  }
-  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-}
-
-const secretClient = () => client(process.env.SUPABASE_SECRET_KEY);
-const anonClient = () => client(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
-
-// Signs in through a real magic-link token and links the auth user, as the
-// sign-in page does. Returns the session and its auth user id.
-async function signIn(
-  secret: SupabaseClient,
-  email: string,
-  personId: string,
-): Promise<{ session: SupabaseClient; userId: string }> {
-  const created = await secret.auth.admin.createUser({ email, email_confirm: true });
-  if (created.error) {
-    throw created.error;
-  }
-  const { data: link, error } = await secret.auth.admin.generateLink({ type: "magiclink", email });
-  if (error || !link.properties?.hashed_token) {
-    throw error ?? new Error(`no link for ${email}`);
-  }
-  const session = anonClient();
-  const verified = await session.auth.verifyOtp({
-    token_hash: link.properties.hashed_token,
-    type: link.properties.verification_type,
-  });
-  if (verified.error || !verified.data.user) {
-    throw verified.error ?? new Error("no user");
-  }
-  const linked = await secret.rpc("link_auth_user", {
-    p_person_id: personId,
-    p_user_id: verified.data.user.id,
-  });
-  if (linked.error) {
-    throw linked.error;
-  }
-  return { session, userId: verified.data.user.id };
-}
 
 function cleanUp(): void {
   execute(`

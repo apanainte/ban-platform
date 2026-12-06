@@ -54,12 +54,15 @@ export async function handleStripeWebhook(input: {
     };
   }
 
-  const emails = await emailBodies(input.secret, parsed);
-  if (emails === "missing") {
-    return { status: 500, body: "Event was not applied." };
+  // A person_id that is a valid UUID but not in people is treated like an
+  // event that is not ours: stored with no person, logged, answered 200.
+  const bodies = await emailBodies(input.secret, parsed);
+  const known = bodies !== "unknown_person";
+  if (!known) {
+    console.error("stripe event stored for an unknown person", event.id, event.type);
   }
-
-  const personId = personIdOf(parsed);
+  const emails = known ? bodies : { welcome: null, renewed: null, ended: null };
+  const personId = known ? personIdOf(parsed) : null;
   const { data, error } = await input.secret.rpc("apply_stripe_event", {
     p_event_id: event.id,
     p_event_type: event.type,
@@ -119,7 +122,7 @@ async function emailBodies(
       renewed: { subject: string; body: string } | null;
       ended: { subject: string; body: string } | null;
     }
-  | "missing"
+  | "unknown_person"
 > {
   const personId = personIdOf(parsed);
   if (!personId || (parsed.kind !== "invoice.paid" && parsed.kind !== "customer.subscription.deleted")) {
@@ -135,7 +138,7 @@ async function emailBodies(
     throw error;
   }
   if (!person) {
-    return "missing";
+    return "unknown_person";
   }
 
   const { data: membership, error: membershipError } = await secret

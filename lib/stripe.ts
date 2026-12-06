@@ -16,7 +16,7 @@ export function createStripe(): Stripe {
   return new Stripe(assertStripeTestKey(process.env.STRIPE_SECRET_KEY));
 }
 
-const finishedSubscription = new Set(["canceled", "incomplete_expired"]);
+export const finishedSubscription: ReadonlySet<string> = new Set(["canceled", "incomplete_expired"]);
 
 // A renewal must not fail because the previous subscription is already gone.
 export async function cancelLiveSubscription(

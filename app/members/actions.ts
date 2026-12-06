@@ -3,8 +3,14 @@
 import { redirect } from "next/navigation";
 import type Stripe from "stripe";
 import { requireStates } from "@/lib/guard";
-import { loadMemberEmails, loadStripeCustomer, whatsappInviteUrl } from "@/lib/member-area";
+import {
+  loadMemberEmails,
+  loadStripeCustomer,
+  loadStripeCustomerIds,
+  whatsappInviteUrl,
+} from "@/lib/member-area";
 import { emailRemoval, validateProfile } from "@/lib/member-profile";
+import { deleteAccount, type SubscriptionClient } from "@/lib/my-data";
 import { openCustomerPortal, type PortalClient, type PortalResult } from "@/lib/portal";
 import { requireSiteUrl } from "@/lib/site";
 import { createStripe } from "@/lib/stripe";
@@ -17,6 +23,7 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 const profilePath = "/members/profile";
 const listsPath = "/members/lists";
 const whatsappPath = "/members/whatsapp";
+const myDataPath = "/members/my-data";
 
 export async function updateProfileAction(formData: FormData) {
   const session = await requireStates(["active"]);
@@ -114,14 +121,41 @@ export async function setListAction(formData: FormData) {
   redirect(`${listsPath}?saved=list`);
 }
 
-export async function turnOffListsAction() {
+// The same button is on the lists page and on My data; it returns to the
+// page it was clicked on.
+export async function turnOffListsAction(formData: FormData) {
   await requireStates(["active"]);
+  const back = text(formData, "from") === "my-data" ? myDataPath : listsPath;
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("member_turn_off_lists");
   if (error) {
-    fail("lists off", error.message, `${listsPath}?error=save`);
+    fail("lists off", error.message, `${back}?error=save`);
   }
-  redirect(`${listsPath}?saved=all_off`);
+  redirect(`${back}?saved=all_off`);
+}
+
+// R13. Stripe first, then the database, then sign out. An admin keeps
+// their account (decision D); the database function refuses it too.
+export async function deleteAccountAction(formData: FormData) {
+  const session = await requireStates(["active"]);
+  if (session.isAdmin) {
+    redirect(`${myDataPath}?error=admin`);
+  }
+  if (text(formData, "confirm") !== "yes") {
+    redirect(`${myDataPath}?error=confirm`);
+  }
+  const supabase = await createSupabaseServerClient();
+  const result = await deleteAccount({
+    customerIds: await loadStripeCustomerIds(supabase, session.personId),
+    stripe: () => asSubscriptionClient(createStripe()),
+    deleteData: () => supabase.rpc("member_delete_account"),
+  });
+  if (result !== "deleted") {
+    redirect(`${myDataPath}?error=${result === "stripe_failed" ? "stripe" : "delete"}`);
+  }
+  // The auth user is gone, so Auth answers 404; signOut still clears the cookies.
+  await supabase.auth.signOut();
+  redirect("/account-deleted");
 }
 
 export async function openWhatsAppAction() {
@@ -146,6 +180,15 @@ function text(formData: FormData, name: string): string {
 function fail(what: string, message: string, destination: string): never {
   console.error(`member ${what} failed`, message);
   redirect(destination);
+}
+
+function asSubscriptionClient(stripe: Stripe): SubscriptionClient {
+  return {
+    subscriptions: {
+      list: (params) => stripe.subscriptions.list(params),
+      cancel: (id) => stripe.subscriptions.cancel(id),
+    },
+  };
 }
 
 function asPortalClient(stripe: Stripe): PortalClient {

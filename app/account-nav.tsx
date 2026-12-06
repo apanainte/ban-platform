@@ -11,6 +11,7 @@ export function AccountNav({ session }: { session: SignedInPerson }) {
           <Link href="/members/profile">Profile</Link>
           <Link href="/members/lists">Mailing lists</Link>
           <Link href="/members/whatsapp">WhatsApp</Link>
+          <Link href="/members/my-data">My data</Link>
         </>
       ) : null}
       {session.isAdmin ? <Link href="/admin">Admin</Link> : null}

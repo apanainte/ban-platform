@@ -4,7 +4,7 @@ A members platform for the BEST Alumni Network (BAN). BEST alumni apply on the w
 
 **Agents working in this repo (Claude Code, Grok Build, Grok Bot, Cursor, Gemini or any other) read [AGENTS.md](AGENTS.md) first.** It holds the git rules and the data rules.
 
-Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton), M1 (data model and synthetic data), M2 (apply and review), M3 (pay and the sign-in gate) and the online demo (D) merged; M4 in progress: part 1 (profile, lists, WhatsApp, Customer Portal) merged and tested on the demo, part 2 (my data, account deletion) next (2026-12-06). The demo runs at https://ban-platform.vercel.app, with Stripe in test mode ([docs/deploy.md](docs/deploy.md)).
+Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton), M1 (data model and synthetic data), M2 (apply and review), M3 (pay and the sign-in gate) and the online demo (D) merged; M4 in progress: part 1 (profile, lists, WhatsApp, Customer Portal) merged and tested on the demo, part 2 (my data, account deletion) in review (2026-12-06). The demo runs at https://ban-platform.vercel.app, with Stripe in test mode ([docs/deploy.md](docs/deploy.md)).
 
 ## The problem
 
@@ -139,9 +139,12 @@ How BAN's current statuses map, for the import (R23):
 - **R11. Mailing lists.** A page lists BAN's mailing lists (Google Groups; a table with name, group address and description, seeded with made-up lists). The member turns each list on or off. The MVP records the member's choice and does not call Google.
 - **R12. WhatsApp community.** Only active members see the invite link. Clicking it records "invite opened" with the date. The link comes from an environment variable and is never in git; the demo uses a made-up one.
 - **R13. My data (GDPR).** The member can:
-  - download all their data as a JSON file;
+  - download all their data as a JSON file: everything stored about them, the admin notes and the emails written to them included, but not the audit log or the Stripe events;
   - turn off every mailing list with one click;
-  - delete their account. This cancels the renewal and removes their personal data. Payment records stay for accounting, without name, email or phone.
+  - delete their account. This cancels the renewal and removes their personal data. Payment records stay for accounting, without name, email or phone. Andrei's decisions (2026-12-06):
+    - **Stripe first.** Every live subscription of their stored Stripe customers is cancelled at once, with no refund. If Stripe fails, nothing changes and the page asks them to try again later. The customer stays in Stripe, which keeps its invoices; we forget its ID.
+    - **The person row stays, emptied,** so the payments keep a row to point to. The name becomes "Deleted member"; the member number, contact data, links and notes are cleared; their emails, local groups, consents, list choices, WhatsApp row and the outbox emails written to them are deleted; their memberships become `cancelled`. Payments keep the amount, the date and the Stripe invoice ID; a bank reference becomes "Removed". Audit rows about them keep the action and the date, without details, and one "account deleted" row is added. Their Supabase Auth users are deleted in the same database transaction, so none of their addresses can sign in.
+    - **An admin can't delete their own account,** so the platform never loses its last admin. The page asks them to have another admin remove the role first.
 
 ### Renewal and expiry
 
@@ -151,7 +154,7 @@ How BAN's current statuses map, for the import (R23):
   - **Known gap, kept in the MVP.** That cancelled subscription's payment is not refunded, and the end date follows the newer subscription's period, so a second payment buys no extra time; it also writes a second "renewed" email (seen in D, step 5). Our Checkout refuses a second subscription (R5), so this needs a subscription made outside it. A refund is done by hand in Stripe.
   - `customer.subscription.deleted` writes "membership ended" only if the person is no longer active at that moment. A subscription cancelled at once in the Stripe dashboard while the person is still active sends no email, now or later.
   - Stripe API `2026-11-18` puts no payment intent on the invoice: a Stripe payment is identified by its invoice ID.
-- **R15. Webhooks are safe to repeat.** The same Stripe event received twice changes nothing the second time. The handler verifies the Stripe signature (400 if it's wrong) and makes every change, with the `stripe_events` row, in one database transaction. An event that isn't ours (no valid `person_id`) is stored, logged and answered 200, so Stripe stops retrying it. Tests sign events locally (`generateTestHeaderString`); the end-to-end test uses `stripe listen` or a webhook endpoint on the hosted site.
+- **R15. Webhooks are safe to repeat.** The same Stripe event received twice changes nothing the second time. The handler verifies the Stripe signature (400 if it's wrong) and makes every change, with the `stripe_events` row, in one database transaction. An event that isn't ours (no valid `person_id`, or one that is not in `people`) is stored, logged and answered 200, so Stripe stops retrying it. No event writes an email for a cancelled person, a deleted account included. Tests sign events locally (`generateTestHeaderString`); the end-to-end test uses `stripe listen` or a webhook endpoint on the hosted site.
 
 ### Admin area
 
@@ -324,7 +327,7 @@ Each milestone is small enough for one or two sessions and ends with something t
 **M4. Member area** (R10–R13)
 - Profile, mailing lists, the WhatsApp link, the Customer Portal, data download, account deletion.
 - Done when: a member changes their lists and sees it saved; only active members see the WhatsApp link; after deletion, nothing personal of theirs is left except anonymous payments.
-- From the M3 review: account deletion cancels the person's Stripe subscription first and clears `people.stripe_customer_id`. A late `invoice.paid` for a person who no longer exists must be stored and logged like an event that isn't ours, not answered 500 (today it is).
+- From the M3 review, done in part 2: account deletion cancels the person's Stripe subscriptions first and clears the stored customer IDs. A late Stripe event for a deleted account answers 200 and writes no email; an event for a `person_id` that is not in `people` is stored and logged like an event that isn't ours, not answered 500.
 
 **M5. Admin area** (R16–R21)
 - Dashboard, members table, the to-add and to-remove lists with ticks and CSV, suspend and reactivate, exports, audit view.

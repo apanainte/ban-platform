@@ -94,6 +94,29 @@ export async function loadStripeCustomer(
   return membership.data?.stripe_customer_id ?? person.data.stripe_customer_id ?? null;
 }
 
+// Every Stripe customer stored for the person, for account deletion: the
+// one on the person and the ones on each membership.
+export async function loadStripeCustomerIds(
+  client: SupabaseClient,
+  personId: string,
+): Promise<string[]> {
+  const [memberships, person] = await Promise.all([
+    client.from("memberships").select("stripe_customer_id").eq("person_id", personId),
+    client.from("people").select("stripe_customer_id").eq("id", personId).single(),
+  ]);
+  if (memberships.error) {
+    throw memberships.error;
+  }
+  if (person.error) {
+    throw person.error;
+  }
+  const ids = [
+    person.data.stripe_customer_id,
+    ...(memberships.data ?? []).map((row) => row.stripe_customer_id),
+  ].filter((id): id is string => typeof id === "string" && id.length > 0);
+  return [...new Set(ids)];
+}
+
 export async function loadMemberEmails(
   client: SupabaseClient,
   personId: string,
