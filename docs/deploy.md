@@ -17,7 +17,8 @@ Auth, matching `supabase/config.jsonc` for the hosted site:
 - New sign-ups are off.
 - Magic-link subject: "Your sign-in link".
 - Magic-link body: `supabase/templates/magic_link.html`.
-- Custom SMTP is on, which is what allows that template. Host `smtp.gmail.com`, port 587, sender name "BAN members (test)", at most 30 emails an hour. The same address can be sent a sign-in link at most once every 60 seconds (`smtp_max_frequency`). The sender password is only in the Supabase Auth SMTP form.
+- Custom SMTP is on, which is what allows that template. Host `smtp.gmail.com`, port 587, sender name "BAN members (test)", at most 30 emails an hour. The sender password is only in the Supabase Auth SMTP form.
+- `smtp_max_frequency` is 1 second, matching `auth.email.max_frequency` in `supabase/config.jsonc`. It was 60 seconds on the new project. For an address that already has an Auth user, `requestSignInLink` calls `auth.admin.generateLink` and then `signInWithOtp`. The first call records the last send time, and with a 60-second gap the second call is refused (`POST /otp` 429, "you can only request this after … seconds"). The 1.2-second retry in the app is still inside those 60 seconds. Auth logs show `POST /admin/generate_link` 200 followed a second later by that 429, and the retry one second after that.
 
 The first admin was added in the SQL editor: one `emails` row of kind `personal` on person `20000000-0000-4000-8000-000000000001`, who already had the `admin` role. The address is not written here.
 
