@@ -4,7 +4,7 @@ A members platform for the BEST Alumni Network (BAN). BEST alumni apply on the w
 
 **Agents working in this repo (Claude Code, Grok Build, Grok Bot, Cursor, Gemini or any other) read [AGENTS.md](AGENTS.md) first.** It holds the git rules and the data rules.
 
-Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton), M1 (data model and synthetic data) and M2 (apply and review) merged; M3 next (2026-12-05).
+Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton), M1 (data model and synthetic data), M2 (apply and review) and M3 (pay and the sign-in gate) merged; M4 next (2026-12-06).
 
 ## The problem
 
@@ -110,15 +110,20 @@ How BAN's current statuses map, for the import (R23):
 
 ### Accepted applicant: pay
 
-- **R5. Payment.** The link in the "accepted" email leads to sign-in (R7). An `accepted` person who signs in sees only a Pay page, which opens Stripe Checkout: a yearly subscription of €10. The price is found by its lookup key `ban_yearly`, never by a hard-coded ID. When the webhook confirms the payment, the status becomes `member`, the end date is the end of the paid Stripe period, and the welcome email goes to the outbox (R22). Only `accepted` people can reach Checkout.
+- **R5. Payment.** The link in the "accepted" email leads to sign-in (R7). An `accepted` person who signs in sees only a Pay page, which opens Stripe Checkout: a yearly subscription of €10. The price is found by its lookup key `ban_yearly`, never by a hard-coded ID. When the webhook confirms the payment, the status becomes `member`, the end date is the end of the paid Stripe period, and the welcome email goes to the outbox (R22). Only `accepted` people (Pay) and expired members (Renew, R8) can reach Checkout, checked in the server action.
+  - **Paying twice.** The first click creates the Stripe customer and stores it on the person (`people.stripe_customer_id`), since there is no membership row before the first payment. A later click opens no second Checkout if that customer has an open Checkout session (it reopens it) or a subscription that is `active`, `trialing` or `incomplete` (it shows "the payment is being confirmed"). A `past_due` subscription does not block Renew: the new subscription replaces it and the webhook cancels the old one.
+  - **The success page** only says the payment is being confirmed. Only the webhook makes someone a member.
+  - **The first time someone becomes a member** (through Stripe, a recorded payment or an admin adding them), they get the next member number from `member_number_seq`.
 - **R6. Add or extend by hand.** For special cases, such as someone who paid by bank transfer, an admin can add a member or set their end date, with a required note. A payment made outside Stripe is recorded with its method (`bank_transfer` or `manual`), amount, date and bank reference.
+  - Emails: welcome when someone becomes a member for the first time; renewed when a recorded payment moves the end date forward; none when an admin only corrects a date. Every action writes `audit_log`.
+  - An address `@bestalumni.net` can't be the email of a member added by hand, as in R1.
 
 ### Sign-in: only for active members
 
 - **R7. Sign-in** by email magic link; a member can use any of their emails. The member area checks the rule above on the server, on every request, in one shared function covered by tests. A member whose end date was yesterday is refused today.
-- **R8. Not active.** Someone who signs in but isn't active sees only one page, which says why: application under review, rejected, expired on a given date, or suspended. An `accepted` person gets the **Pay** page (R5). An expired member gets a **Renew** button to Stripe Checkout; after the payment their end date moves one year on. Nothing else is visible to them.
+- **R8. Not active.** Someone who signs in but isn't active sees only one page, which says why: application under review, rejected, expired on a given date, suspended or cancelled. Rejected, suspended and cancelled people also get the board's contact address. An `accepted` person gets the **Pay** page (R5). An expired member gets a **Renew** button to Stripe Checkout; after the payment their end date moves one year on. Nothing else is visible to them.
 - **R9. Admins.** The `admin` role is separate from membership. An admin always reaches the admin area. The first admin is created by the seed or by a command, never through the website. Admins sign in the same way (R7), from M2 on, before members can (M3).
-- **R9a. Who gets a sign-in link.** The sign-in page always answers the same: "If this email can sign in, a link is on its way." The server sends a link only to an email that belongs to a person who may sign in (in M2, only admins), so nobody learns from the page whether an address is known, and no stray accounts are created. On the first sign-in, the server links the Supabase Auth user to that person (`people.user_id`), matching any of their emails.
+- **R9a. Who gets a sign-in link.** The sign-in page always answers the same: "If this email can sign in, a link is on its way." The server sends a link only to an email that belongs to a person who may sign in, so nobody learns from the page whether an address is known, and no stray accounts are created. In M2 that was only admins; since M3 it is any known person except a cancelled one, and the page after sign-in follows their state (R8). Each email gets its own Supabase Auth user, linked to the person in `person_auth_users`, so two emails of one person can both stay signed in. `people.user_id` is no longer written at sign-in.
   - **Known gap, kept in the MVP.** Supabase Auth's public API answers differently for an email that has an Auth user and one that doesn't (`POST /auth/v1/otp`: 200 or 422), and anyone can call it with the publishable key. Our page hides nothing from that API. The M2 review checked on the local stack: turning the email provider off, a captcha or an Auth hook don't make the answers match. In the MVP this is accepted: the online demo holds only synthetic people.
   - **Before go-live,** the fix to build and test on the local stack: each Auth user gets an internal address (such as `<person id>@users.invalid`), never the person's real email; the server decides who may sign in, creates the link with `auth.admin.generateLink` for that internal address, and sends it to the real email by our own mail path. The public API then answers the same for every real email. It needs real sending ("After the MVP").
 
@@ -138,7 +143,11 @@ How BAN's current statuses map, for the import (R23):
 ### Renewal and expiry
 
 - **R14. Yearly renewal** through the Stripe subscription. On `invoice.paid` the webhook moves the end date to the end of the new period. If the payment fails or the member cancels, the end date doesn't move, and access ends on that date by the rule above.
-- **R15. Webhooks are safe to repeat.** The same Stripe event received twice changes nothing the second time. The handler verifies the Stripe signature and is tested locally with `stripe listen`.
+  - `invoice.paid` is the source of truth; the person comes from the subscription's `person_id` metadata. The end date never moves backwards. A later payment that moves it forward writes the "renewed" email. A payment for a suspended or cancelled person is recorded, with an `audit_log` row, and changes nothing else.
+  - When a new subscription is paid, any other stored subscription of that person is cancelled in Stripe (unless it is already gone).
+  - `customer.subscription.deleted` writes "membership ended" only if the person is no longer active at that moment. A subscription cancelled at once in the Stripe dashboard while the person is still active sends no email, now or later.
+  - Stripe API `2026-11-18` puts no payment intent on the invoice: a Stripe payment is identified by its invoice ID.
+- **R15. Webhooks are safe to repeat.** The same Stripe event received twice changes nothing the second time. The handler verifies the Stripe signature (400 if it's wrong) and makes every change, with the `stripe_events` row, in one database transaction. An event that isn't ours (no valid `person_id`) is stored, logged and answered 200, so Stripe stops retrying it. Tests sign events locally (`generateTestHeaderString`); the end-to-end test uses `stripe listen` or a webhook endpoint on the hosted site.
 
 ### Admin area
 
@@ -219,17 +228,20 @@ How BAN's current statuses map, for the import (R23):
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret (`whsec_…`) | Yes | M3 |
 | `WHATSAPP_INVITE_URL` | The WhatsApp community invite link; a made-up one in the demo | Yes | M4 |
 
-The Stripe price is found by its lookup key, `ban_yearly`, written in the code: it is not a secret.
+The Stripe price is found by its lookup key, `ban_yearly`, written in the code: it is not a secret. `npm run stripe:setup` (reads `.env.local`) creates the product "BAN membership" and that yearly €10 price if they are missing. Every Stripe call, the setup included, refuses a key that doesn't start with `sk_test_`. The build needs no Stripe variables.
+
+`npm run test:db` reads `.env.local` for the local stack's keys and `NEXT_PUBLIC_SITE_URL`; without that file every database test fails.
 
 ### Data model
 
 | Table | What it holds |
 |---|---|
-| `people` | One row per person: member number (sequential, kept from BAN's list on import), name, WhatsApp number (E.164), LinkedIn URL, BEST Private Area link, BEST alumnus (yes or no), how they are connected (if not an alumnus), admin note |
+| `people` | One row per person: member number (sequential, kept from BAN's list on import), name, WhatsApp number (E.164), LinkedIn URL, BEST Private Area link, BEST alumnus (yes or no), how they are connected (if not an alumnus), admin note, the Stripe customer ID (stored at the first Pay click) |
+| `person_auth_users` | Which Supabase Auth user belongs to which person: one Auth user per email (since M3) |
 | `applications` | The application: date, status, which admin reviewed it and when. The rejection reason is only in `audit_log`, which only admins read |
 | `emails` | Several per person, one primary; the sign-in identity. Each has a kind: `personal` or `ban` (an @bestalumni.net address) |
-| `memberships` | Status (see Statuses), start date, end date, source (`stripe`, `manual`, `import`), Stripe customer and subscription IDs |
-| `payments` | Method (`stripe`, `bank_transfer`, `manual`), amount (any, such as 9.79 or 20), currency, date, Stripe IDs or bank reference |
+| `memberships` | Status (see Statuses), start date, end date, source (`stripe`, `manual`, `import`), Stripe customer and subscription IDs, a replaced subscription still to cancel in Stripe |
+| `payments` | Method (`stripe`, `bank_transfer`, `manual`), amount (any, such as 9.79 or 20), currency, date, the Stripe invoice ID (required for `stripe`) or bank reference |
 | `local_groups`, `person_local_groups` | The fixed list of local BEST groups, several per person |
 | `roles` | Who is an admin |
 | `consents` | What the person agreed to, the text version, when |
@@ -240,6 +252,8 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 | `stripe_events` | IDs of processed webhook events, so a repeated event is ignored |
 
 **Table privileges (since M2).** `anon` may only read; row-level security decides which rows. `authenticated` gets only the writes a policy allows: in M2, update `applications` and insert into `outbox` and `audit_log`. A table created later gets only `select` for both. A migration that adds a policy for a new write also grants that write, or the write fails with "permission denied".
+
+**Database functions (since M3).** A write that touches several tables goes through one `security definer` function. The admin ones (set the end date, record a payment, add a member) check `is_admin()` themselves and write `audit_log`; `authenticated` may call them. The ones only server code calls (`apply_stripe_event`, `clear_pending_subscription_cancel`, `link_auth_user`, `remember_stripe_customer`) are for the service role only. A new function revokes `execute` from `public` and `anon`, since Supabase grants it by default.
 
 ## Milestones
 
@@ -284,6 +298,8 @@ Each milestone is small enough for one or two sessions and ends with something t
 **M4. Member area** (R10–R13)
 - Profile, mailing lists, the WhatsApp link, the Customer Portal, data download, account deletion.
 - Done when: a member changes their lists and sees it saved; only active members see the WhatsApp link; after deletion, nothing personal of theirs is left except anonymous payments.
+- From the M3 review: account deletion cancels the person's Stripe subscription first and clears `people.stripe_customer_id`. A late `invoice.paid` for a person who no longer exists must be stored and logged like an event that isn't ours, not answered 500 (today it is).
+- Not yet tested against real Stripe after M3: the app's Pay button (customer, sessions, subscriptions), cancelling a replaced subscription, and Stripe delivering to our webhook. M3's end-to-end test opened Checkout through Grok's Stripe connection and posted the real invoices to the local webhook. Run it on the first deploy, with a webhook endpoint in Stripe's test mode.
 
 **M5. Admin area** (R16–R21)
 - Dashboard, members table, the to-add and to-remove lists with ticks and CSV, suspend and reactivate, exports, audit view.
