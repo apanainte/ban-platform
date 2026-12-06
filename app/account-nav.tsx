@@ -5,6 +5,14 @@ import type { SignedInPerson } from "@/lib/read-person-state";
 export function AccountNav({ session }: { session: SignedInPerson }) {
   return (
     <nav>
+      {session.state === "active" ? (
+        <>
+          <Link href="/members">Membership</Link>
+          <Link href="/members/profile">Profile</Link>
+          <Link href="/members/lists">Mailing lists</Link>
+          <Link href="/members/whatsapp">WhatsApp</Link>
+        </>
+      ) : null}
       {session.isAdmin ? <Link href="/admin">Admin</Link> : null}
       <form action={signOutAction}>
         <button type="submit">Sign out</button>
