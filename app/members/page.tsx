@@ -35,6 +35,9 @@ async function Member() {
         <li>
           <Link href="/members/whatsapp">WhatsApp community</Link>: the invite link.
         </li>
+        <li>
+          <Link href="/members/my-data">My data</Link>: download your data, or delete your account.
+        </li>
       </ul>
     </>
   );
