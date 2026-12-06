@@ -88,3 +88,18 @@ Run on 6 December 2026, after pull request #27 was merged.
    - "Manage payment and renewal" opened Stripe and returned to the profile.
 
 Not covered on the demo yet: removing an email. That deletes the address's Auth user from inside a database function, which the local tests check but the hosted project has not run.
+
+## M4 part 2 test
+
+Run on 6 December 2026, after pull request #29 was merged, with a new test member (a `+delete` address). The `+pay` member was not touched.
+
+1. **Passed.** `npx supabase db push`, without the seed, applied only `20261206200000_m4_my_data.sql`.
+2. **Passed.** The `+delete` address applied, the admin accepted, and the member signed in and paid with 4242 4242 4242 4242.
+3. **Passed.** "Download my data" downloaded a JSON file with the profile, the email, the membership and the payment.
+4. **Passed.** With "I understand this cannot be undone" ticked, "Delete my account" landed on "Your account is deleted."
+5. **Passed.** In the Stripe sandbox the subscription is `canceled`. Its `customer.subscription.deleted` (`evt_1UjkI7FuVMamFDq4Kw9V5CgU`) was delivered (`pending_webhooks` 0), stored, and answered 200.
+6. **Passed.** The person is "Deleted member", the membership is `cancelled`, and the payment is still there. That address has no `emails` row, no Auth user and no outbox row.
+7. **Passed.** Asking for a sign-in link for the `+delete` address showed the usual sentence, and no email arrived.
+8. **Passed.** Signed in as the admin, My data shows no delete button, only "Ask another admin to remove your admin role first."
+
+Steps 5 and 6 cover what the local tests could not: a real cancellation in Stripe, and a database function deleting an Auth user on the hosted project. Removing an email deletes its Auth user the same way, but has still not been run on the demo.
