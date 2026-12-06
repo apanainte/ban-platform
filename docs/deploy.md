@@ -1,6 +1,6 @@
 # Online demo
 
-What was set up for step D, how to keep it running, and the result of each browser test. No keys and no personal addresses belong in this file.
+What was set up for step D and since, how to keep it running, and the result of each browser test. No keys and no personal addresses belong in this file.
 
 ## Supabase
 
@@ -38,8 +38,7 @@ These variables are in the Production environment only, not Preview and not Deve
 - `NEXT_PUBLIC_SITE_URL` (`https://ban-platform.vercel.app`)
 - `STRIPE_SECRET_KEY`
 - `STRIPE_WEBHOOK_SECRET`
-
-`WHATSAPP_INVITE_URL` waits for M4.
+- `WHATSAPP_INVITE_URL` (since M4): a made-up link, `https://example.com/ban-whatsapp-invite`, never the real community invite.
 
 Preview deployments are public too. They get no environment variables, so they cannot reach the database or Stripe. The webhook of the D branch's preview answered 500. Production, which has the variables, answers 400 ("Invalid signature") for the same unsigned call.
 
@@ -50,6 +49,7 @@ Preview deployments are public too. They get no environment variables, so they c
 - Webhook endpoint: `https://ban-platform.vercel.app/api/stripe/webhook`.
 - Events: `checkout.session.completed`, `invoice.paid`, `customer.subscription.deleted`.
 - The signing secret is only in Vercel Production.
+- Customer Portal configuration (since M4), tagged with the metadata `ban: member_portal`: card update, cancel at the end of the period and invoice history on, plan changes off. It was created through Grok's Stripe connection with the settings of `lib/portal.ts`. `npm run stripe:setup` then found it and created no second one.
 
 ## From then on
 
@@ -73,3 +73,18 @@ Run on `https://ban-platform.vercel.app` with the test card 4242 4242 4242 4242.
 
 6. **Passed.** The admin set the end date to 7 December 2027. The subscription was then cancelled in the Stripe dashboard. `customer.subscription.deleted` (`evt_1UjfiHFuVMamFDq4oNH7LMvG`) was delivered (`pending_webhooks` 0) and stored. `memberships.stripe_subscription_id` is null. The person stays a member until 7 December 2027. No `membership_ended` email was written.
 7. **Passed.** Resending that same event was delivered again (`pending_webhooks` 0). `stripe_events` still holds it once. Status, end date, subscription id, and the outbox did not change.
+
+## M4 part 1 test
+
+Run on 6 December 2026, after pull request #27 was merged.
+
+1. **Passed.** `npx supabase db push`, without the seed, applied only `20261206160000_m4_member_area.sql`.
+2. **Passed** on the second try. The first run of `npm run stripe:setup` stopped with "STRIPE_SECRET_KEY must start with sk_test_": the sandbox key was not in that environment, and the key in Vercel Production can't be read back. The Customer Portal configuration was then created through Grok's Stripe connection (see Stripe above). A second run, with the sandbox key in the environment only, printed "Price ban_yearly already exists" and "Customer Portal configuration already exists".
+3. **Passed.** `WHATSAPP_INVITE_URL` holds the made-up link in Vercel Production, and production was redeployed.
+4. **Passed**, signed in as the paying test member (the `+pay` address):
+   - Profile: a new name was saved, then the previous name was saved back.
+   - Mailing lists: Announcements was turned on, then off.
+   - WhatsApp: the button landed on the made-up link.
+   - "Manage payment and renewal" opened Stripe and returned to the profile.
+
+Not covered on the demo yet: removing an email. That deletes the address's Auth user from inside a database function, which the local tests check but the hosted project has not run.
