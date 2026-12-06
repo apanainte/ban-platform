@@ -1,5 +1,5 @@
 import { handleStripeWebhook } from "@/lib/stripe-webhook";
-import { createStripe, verificationStripe } from "@/lib/stripe";
+import { cancelLiveSubscription, createStripe, verificationStripe } from "@/lib/stripe";
 import { createSecretClient } from "@/lib/supabase-secret";
 
 export async function POST(request: Request) {
@@ -12,8 +12,7 @@ export async function POST(request: Request) {
     stripe: verificationStripe(),
     canceller: {
       async cancelSubscription(subscriptionId) {
-        const stripe = createStripe();
-        await stripe.subscriptions.cancel(subscriptionId);
+        await cancelLiveSubscription(createStripe(), subscriptionId);
       },
     },
   });

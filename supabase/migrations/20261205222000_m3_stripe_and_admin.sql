@@ -114,8 +114,16 @@ begin
   end if;
 
   if p_event_type = 'invoice.paid' then
-    if p_person_id is null
-      or p_period_end is null
+    -- No person means this invoice is not one of ours. The event id is
+    -- already stored, so Stripe can stop retrying it.
+    if p_person_id is null then
+      return jsonb_build_object(
+        'duplicate', false,
+        'cancel_subscription_ids', '[]'::jsonb
+      );
+    end if;
+
+    if p_period_end is null
       or p_amount is null
       or p_amount < 0
       or p_currency is null
@@ -204,6 +212,11 @@ begin
       update public.payments
       set membership_id = created_membership
       where id = payment_id;
+
+      update public.people
+      set member_number = nextval('public.member_number_seq')
+      where id = p_person_id
+        and member_number is null;
 
       insert into public.outbox (person_id, to_address, template, subject, body)
       select
@@ -313,7 +326,14 @@ begin
   end if;
 
   if p_event_type = 'customer.subscription.deleted' then
-    if p_person_id is null or p_subscription_id is null then
+    if p_person_id is null then
+      return jsonb_build_object(
+        'duplicate', false,
+        'cancel_subscription_ids', '[]'::jsonb
+      );
+    end if;
+
+    if p_subscription_id is null then
       raise exception 'subscription is incomplete';
     end if;
 
@@ -347,6 +367,21 @@ begin
           raise exception 'no primary email';
         end if;
       end if;
+    end if;
+
+    -- The subscription is gone. A later renewal must not try to cancel it.
+    if found then
+      update public.memberships
+      set
+        stripe_subscription_id = case
+          when stripe_subscription_id = p_subscription_id then null
+          else stripe_subscription_id
+        end,
+        pending_cancel_subscription_id = case
+          when pending_cancel_subscription_id = p_subscription_id then null
+          else pending_cancel_subscription_id
+        end
+      where id = membership.id;
     end if;
 
     return jsonb_build_object(
@@ -572,6 +607,11 @@ begin
     set membership_id = created_membership
     where id = payment_id;
 
+    update public.people
+    set member_number = nextval('public.member_number_seq')
+    where id = p_person_id
+      and member_number is null;
+
     insert into public.outbox (person_id, to_address, template, subject, body)
     select
       p_person_id,
@@ -648,7 +688,6 @@ set search_path = public
 as $$
 declare
   new_person uuid;
-  next_number integer;
   connection text;
   email_kind text;
 begin
@@ -675,6 +714,10 @@ begin
     raise exception 'end date required';
   end if;
 
+  if p_email like '%@bestalumni.net' then
+    raise exception 'ban address';
+  end if;
+
   if p_welcome_subject is null or length(trim(p_welcome_subject)) = 0
     or p_welcome_body is null or length(trim(p_welcome_body)) = 0
   then
@@ -694,16 +737,13 @@ begin
     raise exception 'email already used';
   end if;
 
-  select coalesce(max(member_number), 0) + 1 into next_number
-  from public.people;
-
   insert into public.people (
     member_number,
     full_name,
     best_alumnus,
     connection_note
   ) values (
-    next_number,
+    nextval('public.member_number_seq'),
     trim(p_full_name),
     coalesce(p_best_alumnus, false),
     connection

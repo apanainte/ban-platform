@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertStripeTestKey } from "./stripe";
+import { assertStripeTestKey, cancelLiveSubscription } from "./stripe";
 import { centsToAmount, parseStripeEvent } from "./stripe-event";
 
 function shaped(parts: string[]): string {
@@ -13,6 +13,43 @@ describe("assertStripeTestKey", () => {
     expect(() => assertStripeTestKey(shaped(["sk", "live", "nope"]))).toThrow(/sk_test_/);
     const testKey = shaped(["sk", "test", "example"]);
     expect(assertStripeTestKey(`  ${testKey}  `)).toBe(testKey);
+  });
+});
+
+describe("cancelLiveSubscription", () => {
+  it("skips a subscription Stripe has already cancelled", async () => {
+    const calls: string[] = [];
+    await cancelLiveSubscription(
+      {
+        subscriptions: {
+          async retrieve() {
+            return { status: "canceled" };
+          },
+          async cancel(id) {
+            calls.push(id);
+            return {};
+          },
+        },
+      },
+      "sub_old",
+    );
+    await cancelLiveSubscription(
+      {
+        subscriptions: {
+          async retrieve() {
+            const error = new Error("missing") as Error & { code: string };
+            error.code = "resource_missing";
+            throw error;
+          },
+          async cancel(id) {
+            calls.push(id);
+            return {};
+          },
+        },
+      },
+      "sub_gone",
+    );
+    expect(calls).toEqual([]);
   });
 });
 
@@ -83,6 +120,34 @@ describe("parseStripeEvent", () => {
       subscriptionId: "sub_old",
       amount: "10.00",
     });
+  });
+
+  it("stores an invoice or a deleted subscription that has no person id", () => {
+    expect(
+      parseStripeEvent({
+        type: "invoice.paid",
+        data: { object: { id: "in_other", currency: "eur", amount_paid: 1000 } },
+      }),
+    ).toEqual({ kind: "store" });
+    expect(
+      parseStripeEvent({
+        type: "invoice.paid",
+        data: {
+          object: {
+            id: "in_bad",
+            parent: {
+              subscription_details: { metadata: { person_id: "not-a-uuid" } },
+            },
+          },
+        },
+      }),
+    ).toEqual({ kind: "store" });
+    expect(
+      parseStripeEvent({
+        type: "customer.subscription.deleted",
+        data: { object: { id: "sub_other", metadata: {} } },
+      }),
+    ).toEqual({ kind: "store" });
   });
 
   it("stores any other event and refuses live mode", () => {

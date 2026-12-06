@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { normaliseEmail } from "./application";
+import { isBanEmail, normaliseEmail, personalEmailError } from "./application";
 import { renewedEmail, welcomeEmail } from "./messages";
 import { personState, type KnownPlace, type PersonView } from "./person-state";
 
@@ -218,6 +218,9 @@ export async function addMember(
   const email = normaliseEmail(input.email);
   if (!email) {
     throw new Error("invalid email");
+  }
+  if (isBanEmail(email)) {
+    throw new Error(personalEmailError);
   }
   if (input.fullName.trim().length === 0) {
     throw new Error("invalid name");

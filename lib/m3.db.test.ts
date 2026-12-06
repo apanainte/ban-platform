@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { personalEmailError } from "./application";
 import { addMember, recordPayment, setEndDate } from "./admin-membership";
 import { readPersonState } from "./read-person-state";
 import { requestSignInLink } from "./sign-in";
@@ -458,6 +459,16 @@ describe("stripe webhook", () => {
     expect(await outbox("welcome")).toEqual([
       { template: "welcome", subject: welcome.subject, body: welcome.body },
     ]);
+
+    const { data: numbered, error: numberError } = await secret
+      .from("people")
+      .select("member_number")
+      .eq("id", payerId)
+      .single();
+    if (numberError) {
+      throw numberError;
+    }
+    expect(numbered?.member_number).toBeGreaterThan(0);
   });
 
   it("lets invoice.paid arrive before checkout.session.completed", async () => {
@@ -599,6 +610,44 @@ describe("stripe webhook", () => {
       { template: "membership_ended", subject: email.subject, body: email.body },
     ]);
     expect(new Date((await membership())?.ends_at ?? "").toISOString()).toBe(endedOn);
+    expect((await membership())?.stripe_subscription_id).toBeNull();
+  });
+
+  it("does not cancel a subscription that has already ended when the person renews", async () => {
+    const cancelsBefore = cancelledSubs.length;
+    const result = await deliver(
+      event(
+        "evt_m3_after_end",
+        "invoice.paid",
+        invoice({ id: "in_m3_after_end", subscriptionId: "sub_m3_after", periodEnd: renewalPeriod }),
+      ),
+    );
+    expect(result.status).toBe(200);
+    expect(cancelledSubs).toHaveLength(cancelsBefore);
+    expect((await membership())?.stripe_subscription_id).toBe("sub_m3_after");
+    expect(await paymentCount()).toBe(5);
+  });
+
+  it("stores an invoice that is not ours and does not change the person", async () => {
+    const before = await paymentCount();
+    const result = await deliver(
+      event("evt_m3_foreign", "invoice.paid", {
+        id: "in_m3_foreign",
+        object: "invoice",
+        currency: "eur",
+        amount_paid: 1000,
+      }),
+    );
+    expect(result.status).toBe(200);
+    expect(await paymentCount()).toBe(before);
+    const { count, error } = await secret
+      .from("stripe_events")
+      .select("id", { count: "exact", head: true })
+      .eq("id", "evt_m3_foreign");
+    if (error) {
+      throw error;
+    }
+    expect(count).toBe(1);
   });
 
   it("stores any other event and leaves the membership alone", async () => {
@@ -639,10 +688,10 @@ describe("manual add and extend", () => {
   });
 
   afterAll(() => {
-    execute(`delete from public.payments where person_id in (select id from public.people where full_name = 'Synthetic Added M3')`);
-    execute(`delete from public.outbox where to_address = '${addedEmail}'`);
-    execute(`delete from public.audit_log where target_person_id in (select id from public.people where full_name = 'Synthetic Added M3')`);
-    execute(`delete from public.people where full_name = 'Synthetic Added M3'`);
+    execute(`delete from public.payments where person_id in (select id from public.people where full_name in ('Synthetic Added M3', 'Synthetic Bank M3'))`);
+    execute(`delete from public.outbox where to_address in ('${addedEmail}', 'synthetic.m3.bank@example.com')`);
+    execute(`delete from public.audit_log where target_person_id in (select id from public.people where full_name in ('Synthetic Added M3', 'Synthetic Bank M3'))`);
+    execute(`delete from public.people where full_name in ('Synthetic Added M3', 'Synthetic Bank M3')`);
   });
 
   it("requires a note, records the payment fields, and writes the audit log and the right email", async () => {
@@ -667,6 +716,17 @@ describe("manual add and extend", () => {
         note: "Synthetic note.",
       }),
     ).rejects.toThrow(/connection note required/i);
+
+    await expect(
+      addMember(admin, {
+        fullName: "Synthetic Added M3",
+        email: "synthetic.m3.added@bestalumni.net",
+        bestAlumnus: true,
+        connectionNote: "",
+        endsAt: new Date(firstPeriod),
+        note: "Synthetic note.",
+      }),
+    ).rejects.toThrow(personalEmailError);
 
     await expect(
       addMember(admin, {
@@ -707,6 +767,15 @@ describe("manual add and extend", () => {
       source: "manual",
       note: "Added by hand. Synthetic note.",
     });
+    const { data: numbered, error: numberError } = await secret
+      .from("people")
+      .select("member_number")
+      .eq("id", personId)
+      .single();
+    if (numberError) {
+      throw numberError;
+    }
+    expect(numbered?.member_number).toBeGreaterThan(0);
     expect(new Date(membership?.ends_at ?? "").toISOString()).toBe(firstPeriod);
 
     const welcome = welcomeEmail("Synthetic Added M3", new Date(firstPeriod));
@@ -831,6 +900,40 @@ describe("manual add and extend", () => {
       "Correct the date. Synthetic note.",
       "Earlier manual amount. Synthetic note.",
     ]);
+  });
+
+  it("assigns a member number when the first recorded payment creates the membership", async () => {
+    const bankId = "20000000-0000-4000-8000-000000000902";
+    const bankEmail = "synthetic.m3.bank@example.com";
+    execute(
+      `insert into public.people (id, full_name, best_alumnus) values ('${bankId}', 'Synthetic Bank M3', true)`,
+    );
+    execute(
+      `insert into public.emails (person_id, address, kind, is_primary) values ('${bankId}', '${bankEmail}', 'personal', true)`,
+    );
+    await recordPayment(admin, {
+      personId: bankId,
+      method: "bank_transfer",
+      amount: 20,
+      currency: "EUR",
+      paidOn: "2026-12-05",
+      bankReference: "SYN-M3-0020",
+      endsAt: new Date(firstPeriod),
+      note: "First bank payment. Synthetic note.",
+    });
+    const { data, error } = await secret
+      .from("people")
+      .select("member_number")
+      .eq("id", bankId)
+      .single();
+    if (error) {
+      throw error;
+    }
+    expect(data?.member_number).toBeGreaterThan(0);
+    execute(`delete from public.payments where person_id = '${bankId}'`);
+    execute(`delete from public.outbox where to_address = '${bankEmail}'`);
+    execute(`delete from public.audit_log where target_person_id = '${bankId}'`);
+    execute(`delete from public.people where id = '${bankId}'`);
   });
 });
 

@@ -40,6 +40,12 @@ export async function handleStripeWebhook(input: {
   }
 
   const parsed = parseStripeEvent(event);
+  if (
+    parsed.kind === "store" &&
+    (event.type === "invoice.paid" || event.type === "customer.subscription.deleted")
+  ) {
+    console.error("stripe event stored without a person", event.id, event.type);
+  }
   if (parsed.kind === "invalid") {
     console.error("stripe event refused", parsed.reason);
     return {

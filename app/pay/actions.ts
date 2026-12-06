@@ -19,25 +19,29 @@ export async function startCheckoutAction() {
   }
 
   const destination = pageFor(session);
-  const { data, error } = await supabase
-    .from("memberships")
-    .select("stripe_customer_id")
-    .eq("person_id", session.personId)
-    .order("started_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) {
-    console.error("checkout failed", error.message);
+  const secret = createSecretClient();
+  const [{ data, error }, person] = await Promise.all([
+    supabase
+      .from("memberships")
+      .select("stripe_customer_id")
+      .eq("person_id", session.personId)
+      .order("started_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    secret.from("people").select("stripe_customer_id").eq("id", session.personId).maybeSingle(),
+  ]);
+  if (error || person.error) {
+    console.error("checkout failed", error?.message ?? person.error?.message);
     redirect(`${destination}?error=checkout`);
   }
 
-  let result: { ok: true; url: string } | { ok: false };
+  let result: Awaited<ReturnType<typeof createMembershipCheckout>>;
   try {
     result = await createMembershipCheckout({
       session,
       stripe: asCheckoutClient(createStripe()),
       siteUrl: requireSiteUrl(),
-      customerId: data?.stripe_customer_id ?? null,
+      customerId: data?.stripe_customer_id ?? person.data?.stripe_customer_id ?? null,
     });
   } catch (checkoutError) {
     const message = checkoutError instanceof Error ? checkoutError.message : "error";
@@ -45,8 +49,19 @@ export async function startCheckoutAction() {
     redirect(`${destination}?error=${message.includes("ban_yearly") ? "price" : "checkout"}`);
   }
 
+  if ("customerCreated" in result && result.customerCreated) {
+    const { error: saveError } = await secret.rpc("remember_stripe_customer", {
+      p_person_id: session.personId,
+      p_customer_id: result.customerId,
+    });
+    if (saveError) {
+      console.error("checkout failed", saveError.message);
+      redirect(`${destination}?error=checkout`);
+    }
+  }
+
   if (!result.ok) {
-    redirect(destination);
+    redirect("pending" in result && result.pending ? "/pay/success" : destination);
   }
   redirect(result.url);
 }
@@ -56,8 +71,15 @@ function asCheckoutClient(stripe: Stripe): CheckoutClient {
     prices: {
       list: (params) => stripe.prices.list(params),
     },
+    customers: {
+      create: (params) => stripe.customers.create(params),
+    },
+    subscriptions: {
+      list: (params) => stripe.subscriptions.list(params),
+    },
     checkout: {
       sessions: {
+        list: (params) => stripe.checkout.sessions.list(params),
         create: (params) => stripe.checkout.sessions.create(params),
       },
     },

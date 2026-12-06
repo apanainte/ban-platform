@@ -2,6 +2,13 @@ import type { PersonSession } from "./read-person-state";
 
 export const priceLookupKey = "ban_yearly";
 
+const blockingSubscription = new Set(["active", "trialing", "past_due", "incomplete"]);
+
+export type CheckoutResult =
+  | { ok: true; url: string; customerId: string; customerCreated: boolean }
+  | { ok: false; pending: true; customerId: string; customerCreated: boolean }
+  | { ok: false };
+
 export type CheckoutClient = {
   prices: {
     list: (params: {
@@ -10,8 +17,24 @@ export type CheckoutClient = {
       limit?: number;
     }) => Promise<{ data: { id: string }[] }>;
   };
+  customers: {
+    create: (params: {
+      email?: string;
+      metadata: { person_id: string };
+    }) => Promise<{ id: string }>;
+  };
+  subscriptions: {
+    list: (params: {
+      customer: string;
+      status: "all";
+      limit: number;
+    }) => Promise<{ data: { status: string }[] }>;
+  };
   checkout: {
     sessions: {
+      list: (params: { customer: string; limit: number }) => Promise<{
+        data: { status: string | null; url: string | null }[];
+      }>;
       create: (params: CheckoutParams) => Promise<{ url: string | null }>;
     };
   };
@@ -42,7 +65,7 @@ export async function createMembershipCheckout(input: {
   stripe: CheckoutClient;
   siteUrl: string;
   customerId: string | null;
-}): Promise<{ ok: true; url: string } | { ok: false }> {
+}): Promise<CheckoutResult> {
   if (!canStartCheckout(input.session)) {
     return { ok: false };
   }
@@ -57,13 +80,40 @@ export async function createMembershipCheckout(input: {
     throw new Error(`No Stripe price with lookup key ${priceLookupKey}.`);
   }
 
+  let customerId = input.customerId;
+  let customerCreated = false;
+  if (!customerId) {
+    const customer = await input.stripe.customers.create({
+      email: input.session.email,
+      metadata: { person_id: input.session.personId },
+    });
+    customerId = customer.id;
+    customerCreated = true;
+  }
+
+  const subscriptions = await input.stripe.subscriptions.list({
+    customer: customerId,
+    status: "all",
+    limit: 20,
+  });
+  if (subscriptions.data.some((item) => blockingSubscription.has(item.status))) {
+    return { ok: false, pending: true, customerId, customerCreated };
+  }
+
+  const openSessions = await input.stripe.checkout.sessions.list({
+    customer: customerId,
+    limit: 10,
+  });
+  const open = openSessions.data.find((item) => item.status === "open" && item.url);
+  if (open?.url) {
+    return { ok: true, url: open.url, customerId, customerCreated };
+  }
+
   const siteUrl = input.siteUrl.replace(/\/$/, "");
   const session = await input.stripe.checkout.sessions.create({
     mode: "subscription",
     client_reference_id: input.session.personId,
-    ...(input.customerId
-      ? { customer: input.customerId }
-      : { customer_email: input.session.email }),
+    customer: customerId,
     line_items: [{ price: priceId, quantity: 1 }],
     success_url: `${siteUrl}/pay/success`,
     cancel_url: `${siteUrl}/pay/cancelled`,
@@ -76,5 +126,5 @@ export async function createMembershipCheckout(input: {
     throw new Error("Stripe Checkout did not return a URL.");
   }
 
-  return { ok: true, url: session.url };
+  return { ok: true, url: session.url, customerId, customerCreated };
 }

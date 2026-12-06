@@ -36,6 +36,9 @@ export type ParsedStripeEvent =
 
 type Json = Record<string, unknown>;
 
+const personIdPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function parseStripeEvent(event: {
   id?: string;
   type?: string;
@@ -56,15 +59,18 @@ export function parseStripeEvent(event: {
   if (event.type === "checkout.session.completed") {
     return {
       kind: "checkout.session.completed",
-      personId: asText(object.client_reference_id),
+      personId: asPersonId(asText(object.client_reference_id)),
       customerId: asId(object.customer),
       subscriptionId: asId(object.subscription),
     };
   }
   if (event.type === "customer.subscription.deleted") {
-    const personId = readMeta(object.metadata);
+    const personId = asPersonId(readMeta(object.metadata));
     const subscriptionId = asText(object.id);
-    if (!personId || !subscriptionId) {
+    if (!personId) {
+      return { kind: "store" };
+    }
+    if (!subscriptionId) {
       return { kind: "invalid", reason: "subscription is incomplete" };
     }
     return {
@@ -77,13 +83,16 @@ export function parseStripeEvent(event: {
 }
 
 function parseInvoice(invoice: Json): ParsedStripeEvent {
-  const personId = personIdFromInvoice(invoice);
+  const personId = asPersonId(personIdFromInvoice(invoice));
+  if (!personId) {
+    return { kind: "store" };
+  }
   const invoiceId = asText(invoice.id);
   const periodEnd = periodEndFromInvoice(invoice);
   const amountPaid = invoice.amount_paid;
   const currency = asText(invoice.currency)?.toUpperCase() ?? null;
   const paidOn = paidOnFromInvoice(invoice);
-  if (!personId || !invoiceId || periodEnd === null || typeof amountPaid !== "number" || !currency || !paidOn) {
+  if (!invoiceId || periodEnd === null || typeof amountPaid !== "number" || !currency || !paidOn) {
     return { kind: "invalid", reason: "invoice is incomplete" };
   }
   if (!/^[A-Z]{3}$/.test(currency) || amountPaid < 0) {
@@ -179,6 +188,13 @@ export function centsToAmount(cents: number): string {
   const whole = Math.floor(abs / 100);
   const fraction = String(abs % 100).padStart(2, "0");
   return `${negative ? "-" : ""}${whole}.${fraction}`;
+}
+
+function asPersonId(value: string | null): string | null {
+  if (!value || !personIdPattern.test(value)) {
+    return null;
+  }
+  return value;
 }
 
 function readMeta(value: unknown): string | null {
