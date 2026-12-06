@@ -4,7 +4,7 @@ A members platform for the BEST Alumni Network (BAN). BEST alumni apply on the w
 
 **Agents working in this repo (Claude Code, Grok Build, Grok Bot, Cursor, Gemini or any other) read [AGENTS.md](AGENTS.md) first.** It holds the git rules and the data rules.
 
-Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton), M1 (data model and synthetic data), M2 (apply and review) and M3 (pay and the sign-in gate) merged; M4 next (2026-12-06).
+Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton), M1 (data model and synthetic data), M2 (apply and review) and M3 (pay and the sign-in gate) merged; next the online demo (D), then M4 (2026-12-06).
 
 ## The problem
 
@@ -124,7 +124,7 @@ How BAN's current statuses map, for the import (R23):
 - **R8. Not active.** Someone who signs in but isn't active sees only one page, which says why: application under review, rejected, expired on a given date, suspended or cancelled. Rejected, suspended and cancelled people also get the board's contact address. An `accepted` person gets the **Pay** page (R5). An expired member gets a **Renew** button to Stripe Checkout; after the payment their end date moves one year on. Nothing else is visible to them.
 - **R9. Admins.** The `admin` role is separate from membership. An admin always reaches the admin area. The first admin is created by the seed or by a command, never through the website. Admins sign in the same way (R7), from M2 on, before members can (M3).
 - **R9a. Who gets a sign-in link.** The sign-in page always answers the same: "If this email can sign in, a link is on its way." The server sends a link only to an email that belongs to a person who may sign in, so nobody learns from the page whether an address is known, and no stray accounts are created. In M2 that was only admins; since M3 it is any known person except a cancelled one, and the page after sign-in follows their state (R8). Each email gets its own Supabase Auth user, linked to the person in `person_auth_users`, so two emails of one person can both stay signed in. `people.user_id` is no longer written at sign-in.
-  - **Known gap, kept in the MVP.** Supabase Auth's public API answers differently for an email that has an Auth user and one that doesn't (`POST /auth/v1/otp`: 200 or 422), and anyone can call it with the publishable key. Our page hides nothing from that API. The M2 review checked on the local stack: turning the email provider off, a captcha or an Auth hook don't make the answers match. In the MVP this is accepted: the online demo holds only synthetic people.
+  - **Known gap, kept in the MVP.** Supabase Auth's public API answers differently for an email that has an Auth user and one that doesn't (`POST /auth/v1/otp`: 200 or 422), and anyone can call it with the publishable key. Our page hides nothing from that API. The M2 review checked on the local stack: turning the email provider off, a captcha or an Auth hook don't make the answers match. In the MVP this is accepted: the online demo holds only synthetic people and Andrei's own test addresses.
   - **Before go-live,** the fix to build and test on the local stack: each Auth user gets an internal address (such as `<person id>@users.invalid`), never the person's real email; the server decides who may sign in, creates the link with `auth.admin.generateLink` for that internal address, and sends it to the real email by our own mail path. The public API then answers the same for every real email. It needs real sending ("After the MVP").
 
 ### Member area
@@ -201,7 +201,7 @@ How BAN's current statuses map, for the import (R23):
 
 ## Stack (confirmed by Andrei, 2026-12-05)
 
-- **Next.js** (App Router, TypeScript), hosted on **Vercel** (free plan, `*.vercel.app` address).
+- **Next.js** (App Router, TypeScript), hosted on **Vercel** (free plan, `*.vercel.app` address). The free plan is for personal, non-commercial use: it fits the demo, and hosting for going live is decided then (After the MVP).
 - **Supabase**: Postgres and Auth (magic link), project in the **EU (Frankfurt)** region. Row-level security on every table.
 - **Stripe** in test mode: Checkout in subscription mode, the Customer Portal, a webhook.
 - **Vitest** for tests.
@@ -210,20 +210,20 @@ How BAN's current statuses map, for the import (R23):
 ### Where the database runs
 
 - **While building (M1 onwards): the Supabase local stack** on Andrei's Mac. The Supabase CLI is an npm dev dependency (`npx supabase …`), and it runs in Docker. No Supabase account is needed for this.
-- **For the online demo: a hosted Supabase project** on the free plan, in Frankfurt. Andrei creates it before the first deploy to Vercel and keeps its keys in his password manager.
+- **For the online demo: a hosted Supabase project** on the free plan, in Frankfurt, set up in step D. It sends sign-in emails through our own SMTP sender, not Supabase's built-in mail (see D).
 - The CI checks stay as they are: no database and no services. Tests that need the database run locally (see M1).
 - **Sign-in emails while building** land in the local stack's mail catcher (Mailpit, `local_smtp` in `supabase/config.jsonc`, at `http://127.0.0.1:54324`), not in a real inbox. Nothing is really sent.
 
 ### Environment variables
 
-`.env.example` lists every name below with an empty value. The values live only in `.env.local` (gitignored) and in Vercel's settings. For the local stack they come from `npx supabase status`. A secret is read only in server code and never gets a `NEXT_PUBLIC_` prefix.
+`.env.example` lists every name below with an empty value. The values live only in `.env.local` (gitignored) and in Vercel's settings, in the Production environment only (see D). For the local stack they come from `npx supabase status`. A secret is read only in server code and never gets a `NEXT_PUBLIC_` prefix.
 
 | Name | What it holds | Secret | First read in |
 |---|---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | The Supabase project URL | No | M0 |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The Supabase publishable key (`sb_publishable_…`). It replaces `NEXT_PUBLIC_SUPABASE_ANON_KEY` from M0. | No | M1 |
 | `SUPABASE_SECRET_KEY` | The Supabase secret key (`sb_secret_…`). It bypasses row-level security, so only trusted server code uses it. | Yes | M2 |
-| `NEXT_PUBLIC_SITE_URL` | The site's address (`http://127.0.0.1:3000` locally). Required: every link in an email and every Stripe return page is built from it, never from the request's `Host` header, and the server fails if it is missing. | No | M2 |
+| `NEXT_PUBLIC_SITE_URL` | The site's address (`http://127.0.0.1:3000` locally, the `vercel.app` address online). Required: every link in an email and every Stripe return page is built from it, never from the request's `Host` header, and the server fails if it is missing. | No | M2 |
 | `STRIPE_SECRET_KEY` | Stripe test secret key (`sk_test_…`, never `sk_live_`) | Yes | M3 |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret (`whsec_…`) | Yes | M3 |
 | `WHATSAPP_INVITE_URL` | The WhatsApp community invite link; a made-up one in the demo | Yes | M4 |
@@ -295,11 +295,31 @@ Each milestone is small enough for one or two sessions and ends with something t
 - Magic-link sign-in for everyone who may sign in (admins have it since M2), the Pay page, Stripe Checkout, the webhook, the "not active" page with Renew, add or extend by hand.
 - Done when: an `accepted` person pays with a test card and becomes an active member with the right end date; nobody else can reach Checkout; the same member with yesterday's end date is refused and can renew; applied, rejected and suspended people see only their status page; a repeated webhook event changes nothing; the welcome email is in the outbox.
 
+**D. Online demo** (the deploy; no new requirements)
+- The site on Vercel at a `vercel.app` address, its database in a hosted Supabase project, payments in Stripe's test mode. The board can try it, and the Stripe test left over from M3 runs against real Stripe.
+- Grok does the setup through the Supabase, Vercel and Stripe connections Andrei signed in to in Grok Build. It creates projects inside those accounts and no new account. A secret goes from one service's settings straight into another's, never into the repo, a pull request, a commit or a chat. The one secret Grok can't reach, the mail sender's password, Andrei types into Supabase himself.
+- **Supabase** (free plan, Frankfurt):
+  - The migrations and the seed, pushed once: `npx supabase link`, then `npx supabase db push --include-seed`. The demo holds synthetic people only, plus Andrei's test addresses (below); never real BAN data.
+  - Auth, as in `supabase/config.jsonc`: the Site URL is the `vercel.app` address; the one redirect URL is `<site>/auth/confirm`; new sign-ups are off; the magic-link email has the subject "Your sign-in link" and the body of `supabase/templates/magic_link.html`.
+  - **Our own SMTP sender is required.** Since 3 June 2026 a new free project that sends through Supabase's built-in mail can't change its email templates, and our sign-in needs its template: the link carries the token hash to `/auth/confirm`. The built-in mail also reaches only the project's team, two emails an hour. For the demo: a Gmail account with an app password (`smtp.gmail.com`, port 587), sender name "BAN members (test)", 30 emails an hour. A Gmail made only for the demo is safer than Andrei's own, because an app password opens the whole mailbox. Andrei creates it.
+  - The first admin is added by a command, never through the website (R9): in the SQL editor, Andrei adds an address he receives to the seeded admin (person 1, `20000000-0000-4000-8000-000000000001`) as an `emails` row of kind `personal`. Gmail's plus addresses (`name+admin@gmail.com`, `name+pay@gmail.com`) land in one inbox, so one inbox covers the admin and the test applicant below.
+- **Vercel** (free plan): a project from this repo, production branch `main`. The environment variables go in the Production environment only, so preview builds of unmerged branches never get a secret key. `NEXT_PUBLIC_SITE_URL` is the production address. `WHATSAPP_INVITE_URL` waits for M4.
+- **Stripe** (the "BEST Alumni Network sandbox", test mode): its `sk_test_` key in Vercel; `npm run stripe:setup` once; a webhook endpoint `<site>/api/stripe/webhook` for `checkout.session.completed`, `invoice.paid` and `customer.subscription.deleted`, with its signing secret in Vercel.
+- **The real Stripe test**, in a browser, on the online site, with the test card 4242 4242 4242 4242. It covers what M3 could not test locally: the app's Pay button, cancelling a replaced subscription, and Stripe delivering to our webhook.
+  1. The admin address asks for a link, gets it in the inbox, signs in, and sees the queue and the outbox.
+  2. Apply with the second address; the admin accepts; the "accepted" email is in the outbox.
+  3. The second address signs in, sees the Pay page and pays. The person is an active member with an end date a year on and a member number; the welcome email is in the outbox; Stripe's webhook log shows 200 for every delivery.
+  4. Opening `/pay` again, from Back or a second tab, opens no second Checkout.
+  5. The admin moves the member's end date to yesterday. The member signs in, sees Renew and pays again. The end date moves on; in Stripe the old subscription is now cancelled by our webhook, and its `customer.subscription.deleted` sends no "membership ended" email, because the person is active.
+  6. Cancelling the new subscription in Stripe's dashboard arrives with 200; the stored subscription ID is cleared, and the person stays active until the end date.
+  7. Resending one delivered event from Stripe's dashboard returns 200 and changes nothing.
+- **From then on:** Vercel deploys `main` a few minutes after every merge. A pull request that adds a migration needs `npx supabase db push` (without the seed) on the hosted project right after its merge, or the new code meets the old tables; whoever merges asks Grok or Claude to run it. The seed reaches the hosted project only once: refreshing the demo data takes `npx supabase db reset --linked`, which wipes everything, the admin address and the test payments included. A free Supabase project pauses after a week without use; Andrei restores it from the dashboard.
+- Done when: the site opens at its `vercel.app` address; the admin signs in with a link from a real inbox; the seven test steps pass; no secret is in the repo, the pull request or a chat; the pull request adds `docs/deploy.md` with what was set up (project names, addresses, the settings above, never a key) and the result of each test step.
+
 **M4. Member area** (R10–R13)
 - Profile, mailing lists, the WhatsApp link, the Customer Portal, data download, account deletion.
 - Done when: a member changes their lists and sees it saved; only active members see the WhatsApp link; after deletion, nothing personal of theirs is left except anonymous payments.
 - From the M3 review: account deletion cancels the person's Stripe subscription first and clears `people.stripe_customer_id`. A late `invoice.paid` for a person who no longer exists must be stored and logged like an event that isn't ours, not answered 500 (today it is).
-- Not yet tested against real Stripe after M3: the app's Pay button (customer, sessions, subscriptions), cancelling a replaced subscription, and Stripe delivering to our webhook. M3's end-to-end test opened Checkout through Grok's Stripe connection and posted the real invoices to the local webhook. Run it on the first deploy, with a webhook endpoint in Stripe's test mode.
 
 **M5. Admin area** (R16–R21)
 - Dashboard, members table, the to-add and to-remove lists with ticks and CSV, suspend and reactivate, exports, audit view.
@@ -329,3 +349,4 @@ Each milestone is small enough for one or two sessions and ends with something t
 | Admin rights on BAN's Google Groups | the board | syncing mailing lists |
 | Whether BEST's member database has an API or an export | someone technical at BEST | the automatic membership check |
 | Who in BAN is responsible for GDPR | the board | consent texts, data retention |
+| A `@bestalumni.net` mailbox that may send the demo's emails | the board | sign-in emails from BAN instead of a Gmail made for the demo |
