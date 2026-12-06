@@ -338,7 +338,6 @@ Each milestone is small enough for one or two sessions and ends with something t
 - Syncing the Google Groups automatically.
 - Inviting new BEST alumni to join as soon as they become alumni, only with their consent.
 - A free guest level, events and event registration, a LinkedIn sync.
-- A member directory: active members see each other's name, local groups and LinkedIn, never email or phone, and only for members who opt in. It needs the board's OK and a new consent text, since today's says only admins see the data.
 - Visual design and logo: the board has a mock-up. Until then the UI stays plain.
 - Going live: BAN's Stripe account, domain and hosting, and the sign-in fix in R9a.
 
