@@ -4,11 +4,12 @@ import { anonClient, execute, loadLocalEnv, secretClient, signIn } from "./db-te
 import { verificationStripe } from "./stripe";
 import { handleStripeWebhook } from "./stripe-webhook";
 
-// M4 part 2: My data (R13). Synthetic people 951 to 954; 959 is never stored.
+// M4 part 2: My data (R13). Synthetic people 951 to 955; 959 is never stored.
 const leaver = "20000000-0000-4000-8000-000000000951";
 const other = "20000000-0000-4000-8000-000000000952";
 const expired = "20000000-0000-4000-8000-000000000953";
 const admin = "20000000-0000-4000-8000-000000000954";
+const bare = "20000000-0000-4000-8000-000000000955";
 const unknown = "20000000-0000-4000-8000-000000000959";
 const reviewer = "20000000-0000-4000-8000-000000000001";
 const one = "synthetic.m4d.one@example.com";
@@ -16,8 +17,10 @@ const two = "synthetic.m4d.two@example.com";
 const otherEmail = "synthetic.m4d.other@example.com";
 const expiredEmail = "synthetic.m4d.expired@example.com";
 const adminEmail = "synthetic.m4d.admin@example.com";
-const people = [leaver, other, expired, admin].map((id) => `'${id}'`).join(", ");
+const bareEmail = "synthetic.m4d.bare@example.com";
+const people = [leaver, other, expired, admin, bare].map((id) => `'${id}'`).join(", ");
 const webhookSecret = ["whsec", "m4d", "local"].join("_");
+const leaverNumber = "+34600000051";
 
 function cleanUp(): void {
   execute(`
@@ -25,6 +28,8 @@ function cleanUp(): void {
     delete from public.payments where person_id in (${people}) or stripe_invoice_id like 'in_m4d_%';
     delete from public.outbox where person_id in (${people}) or to_address like 'synthetic.m4d.%';
     delete from public.audit_log where target_person_id in (${people}) or actor_id in (${people});
+    delete from public.pending_removals
+    where contact like 'synthetic.m4d.%' or contact = '${leaverNumber}';
     delete from public.people where id in (${people}, '${unknown}');
     delete from auth.users where email like 'synthetic.m4d.%@example.com';
   `);
@@ -55,6 +60,7 @@ function invoice(id: string, personId: string) {
 describe("my data and account deletion (M4 part 2)", () => {
   let secret: SupabaseClient;
   let session: SupabaseClient;
+  let adminSession: SupabaseClient;
   let userIds: string[];
   let otherBefore: unknown;
 
@@ -66,19 +72,21 @@ describe("my data and account deletion (M4 part 2)", () => {
         id, full_name, whatsapp_number, linkedin_url, private_area_url, best_alumnus,
         connection_note, admin_note, member_number, stripe_customer_id
       ) values
-        ('${leaver}', 'Synthetic M4D Leaver', '+34600000051',
+        ('${leaver}', 'Synthetic M4D Leaver', '${leaverNumber}',
           'https://www.linkedin.com/in/synthetic-m4d', 'https://example.com/private/m4d', false,
           'Synthetic friend of BEST', 'admin only', 951, 'cus_m4d_person'),
         ('${other}', 'Synthetic M4D Other', '+34600000052', null, null, true, null, null, 952, null),
         ('${expired}', 'Synthetic M4D Expired', '+34600000053', null, null, true, null, null, 953, null),
-        ('${admin}', 'Synthetic M4D Admin', '+34600000054', null, null, true, null, null, 954, null);
+        ('${admin}', 'Synthetic M4D Admin', '+34600000054', null, null, true, null, null, 954, null),
+        ('${bare}', 'Synthetic M4D Bare', null, null, null, true, null, null, 955, null);
       insert into public.roles (person_id, role) values ('${admin}', 'admin');
       insert into public.emails (person_id, address, kind, is_primary) values
         ('${leaver}', '${one}', 'personal', true),
         ('${leaver}', '${two}', 'personal', false),
         ('${other}', '${otherEmail}', 'personal', true),
         ('${expired}', '${expiredEmail}', 'personal', true),
-        ('${admin}', '${adminEmail}', 'personal', true);
+        ('${admin}', '${adminEmail}', 'personal', true),
+        ('${bare}', '${bareEmail}', 'personal', true);
       insert into public.applications (person_id, applied_at, status, reviewed_by, reviewed_at)
       values ('${leaver}', now() - interval '3 years', 'accepted', '${reviewer}', now() - interval '3 years');
       insert into public.memberships (
@@ -91,7 +99,8 @@ describe("my data and account deletion (M4 part 2)", () => {
           null, 'cus_m4d', 'sub_m4d', 'sub_m4d_old'),
         ('${other}', 'member', now() - interval '1 month', now() + interval '11 months', 'manual', 'm4d', null, null, null),
         ('${expired}', 'member', now() - interval '13 months', now() - interval '1 day', 'manual', 'm4d', null, null, null),
-        ('${admin}', 'member', now() - interval '1 month', now() + interval '11 months', 'manual', 'm4d', null, null, null);
+        ('${admin}', 'member', now() - interval '1 month', now() + interval '11 months', 'manual', 'm4d', null, null, null),
+        ('${bare}', 'member', now() - interval '1 month', now() + interval '11 months', 'manual', 'm4d', null, null, null);
       insert into public.payments (person_id, method, amount, currency, paid_on, stripe_invoice_id, bank_reference)
       values
         ('${leaver}', 'bank_transfer', 10, 'EUR', '2023-12-01', null, 'SYNTHETIC PAYER NAME'),
@@ -109,6 +118,18 @@ describe("my data and account deletion (M4 part 2)", () => {
       where name = 'Announcements';
       insert into public.whatsapp (person_id, invite_opened_at) values
         ('${leaver}', now()), ('${other}', now());
+      update public.list_subscriptions
+      set in_group = true, in_group_at = now(), ticked_by = '${reviewer}'
+      where person_id = '${leaver}';
+      update public.whatsapp
+      set in_community_at = now(), ticked_by = '${reviewer}'
+      where person_id = '${leaver}';
+      insert into public.list_subscriptions
+        (person_id, mailing_list_id, wants_it, in_group, wanted_at, in_group_at, ticked_by)
+      select '${bare}', id, true, true, now(), now(), '${reviewer}'
+      from public.mailing_lists where name = 'Announcements';
+      insert into public.whatsapp (person_id, in_community_at, ticked_by)
+      values ('${bare}', now(), '${reviewer}');
       insert into public.outbox (person_id, to_address, template, subject, body) values
         ('${leaver}', '${one}', 'welcome', 'Synthetic welcome', 'Synthetic body for the leaver'),
         (null, '${two}', 'already_applied', 'Synthetic note', 'Synthetic body to the second address'),
@@ -121,6 +142,7 @@ describe("my data and account deletion (M4 part 2)", () => {
     const first = await signIn(secret, one, leaver);
     const second = await signIn(secret, two, leaver);
     session = first.session;
+    adminSession = (await signIn(secret, adminEmail, admin)).session;
     userIds = [first.userId, second.userId];
     otherBefore = await snapshot(other);
   });
@@ -157,6 +179,19 @@ describe("my data and account deletion (M4 part 2)", () => {
       result[table] = await rows(table, "person_id", personId);
     }
     return result;
+  }
+
+  // What the leaver left to remove: one row per contact of theirs.
+  async function leftToRemove() {
+    const { data, error } = await secret
+      .from("pending_removals")
+      .select("id, mailing_list_id, contact")
+      .in("contact", [one, two, leaverNumber])
+      .order("contact");
+    if (error) {
+      throw error;
+    }
+    return data ?? [];
   }
 
   async function deliver(body: Record<string, unknown>) {
@@ -205,7 +240,6 @@ describe("my data and account deletion (M4 part 2)", () => {
 
   it("refuses the export and the deletion to anon, a non-active person and an admin", async () => {
     const expiredSession = (await signIn(secret, expiredEmail, expired)).session;
-    const adminSession = (await signIn(secret, adminEmail, admin)).session;
     const anon = anonClient();
 
     expect((await anon.rpc("member_export_data")).error?.code).toBe("42501");
@@ -220,6 +254,7 @@ describe("my data and account deletion (M4 part 2)", () => {
   });
 
   it("deletes the account: nothing personal is left, payments stay, other people are untouched", async () => {
+    expect(await leftToRemove()).toEqual([]);
     const deleted = await session.rpc("member_delete_account");
     expect(deleted.error).toBeNull();
 
@@ -286,6 +321,48 @@ describe("my data and account deletion (M4 part 2)", () => {
     expect((await session.from("people").select("id").eq("id", leaver)).data).toEqual([]);
     expect((await session.rpc("member_export_data")).error?.message).toBe("not an active member");
     expect(await snapshot(other)).toEqual(otherBefore);
+  });
+
+  it("leaves the primary email and the number on to remove, until an admin ticks them", async () => {
+    const list = await secret.from("mailing_lists").select("id").eq("name", "Announcements").single();
+    const left = await leftToRemove();
+    // The group the leaver was in keeps the primary email, not the second
+    // address. The community keeps the number. Nothing points at the person.
+    expect(left).toEqual([
+      { id: expect.any(String), mailing_list_id: null, contact: leaverNumber },
+      { id: expect.any(String), mailing_list_id: list.data?.id, contact: one },
+    ]);
+
+    for (const row of left) {
+      expect((await adminSession.rpc("admin_clear_pending_removal", { p_id: row.id })).error).toBeNull();
+    }
+    expect(await leftToRemove()).toEqual([]);
+
+    const audit = await rows("audit_log", "actor_id", admin);
+    expect(audit.map((row) => [row.action, row.target_person_id, row.details]).sort()).toEqual([
+      ["list_removed", null, "Announcements, deleted account"],
+      ["whatsapp_removed", null, "Deleted account"],
+    ]);
+    const text = JSON.stringify(audit);
+    expect(text).not.toContain(one);
+    expect(text).not.toContain(leaverNumber);
+  });
+
+  it("deletes a person with no number and no email left, who leaves nothing to remove", async () => {
+    const total = async () =>
+      (await secret.from("pending_removals").select("id", { count: "exact", head: true })).count;
+    const bareSession = (await signIn(secret, bareEmail, bare)).session;
+    // No member function removes the last email. Take it away by hand, so
+    // neither insert of the deletion has anything to keep.
+    execute(`delete from public.emails where person_id = '${bare}';`);
+    const before = await total();
+
+    expect((await bareSession.rpc("member_delete_account")).error).toBeNull();
+
+    expect((await rows("people", "id", bare))[0]).toMatchObject({ full_name: "Deleted member" });
+    expect(await rows("list_subscriptions", "person_id", bare)).toEqual([]);
+    expect(await rows("whatsapp", "person_id", bare)).toEqual([]);
+    expect(await total()).toBe(before);
   });
 
   it("answers 200 to late Stripe events for the deleted person and writes no email", async () => {

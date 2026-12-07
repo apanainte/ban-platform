@@ -1,10 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  cancelCustomerSubscriptions,
-  deleteAccount,
-  myDataFileName,
-  type SubscriptionClient,
-} from "./my-data";
+import { deleteAccount, myDataFileName } from "./my-data";
+import { cancelCustomerSubscriptions, type SubscriptionClient } from "./stripe";
 
 type Page = { data: { id: string; status: string }[]; has_more: boolean };
 

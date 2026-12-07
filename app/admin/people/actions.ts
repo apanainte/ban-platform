@@ -6,11 +6,14 @@ import {
   parseAmount,
   parseCurrency,
   parseUtcDate,
+  reactivateMember,
   recordPayment,
   setEndDate,
+  suspendMember,
 } from "@/lib/admin-membership";
 import { normaliseEmail } from "@/lib/application";
 import { requireAdminPage } from "@/lib/require-admin";
+import { createStripe, subscriptionClient } from "@/lib/stripe";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
 export async function setEndDateAction(formData: FormData) {
@@ -103,6 +106,54 @@ export async function addMemberAction(formData: FormData) {
     redirect("/admin/people?error=add");
   }
   redirect(`/admin/people?email=${encodeURIComponent(email)}&saved=add`);
+}
+
+// R19. Stripe first, then the database. A refusal or a Stripe failure
+// changes nothing.
+export async function suspendAction(formData: FormData) {
+  await requireAdminPage();
+  const personId = String(formData.get("personId") ?? "");
+  const reason = String(formData.get("reason") ?? "");
+  const back = peoplePath(String(formData.get("email") ?? ""));
+  if (reason.trim().length === 0) {
+    redirect(`${back}&error=reason`);
+  }
+  let result: Awaited<ReturnType<typeof suspendMember>>;
+  try {
+    result = await suspendMember(await createSupabaseServerClient(), {
+      personId,
+      reason,
+      stripe: () => subscriptionClient(createStripe()),
+    });
+  } catch (error) {
+    console.error("suspend failed", error instanceof Error ? error.message : "error");
+    redirect(`${back}&error=suspend_refused`);
+  }
+  if (result === "suspended") {
+    redirect(`${back}&saved=suspend`);
+  }
+  redirect(
+    `${back}&error=${
+      result === "stripe_failed" ? "stripe" : result === "failed" ? "suspend_failed" : "suspend_refused"
+    }`,
+  );
+}
+
+export async function reactivateAction(formData: FormData) {
+  await requireAdminPage();
+  const personId = String(formData.get("personId") ?? "");
+  const reason = String(formData.get("reason") ?? "");
+  const back = peoplePath(String(formData.get("email") ?? ""));
+  if (reason.trim().length === 0) {
+    redirect(`${back}&error=reason`);
+  }
+  try {
+    await reactivateMember(await createSupabaseServerClient(), { personId, reason });
+  } catch (error) {
+    console.error("reactivate failed", error instanceof Error ? error.message : "error");
+    redirect(`${back}&error=reactivate`);
+  }
+  redirect(`${back}&saved=reactivate`);
 }
 
 function peoplePath(email: string): string {

@@ -179,8 +179,8 @@ describe("loadMembers", () => {
       whatsapp: null,
     }));
     const { client, ranges, orders } = fake([rich, accepted, ...rest], [
-      { name: "Announcements" },
-      { name: "Events" },
+      { id: "list-a", name: "Announcements" },
+      { id: "list-e", name: "Events" },
     ]);
 
     const rows = await loadMembers(client, now);
@@ -201,8 +201,8 @@ describe("loadMembers", () => {
       endsAt: new Date("2027-06-15T00:00:00.000Z"),
       lastPayment: { paidOn: "2026-06-01", amount: "20.00", currency: "EUR" },
       lists: [
-        { name: "Announcements", wantsIt: true, inGroup: true },
-        { name: "Events", wantsIt: false, inGroup: false },
+        { id: "list-a", name: "Announcements", wantsIt: true, inGroup: true },
+        { id: "list-e", name: "Events", wantsIt: false, inGroup: false },
       ],
       whatsapp: {
         inviteOpenedAt: new Date("2026-02-10T00:00:00.000Z"),
@@ -220,7 +220,7 @@ describe("loadMembers", () => {
   });
 });
 
-function fake(people: unknown[], lists: { name: string }[]) {
+function fake(people: unknown[], lists: { id: string; name: string }[]) {
   const ranges: Array<[number, number]> = [];
   const orders: string[] = [];
   const client = {

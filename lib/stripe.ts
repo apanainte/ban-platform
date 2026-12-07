@@ -46,6 +46,83 @@ export async function cancelLiveSubscription(
   await stripe.subscriptions.cancel(subscriptionId);
 }
 
+// The two calls a cancellation needs, so a test can pass a fake.
+export type SubscriptionClient = {
+  subscriptions: {
+    list: (params: {
+      customer: string;
+      status: "all";
+      limit: number;
+      starting_after?: string;
+    }) => Promise<{ data: { id: string; status: string }[]; has_more: boolean }>;
+    cancel: (id: string) => Promise<unknown>;
+  };
+};
+
+export function subscriptionClient(stripe: Stripe): SubscriptionClient {
+  return {
+    subscriptions: {
+      list: (params) => stripe.subscriptions.list(params),
+      cancel: (id) => stripe.subscriptions.cancel(id),
+    },
+  };
+}
+
+export async function cancelCustomerSubscriptions(
+  stripe: SubscriptionClient,
+  customerIds: string[],
+): Promise<string[]> {
+  const cancelled: string[] = [];
+  for (const customer of new Set(customerIds)) {
+    let startingAfter: string | undefined;
+    do {
+      const page = await stripe.subscriptions.list({
+        customer,
+        status: "all",
+        limit: 100,
+        ...(startingAfter ? { starting_after: startingAfter } : {}),
+      });
+      for (const subscription of page.data) {
+        if (!finishedSubscription.has(subscription.status)) {
+          await stripe.subscriptions.cancel(subscription.id);
+          cancelled.push(subscription.id);
+        }
+      }
+      startingAfter = page.has_more ? page.data.at(-1)?.id : undefined;
+    } while (startingAfter);
+  }
+  return cancelled;
+}
+
+export type StripeFirstResult = "done" | "stripe_failed" | "write_failed";
+
+// Account deletion (R13) and suspending (R19) run in this order. Stripe
+// first: every live subscription of the stored customers is cancelled at
+// once, with no refund. If Stripe fails, the database is not touched. The
+// Stripe client is made only when there is a customer, so a person who
+// never paid through Stripe needs no Stripe key.
+export async function cancelRenewalsThen(input: {
+  what: string;
+  customerIds: string[];
+  stripe: () => SubscriptionClient;
+  write: () => PromiseLike<{ error: { message: string } | null }>;
+}): Promise<StripeFirstResult> {
+  if (input.customerIds.length > 0) {
+    try {
+      await cancelCustomerSubscriptions(input.stripe(), input.customerIds);
+    } catch (error) {
+      console.error(`${input.what}: stripe failed`, error instanceof Error ? error.message : "error");
+      return "stripe_failed";
+    }
+  }
+  const { error } = await input.write();
+  if (error) {
+    console.error(`${input.what} failed`, error.message);
+    return "write_failed";
+  }
+  return "done";
+}
+
 // Signature checks are local. They do not call Stripe and do not need the
 // account secret.
 export function verificationStripe(): Stripe {
