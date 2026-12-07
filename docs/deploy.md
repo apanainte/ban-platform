@@ -28,6 +28,7 @@ The first admin was added in the SQL editor: one `emails` row of kind `personal`
 - Project: `ban-platform`, from `apanainte/ban-platform`.
 - Production branch: `main`.
 - Production URL: `https://ban-platform.vercel.app`.
+- Function region: Frankfurt (`fra1`), set in `vercel.json`, so the server is next to the database. Until 7 December 2026 the functions ran in Washington (`iad1`), the default, and every database call crossed the Atlantic.
 - Vercel Authentication was turned off. The team's default would block the public `vercel.app` address and Stripe's webhook.
 
 These variables are in the Production environment only, not Preview and not Development:

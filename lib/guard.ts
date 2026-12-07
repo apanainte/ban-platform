@@ -1,13 +1,18 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { pageFor, type GateState } from "./person-state";
 import { readPersonState, type PersonSession, type SignedInPerson } from "./read-person-state";
 import { createSecretClient } from "./supabase-secret";
 import { createSupabaseServerClient } from "./supabase-server";
 
-export async function loadSession(now = new Date()): Promise<PersonSession> {
-  return readPersonState(await createSupabaseServerClient(), createSecretClient(), now);
-}
+// One read per render pass: a layout and its page both ask for the session.
+// React's cache does nothing in server actions and route handlers, so those
+// read it fresh on every call.
+export const loadSession = cache(
+  async (): Promise<PersonSession> =>
+    readPersonState(await createSupabaseServerClient(), createSecretClient()),
+);
 
 export async function requireSignedIn(): Promise<SignedInPerson> {
   const session = await loadSession();
