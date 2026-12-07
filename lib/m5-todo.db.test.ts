@@ -260,6 +260,13 @@ describe("suspend, reactivate and the ticks (M5 part 2)", () => {
       await suspendMember(adminSession, { personId: target, reason: "Synthetic", stripe: again }),
     ).toBe("refused");
     expect(again).not.toHaveBeenCalled();
+    // The database function refuses it too, without the check in the app.
+    const direct = await adminSession.rpc("admin_suspend", {
+      p_person_id: target,
+      p_reason: "Synthetic",
+    });
+    expect(direct.error?.message).toBe("not a member");
+    expect(await audit(target)).toHaveLength(1);
   });
 
   it("reactivates with the same end date", async () => {
@@ -390,6 +397,11 @@ describe("suspend, reactivate and the ticks (M5 part 2)", () => {
         .from("pending_removals")
         .insert({ mailing_list_id: null, contact: "synthetic.m5t.direct@example.com" });
       expect(inserted.error?.code).toBe("42501");
+      const updated = await session
+        .from("pending_removals")
+        .update({ contact: "synthetic.m5t.changed@example.com" })
+        .eq("id", seen[0].id);
+      expect(updated.error?.code).toBe("42501");
       const deleted = await session.from("pending_removals").delete().eq("id", seen[0].id);
       expect(deleted.error?.code).toBe("42501");
     }

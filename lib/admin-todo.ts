@@ -45,7 +45,12 @@ const deletedReason = "account deleted";
 
 // To add: an active member who wants in and is not in. To remove: someone
 // who is in and is no longer active, or is active and no longer wants it.
-// WhatsApp has no "wants it": opening the invite counts as wanting in.
+// WhatsApp has no "wants it" to turn off. Opening the invite counts as
+// wanting in, for "to add" only: an active member who is in the community
+// stays in it, also one who never opened the invite here, such as a member
+// who joined before the platform. So WhatsApp removes only who is not active.
+// The reason on "to remove" is the state of the person, whatever it is:
+// someone who never became a member can have been ticked in by mistake.
 // The lists come from the first member, since every member carries one entry
 // per mailing list.
 export function buildTodo(

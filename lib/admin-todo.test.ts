@@ -63,6 +63,9 @@ describe("buildTodo, mailing lists (R18)", () => {
     member("fil", "Fil", "cancelled", { events: { inGroup: true } }),
     member("gil", "Gil", "expired", { events: { wants: true } }),
     member("hal", "Hal", "accepted", { events: { wants: true } }),
+    member("ion", "Ion", "accepted", { jobs: { inGroup: true } }),
+    member("jan", "Jan", "applied", { jobs: { wants: true, inGroup: true } }),
+    member("kim", "Kim", "rejected", { jobs: { inGroup: true } }),
   ];
   const events = section(buildTodo(members, []), "list-events");
 
@@ -104,10 +107,14 @@ describe("buildTodo, mailing lists (R18)", () => {
     expect(listed).not.toContain("Hal");
   });
 
-  it("keeps the lists apart", () => {
+  it("keeps the lists apart, and removes someone ticked in who never became a member", () => {
     const jobs = section(buildTodo(members, []), "list-jobs");
     expect(jobs.toAdd).toEqual([]);
-    expect(jobs.toRemove).toEqual([]);
+    expect(jobs.toRemove.map((row) => [row.name, row.reason])).toEqual([
+      ["Ion", "accepted"],
+      ["Jan", "applied"],
+      ["Kim", "rejected"],
+    ]);
   });
 });
 
@@ -136,6 +143,10 @@ describe("buildTodo, WhatsApp (R18)", () => {
     member("gil", "Gil", "active", {
       whatsapp: { inviteOpenedAt: opened, inCommunityAt: null },
     }),
+    member("hal", "Hal", "active", {
+      whatsappNumber: "+34600000008",
+      whatsapp: { inviteOpenedAt: null, inCommunityAt: joined },
+    }),
   ];
   const whatsapp = section(buildTodo(members, []), "whatsapp");
 
@@ -151,6 +162,13 @@ describe("buildTodo, WhatsApp (R18)", () => {
       ["Dan", "+34600000004", "expired"],
       ["Eva", "", "suspended"],
     ]);
+  });
+
+  it("keeps an active member who is in, also one who never opened the invite here", () => {
+    const listed = [...names(whatsapp.toAdd), ...names(whatsapp.toRemove)];
+    expect(listed).not.toContain("Bea");
+    expect(listed).not.toContain("Hal");
+    expect(listed).not.toContain("Cio");
   });
 
   it("leaves a row with no number out of the CSV, and keeps it on the page", () => {
