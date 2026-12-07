@@ -4,7 +4,7 @@ A members platform for the BEST Alumni Network (BAN). BEST alumni apply on the w
 
 **Agents working in this repo (Claude Code, Grok Build, Grok Bot, Cursor, Gemini or any other) read [AGENTS.md](AGENTS.md) first.** It holds the git rules and the data rules.
 
-Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton), M1 (data model and synthetic data), M2 (apply and review), M3 (pay and the sign-in gate), the online demo (D) and M4 (member area) merged; M4 tested on the demo in two parts: profile, lists, WhatsApp and Customer Portal, then my data and account deletion (2026-12-06). M5 part 1 (members table, active members CSV, audit view) is in review. The demo runs at https://ban-platform.vercel.app, with Stripe in test mode ([docs/deploy.md](docs/deploy.md)).
+Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton), M1 (data model and synthetic data), M2 (apply and review), M3 (pay and the sign-in gate), the online demo (D) and M4 (member area) merged; M4 tested on the demo in two parts: profile, lists, WhatsApp and Customer Portal, then my data and account deletion (2026-12-06). M5 part 1 (members table, active members CSV, audit view) is merged (2026-12-07); parts 2 and 3 are next. The demo runs at https://ban-platform.vercel.app, with Stripe in test mode ([docs/deploy.md](docs/deploy.md)).
 
 ## The problem
 
@@ -174,7 +174,7 @@ How BAN's current statuses map, for the import (R23):
 
   Each list exports to CSV (emails for the groups, numbers for WhatsApp).
 - **R19. Suspend and reactivate**, with a required reason. A suspended member can't sign in and appears under "to remove". Members are never deleted by an admin.
-- **R20. Exports.** A CSV of active members at `/admin/members/active.csv`: name, email, WhatsApp, local groups, end date.
+- **R20. Exports.** A CSV of active members at `/admin/members/active.csv`: name, email, WhatsApp, local groups, end date. Each export is recorded in the audit log, with the number of rows.
 - **R21. Audit.** Every admin action is recorded: who, what, on whom and when. Admins can see the record on `/admin/audit`.
 
 ### Emails
@@ -237,7 +237,7 @@ How BAN's current statuses map, for the import (R23):
 
 The Stripe price is found by its lookup key, `ban_yearly`, written in the code: it is not a secret. `npm run stripe:setup` (reads `.env.local`) creates the product "BAN membership" and that yearly €10 price if they are missing, and since M4 the Customer Portal configuration the profile page opens: card update, cancel at the end of the period and invoice history on, plan changes off. It finds that configuration by its metadata (`ban: member_portal`), so it is safe to run twice. Every Stripe call, the setup included, refuses a key that doesn't start with `sk_test_`. The build needs no Stripe variables.
 
-`npm run test:db` reads `.env.local` for the local stack's keys and `NEXT_PUBLIC_SITE_URL`; without that file every database test fails.
+`npm run test:db` reads `.env.local` for the local stack's keys and `NEXT_PUBLIC_SITE_URL`; without that file every database test fails. They expect the data as `npm run db:reset` leaves it, on any later day too: run the reset again after using the local site by hand, because sign-ins and exports add rows the seed test counts.
 
 ### Data model
 
@@ -332,7 +332,7 @@ Each milestone is small enough for one or two sessions and ends with something t
 **M5. Admin area** (R16–R21)
 
 Split in three parts:
-- Part 1, in review: the members table (R17), the CSV of active members (R20) and the audit view (R21).
+- Part 1, merged: the members table (R17), the CSV of active members (R20) and the audit view (R21).
 - Part 2: the to-add and to-remove lists with ticks (R18), and suspend and reactivate (R19).
 - Part 3: the dashboard (R16).
 

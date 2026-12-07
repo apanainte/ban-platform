@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { auditPageNumber, loadAuditPage } from "@/lib/admin-audit";
+import { formatUtcDateTime } from "@/lib/messages";
 import { requireAdminPage } from "@/lib/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
@@ -44,7 +45,7 @@ async function Audit({ searchParams }: { searchParams: Promise<{ page?: string }
           <tbody>
             {entries.map((entry) => (
               <tr key={entry.id}>
-                <td>{formatWhen(entry.at)}</td>
+                <td>{formatUtcDateTime(new Date(entry.at))}</td>
                 <td>{entry.actorName ?? "System"}</td>
                 <td>{entry.action}</td>
                 <td>{entry.targetName ?? ""}</td>
@@ -64,12 +65,4 @@ async function Audit({ searchParams }: { searchParams: Promise<{ page?: string }
       ) : null}
     </>
   );
-}
-
-function formatWhen(value: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "UTC",
-  }).format(new Date(value));
 }

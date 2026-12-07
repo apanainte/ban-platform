@@ -329,9 +329,8 @@ describe("seed", () => {
           join public.emails as e on e.person_id = m.person_id
           where e.address = 'synthetic.person.08@example.com'
             and m.status = 'member'
-            and m.ends_at < now()
-            and m.ends_at > now() - interval '2 days'
-            and not public.is_active_member(m.status, m.ends_at, now())
+            and m.ends_at = seeded.at - interval '1 day'
+            and not public.is_active_member(m.status, m.ends_at, seeded.at)
         ),
         'expires_tomorrow', (
           select count(*)
@@ -339,9 +338,7 @@ describe("seed", () => {
           join public.emails as e on e.person_id = m.person_id
           where e.address = 'synthetic.person.09@example.com'
             and m.status = 'member'
-            and m.ends_at > now()
-            and m.ends_at < now() + interval '2 days'
-            and public.is_active_member(m.status, m.ends_at, now())
+            and public.is_active_member(m.status, m.ends_at, seeded.at)
             and not public.is_active_member(m.status, m.ends_at, m.ends_at)
         ),
         'suspended_is_not_active', (
@@ -364,6 +361,15 @@ describe("seed", () => {
           where group_address like '%@lists.example.com'
         )
       ) as checks
+      from (
+        -- The seed dates are relative to the moment the seed ran, and person 9
+        -- ends a day after it. Using that moment, not now(), these checks
+        -- pass on any day after a reset.
+        select m.ends_at - interval '1 day' as at
+        from public.memberships as m
+        join public.emails as e on e.person_id = m.person_id
+        where e.address = 'synthetic.person.09@example.com'
+      ) as seeded
     `);
 
     expect(checks.checks).toEqual({

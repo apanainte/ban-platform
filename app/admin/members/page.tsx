@@ -70,7 +70,9 @@ async function Members({
         </label>
         <button type="submit">Show</button>
       </form>
-      <p>{shown.length} people</p>
+      <p>
+        {shown.length} {shown.length === 1 ? "person" : "people"}
+      </p>
       <div className="scroll">
         <table>
           <thead>
