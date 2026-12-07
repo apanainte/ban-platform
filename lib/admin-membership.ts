@@ -1,12 +1,19 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isBanEmail, normaliseEmail, personalEmailError } from "./application";
+import { loadStripeCustomerIds } from "./member-area";
 import { renewedEmail, welcomeEmail } from "./messages";
 import { personState, type KnownPlace, type PersonView } from "./person-state";
+import { cancelRenewalsThen, type SubscriptionClient } from "./stripe";
 
 export type AdminPerson = PersonView & {
   id: string;
   fullName: string;
   emails: string[];
+  // The status and the note of the latest membership. The note of a
+  // suspended membership is the reason it was suspended.
+  membershipStatus: KnownPlace["membershipStatus"];
+  membershipNote: string | null;
+  isAdmin: boolean;
 };
 
 const uuidPattern =
@@ -76,7 +83,7 @@ export async function loadPerson(
 ): Promise<AdminPerson | null> {
   const { data: person, error } = await supabase
     .from("people")
-    .select("id, full_name, emails(address)")
+    .select("id, full_name, emails(address), roles(role)")
     .eq("id", personId)
     .maybeSingle();
 
@@ -91,7 +98,7 @@ export async function loadPerson(
     await Promise.all([
       supabase
         .from("memberships")
-        .select("id, status, ends_at")
+        .select("id, status, ends_at, note")
         .eq("person_id", personId)
         .order("started_at", { ascending: false })
         .order("id", { ascending: false })
@@ -130,13 +137,70 @@ export async function loadPerson(
       ? [emailRows.address]
       : [];
 
+  const roleRows = person.roles as { role: string }[] | { role: string } | null;
+  const roles = Array.isArray(roleRows) ? roleRows : roleRows ? [roleRows] : [];
+
   return {
     id: person.id,
     fullName: person.full_name,
     emails,
     state: view.state,
     endsAt: view.endsAt,
+    membershipStatus: place.membershipStatus,
+    membershipNote: membership?.note ?? null,
+    isAdmin: roles.some((row) => row.role === "admin"),
   };
+}
+
+export type SuspendResult = "suspended" | "refused" | "stripe_failed" | "failed";
+
+// R19. Suspending cancels the Stripe renewal first (decision of 2026-12-07),
+// in the order account deletion uses. Whether the person can be suspended
+// is checked before Stripe is called: admin_suspend refuses the same cases,
+// and by then the renewal would already be gone. "failed" means the
+// database refused after Stripe had cancelled.
+export async function suspendMember(
+  supabase: SupabaseClient,
+  input: { personId: string; reason: string; stripe: () => SubscriptionClient },
+): Promise<SuspendResult> {
+  await assertAdmin(supabase);
+  requireNote(input.reason);
+  requirePersonId(input.personId);
+  const person = await loadPerson(supabase, input.personId);
+  if (!person || person.membershipStatus !== "member" || person.isAdmin) {
+    return "refused";
+  }
+  const result = await cancelRenewalsThen({
+    what: "suspend",
+    customerIds: await loadStripeCustomerIds(supabase, input.personId),
+    stripe: input.stripe,
+    write: () =>
+      supabase.rpc("admin_suspend", {
+        p_person_id: input.personId,
+        p_reason: input.reason.trim(),
+      }),
+  });
+  if (result === "done") {
+    return "suspended";
+  }
+  return result === "stripe_failed" ? "stripe_failed" : "failed";
+}
+
+// The same end date comes back. No Stripe subscription is made.
+export async function reactivateMember(
+  supabase: SupabaseClient,
+  input: { personId: string; reason: string },
+): Promise<void> {
+  await assertAdmin(supabase);
+  requireNote(input.reason);
+  requirePersonId(input.personId);
+  const { error } = await supabase.rpc("admin_reactivate", {
+    p_person_id: input.personId,
+    p_reason: input.reason.trim(),
+  });
+  if (error) {
+    throw error;
+  }
 }
 
 export async function setEndDate(

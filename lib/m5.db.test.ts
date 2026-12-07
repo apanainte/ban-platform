@@ -197,6 +197,8 @@ describe("loadMembers (M5 part 1)", () => {
   });
 });
 
-function seedLists(flags: Record<string, [boolean, boolean]>): MemberRow["lists"] {
+function seedLists(
+  flags: Record<string, [boolean, boolean]>,
+): Omit<MemberRow["lists"][number], "id">[] {
   return Object.entries(flags).map(([name, [wantsIt, inGroup]]) => ({ name, wantsIt, inGroup }));
 }

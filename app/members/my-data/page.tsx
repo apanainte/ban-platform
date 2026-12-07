@@ -66,6 +66,10 @@ async function MyData({ searchParams }: { searchParams: Promise<Params> }) {
           emails we wrote to you;
         </li>
         <li>keeps your payments for accounting, without your name, email or phone;</li>
+        <li>
+          keeps your primary email for each mailing list group you are in, and your WhatsApp
+          number if you are in the community, only until an admin has removed you from them;
+        </li>
         <li>signs you out, and none of your emails can sign in again.</li>
       </ul>
       {session.isAdmin ? (

@@ -10,6 +10,10 @@ export default function AccountDeletedPage() {
         your name, email or phone.
       </p>
       <p>
+        If you were in a mailing list group or in the WhatsApp community, we keep that one email or
+        number only until an admin has removed you from it.
+      </p>
+      <p>
         <Link href="/">Home</Link>
       </p>
     </main>

@@ -4,7 +4,7 @@ A members platform for the BEST Alumni Network (BAN). BEST alumni apply on the w
 
 **Agents working in this repo (Claude Code, Grok Build, Grok Bot, Cursor, Gemini or any other) read [AGENTS.md](AGENTS.md) first.** It holds the git rules and the data rules.
 
-Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton), M1 (data model and synthetic data), M2 (apply and review), M3 (pay and the sign-in gate), the online demo (D) and M4 (member area) merged; M4 tested on the demo in two parts: profile, lists, WhatsApp and Customer Portal, then my data and account deletion (2026-12-06). M5 part 1 (members table, active members CSV, audit view) is merged (2026-12-07); parts 2 and 3 are next. The demo runs at https://ban-platform.vercel.app, with Stripe in test mode ([docs/deploy.md](docs/deploy.md)).
+Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton), M1 (data model and synthetic data), M2 (apply and review), M3 (pay and the sign-in gate), the online demo (D) and M4 (member area) merged; M4 tested on the demo in two parts: profile, lists, WhatsApp and Customer Portal, then my data and account deletion (2026-12-06). M5 part 1 (members table, active members CSV, audit view) is merged (2026-12-07); part 2 (suspend and reactivate, the to-add and to-remove lists) is in review; part 3 is next. The demo runs at https://ban-platform.vercel.app, with Stripe in test mode ([docs/deploy.md](docs/deploy.md)).
 
 ## The problem
 
@@ -145,6 +145,7 @@ How BAN's current statuses map, for the import (R23):
     - **Stripe first.** Every live subscription of their stored Stripe customers is cancelled at once, with no refund. If Stripe fails, nothing changes and the page asks them to try again later. The customer stays in Stripe, which keeps its invoices; we forget its ID.
     - **The person row stays, emptied,** so the payments keep a row to point to. The name becomes "Deleted member"; the member number, contact data, links and notes are cleared; their emails, local groups, consents, list choices, WhatsApp row and the outbox emails written to them are deleted; their memberships become `cancelled`. Payments keep the amount, the date and the Stripe invoice ID; a bank reference becomes "Removed". Audit rows about them keep the action and the date, without details, and one "account deleted" row is added. Their Supabase Auth users are deleted in the same database transaction, so none of their addresses can sign in.
     - **An admin can't delete their own account,** so the platform never loses its last admin. The page asks them to have another admin remove the role first.
+    - **What they are still in stays on "to remove"** (Andrei's decision, 2026-12-07, which amends the one above). For each mailing list group the person is in, the deletion keeps their primary email; for the WhatsApp community, their WhatsApp number. Nothing else is kept, and the row has no link to the person. It is deleted when an admin ticks "removed" (R18), and the audit row of that tick names the list, never the address or the number. The page says so before the member deletes. Known limit: if the member changed their primary email after they were added to a group, the kept address is not the one in the group.
 
 ### Renewal and expiry
 
@@ -173,7 +174,14 @@ How BAN's current statuses map, for the import (R23):
   - **to remove:** people who are in but are no longer active or no longer want it.
 
   Each list exports to CSV (emails for the groups, numbers for WhatsApp).
-- **R19. Suspend and reactivate**, with a required reason. A suspended member can't sign in and appears under "to remove". Members are never deleted by an admin.
+  - The lists are on `/admin/todo`, one section per mailing list and one for WhatsApp. A row shows the name, the primary email or the WhatsApp number and, under "to remove", why: expired, suspended, cancelled, no longer wants it, or account deleted. For WhatsApp, "wants in" means the member opened the invite (R12).
+  - Each row has one button, "Added" or "Removed": the tick. It records which admin and when, and writes the audit log. The person's page (`/admin/people`) shows the same ticks in both directions, so a tick set by mistake is put right there. A tick records what is true in the group; it doesn't check the person's state.
+  - A deleted account appears under "to remove" as "Deleted member", with the one address or number that was kept (R13), until an admin ticks it.
+  - The CSV is at `/admin/todo/export?list=<mailing list id or whatsapp>&kind=add|remove`: name and email, or name and WhatsApp number. A row with no number is left out. Each export is recorded in the audit log, with the list and the number of rows.
+- **R19. Suspend and reactivate**, with a required reason, on the person's page (`/admin/people`). A suspended member can't use the member area: after signing in they see only that their membership is suspended (R8). They appear under "to remove". Members are never deleted by an admin. Andrei's decisions (2026-12-07):
+  - **Suspending cancels the Stripe renewal.** Every live subscription of the person's stored Stripe customers is cancelled at once, with no refund, before anything changes in the database: the same order and the same code as account deletion (R13). If Stripe fails, nothing changes and the admin is asked to try again later.
+  - **Reactivating brings back the same end date** and makes no Stripe subscription. A person whose end date has passed is expired again, and renews themselves (R8).
+  - **An admin can't be suspended:** the admin role is separate from membership (R9), so a suspended admin would keep the admin area. The role is removed first.
 - **R20. Exports.** A CSV of active members at `/admin/members/active.csv`: name, email, WhatsApp, local groups, end date. Each export is recorded in the audit log, with the number of rows.
 - **R21. Audit.** Every admin action is recorded: who, what, on whom and when. Admins can see the record on `/admin/audit`.
 
@@ -254,13 +262,14 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 | `consents` | What the person agreed to, the text version, when |
 | `mailing_lists`, `list_subscriptions` | The lists; per person and list: wants it, is in the group, dates |
 | `whatsapp` | Per person: invite opened (date), in the community (date, ticked by which admin) |
+| `pending_removals` | What a deleted account is still in (since M5): the mailing list (empty for the WhatsApp community) and the one email or number to remove. No link to the person. Admins read it; only the database functions write it |
 | `outbox` | Every email the platform would send: to, template, subject, body, date |
 | `audit_log` | Every admin action |
 | `stripe_events` | IDs of processed webhook events, so a repeated event is ignored |
 
 **Table privileges (since M2).** `anon` may only read; row-level security decides which rows. `authenticated` gets only the writes a policy allows: in M2, update `applications` and insert into `outbox` and `audit_log`. A table created later gets only `select` for both. A migration that adds a policy for a new write also grants that write, or the write fails with "permission denied".
 
-**Database functions (since M3).** A write that touches several tables goes through one `security definer` function. The admin ones (set the end date, record a payment, add a member) check `is_admin()` themselves and write `audit_log`; `authenticated` may call them. The ones only server code calls (`apply_stripe_event`, `clear_pending_subscription_cancel`, `link_auth_user`, `remember_stripe_customer`) are for the service role only. A new function revokes `execute` from `public` and `anon`, since Supabase grants it by default.
+**Database functions (since M3).** A write that touches several tables goes through one `security definer` function. The admin ones (set the end date, record a payment, add a member, and since M5 suspend, reactivate and the three ticks) check `is_admin()` themselves and write `audit_log`; `authenticated` may call them. The ones only server code calls (`apply_stripe_event`, `clear_pending_subscription_cancel`, `link_auth_user`, `remember_stripe_customer`) are for the service role only. A new function revokes `execute` from `public` and `anon`, since Supabase grants it by default.
 
 ## Milestones
 
@@ -333,7 +342,7 @@ Each milestone is small enough for one or two sessions and ends with something t
 
 Split in three parts:
 - Part 1, merged: the members table (R17), the CSV of active members (R20) and the audit view (R21).
-- Part 2: the to-add and to-remove lists with ticks (R18), and suspend and reactivate (R19).
+- Part 2, in review: the to-add and to-remove lists with ticks (R18), and suspend and reactivate (R19). It also changes account deletion (R13): what the person is still in stays on "to remove".
 - Part 3: the dashboard (R16).
 
 - Done when: an admin can answer "who is a member today, until when, and who must be added to or removed from each list and from WhatsApp?" from the admin area alone.

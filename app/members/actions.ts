@@ -10,10 +10,10 @@ import {
   whatsappInviteUrl,
 } from "@/lib/member-area";
 import { emailRemoval, validateProfile } from "@/lib/member-profile";
-import { deleteAccount, type SubscriptionClient } from "@/lib/my-data";
+import { deleteAccount } from "@/lib/my-data";
 import { openCustomerPortal, type PortalClient, type PortalResult } from "@/lib/portal";
 import { requireSiteUrl } from "@/lib/site";
-import { createStripe } from "@/lib/stripe";
+import { createStripe, subscriptionClient } from "@/lib/stripe";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
 // Every action checks the session on the server first. The writes go
@@ -147,7 +147,7 @@ export async function deleteAccountAction(formData: FormData) {
   const supabase = await createSupabaseServerClient();
   const result = await deleteAccount({
     customerIds: await loadStripeCustomerIds(supabase, session.personId),
-    stripe: () => asSubscriptionClient(createStripe()),
+    stripe: () => subscriptionClient(createStripe()),
     deleteData: () => supabase.rpc("member_delete_account"),
   });
   if (result !== "deleted") {
@@ -180,15 +180,6 @@ function text(formData: FormData, name: string): string {
 function fail(what: string, message: string, destination: string): never {
   console.error(`member ${what} failed`, message);
   redirect(destination);
-}
-
-function asSubscriptionClient(stripe: Stripe): SubscriptionClient {
-  return {
-    subscriptions: {
-      list: (params) => stripe.subscriptions.list(params),
-      cancel: (id) => stripe.subscriptions.cancel(id),
-    },
-  };
 }
 
 function asPortalClient(stripe: Stripe): PortalClient {

@@ -28,6 +28,7 @@ async function AdminNav() {
       <Link href="/admin">Review queue</Link>
       <Link href="/admin/people">People</Link>
       <Link href="/admin/members">Members</Link>
+      <Link href="/admin/todo">To do</Link>
       <Link href="/admin/outbox">Outbox</Link>
       <Link href="/admin/audit">Audit</Link>
       <Link href={pageFor(session)}>

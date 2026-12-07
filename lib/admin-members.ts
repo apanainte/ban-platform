@@ -5,6 +5,7 @@ import { personState, type GateState, type KnownPlace } from "./person-state";
 // The caller's client is used, so row-level security applies.
 
 export type MemberList = {
+  id: string;
   name: string;
   wantsIt: boolean;
   inGroup: boolean;
@@ -154,8 +155,8 @@ export function activeMembersFileName(now: Date): string {
 // are one read of the catalogue, not one read per person: a list with no
 // subscription row still gets a column.
 export async function loadMembers(supabase: SupabaseClient, now: Date): Promise<MemberRow[]> {
-  const [listNames, first] = await Promise.all([
-    loadListNames(supabase),
+  const [lists, first] = await Promise.all([
+    loadLists(supabase),
     loadPeoplePage(supabase, 0),
   ]);
   const people = [...first];
@@ -163,15 +164,17 @@ export async function loadMembers(supabase: SupabaseClient, now: Date): Promise<
     page = await loadPeoplePage(supabase, from);
     people.push(...page);
   }
-  return people.map((person) => toMember(person, listNames, now));
+  return people.map((person) => toMember(person, lists, now));
 }
 
-async function loadListNames(supabase: SupabaseClient): Promise<string[]> {
-  const { data, error } = await supabase.from("mailing_lists").select("name").order("name");
+type ListName = { id: string; name: string };
+
+async function loadLists(supabase: SupabaseClient): Promise<ListName[]> {
+  const { data, error } = await supabase.from("mailing_lists").select("id, name").order("name");
   if (error) {
     throw error;
   }
-  return (data ?? []).map((row) => row.name);
+  return (data ?? []).map((row) => ({ id: row.id, name: row.name }));
 }
 
 async function loadPeoplePage(supabase: SupabaseClient, from: number): Promise<RawPerson[]> {
@@ -186,7 +189,7 @@ async function loadPeoplePage(supabase: SupabaseClient, from: number): Promise<R
   return (data ?? []) as unknown as RawPerson[];
 }
 
-function toMember(person: RawPerson, listNames: readonly string[], now: Date): MemberRow {
+function toMember(person: RawPerson, lists: readonly ListName[], now: Date): MemberRow {
   const membership = latestBy(many(person.memberships), (row) => row.started_at, (row) => row.id);
   const application = one(person.applications);
   const place: KnownPlace = {
@@ -222,7 +225,8 @@ function toMember(person: RawPerson, listNames: readonly string[], now: Date): M
           currency: payment.currency,
         }
       : null,
-    lists: listNames.map((name) => ({
+    lists: lists.map(({ id, name }) => ({
+      id,
       name,
       wantsIt: wanted.get(name)?.wantsIt ?? false,
       inGroup: wanted.get(name)?.inGroup ?? false,
