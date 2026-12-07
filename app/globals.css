@@ -21,6 +21,7 @@ select {
 
 input[type="text"],
 input[type="email"],
+input[type="search"],
 input[type="url"],
 input[type="tel"],
 input:not([type]),
@@ -49,6 +50,10 @@ article {
 
 .email-body {
   white-space: pre-wrap;
+}
+
+.scroll {
+  overflow-x: auto;
 }
 
 .connection {

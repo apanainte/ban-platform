@@ -27,7 +27,9 @@ async function AdminNav() {
     <nav>
       <Link href="/admin">Review queue</Link>
       <Link href="/admin/people">People</Link>
+      <Link href="/admin/members">Members</Link>
       <Link href="/admin/outbox">Outbox</Link>
+      <Link href="/admin/audit">Audit</Link>
       <Link href={pageFor(session)}>
         {session.state === "accepted" ? "Pay" : session.state === "expired" ? "Renew" : "Membership"}
       </Link>

@@ -91,9 +91,10 @@ export async function loadPerson(
     await Promise.all([
       supabase
         .from("memberships")
-        .select("status, ends_at")
+        .select("id, status, ends_at")
         .eq("person_id", personId)
         .order("started_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(1)
         .maybeSingle(),
       supabase.from("applications").select("status").eq("person_id", personId).maybeSingle(),
