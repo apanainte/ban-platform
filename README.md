@@ -4,7 +4,7 @@ A members platform for the BEST Alumni Network (BAN). BEST alumni apply on the w
 
 **Agents working in this repo (Claude Code, Grok Build, Grok Bot, Cursor, Gemini or any other) read [AGENTS.md](AGENTS.md) first.** It holds the git rules and the data rules.
 
-Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton), M1 (data model and synthetic data), M2 (apply and review), M3 (pay and the sign-in gate), the online demo (D) and M4 (member area) merged; M4 tested on the demo in two parts: profile, lists, WhatsApp and Customer Portal, then my data and account deletion (2026-12-06). The demo runs at https://ban-platform.vercel.app, with Stripe in test mode ([docs/deploy.md](docs/deploy.md)).
+Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton), M1 (data model and synthetic data), M2 (apply and review), M3 (pay and the sign-in gate), the online demo (D) and M4 (member area) merged; M4 tested on the demo in two parts: profile, lists, WhatsApp and Customer Portal, then my data and account deletion (2026-12-06). M5 part 1 (members table, active members CSV, audit view) is in review. The demo runs at https://ban-platform.vercel.app, with Stripe in test mode ([docs/deploy.md](docs/deploy.md)).
 
 ## The problem
 
@@ -162,7 +162,7 @@ How BAN's current statuses map, for the import (R23):
   - The number of people by state: applications to review, accepted but not paid yet, active, expired, suspended.
   - Who joined this month, and who left (expired, cancelled or suspended).
   - Who expires in the next 30 days.
-- **R17. Members table.** One row per person. Sort by end date, filter by state, search by name or email. Each row shows:
+- **R17. Members table.** One row per person, on `/admin/members`. Sort by end date, filter by state, search by name or email. Each row shows:
   - name, emails, WhatsApp number, local groups;
   - state and end date;
   - the date and amount of the last payment;
@@ -174,8 +174,8 @@ How BAN's current statuses map, for the import (R23):
 
   Each list exports to CSV (emails for the groups, numbers for WhatsApp).
 - **R19. Suspend and reactivate**, with a required reason. A suspended member can't sign in and appears under "to remove". Members are never deleted by an admin.
-- **R20. Exports.** A CSV of active members (name, email, WhatsApp, local groups, end date).
-- **R21. Audit.** Every admin action is recorded: who, what, on whom and when. Admins can see the record.
+- **R20. Exports.** A CSV of active members at `/admin/members/active.csv`: name, email, WhatsApp, local groups, end date.
+- **R21. Audit.** Every admin action is recorded: who, what, on whom and when. Admins can see the record on `/admin/audit`.
 
 ### Emails
 
@@ -330,7 +330,12 @@ Each milestone is small enough for one or two sessions and ends with something t
 - From the M3 review, done in part 2: account deletion cancels the person's Stripe subscriptions first and clears the stored customer IDs. A late Stripe event for a deleted account answers 200 and writes no email; an event for a `person_id` that is not in `people` is stored and logged like an event that isn't ours, not answered 500.
 
 **M5. Admin area** (R16–R21)
-- Dashboard, members table, the to-add and to-remove lists with ticks and CSV, suspend and reactivate, exports, audit view.
+
+Split in three parts:
+- Part 1, in review: the members table (R17), the CSV of active members (R20) and the audit view (R21).
+- Part 2: the to-add and to-remove lists with ticks (R18), and suspend and reactivate (R19).
+- Part 3: the dashboard (R16).
+
 - Done when: an admin can answer "who is a member today, until when, and who must be added to or removed from each list and from WhatsApp?" from the admin area alone.
 
 **M6. Import existing members** (R23)
