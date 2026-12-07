@@ -385,7 +385,6 @@ describe("M2 database access", () => {
     `);
     execute("drop table public.privilege_probe");
     const result = (rows[0] as { result: Record<string, unknown> }).result;
-    console.log(JSON.stringify(result, null, 2));
     expect(result).toEqual({
       anon_write_grants: 0,
       authenticated_truncate: 0,
@@ -402,7 +401,6 @@ describe("M2 database access", () => {
     execute(privilegeSql);
     const rows = query("select public.test_m2_privileges() as result");
     const result = (rows[0] as { result: Record<string, unknown> }).result;
-    console.log(JSON.stringify(result, null, 2));
 
     expect(result).toMatchObject({
       reason_column: 0,

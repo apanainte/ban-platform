@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { formatUtcDateTime } from "@/lib/messages";
 import { loadReviewQueue, type ReviewApplication } from "@/lib/review";
 import { requireAdminPage } from "@/lib/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
@@ -47,7 +48,7 @@ function ApplicationCard({ application }: { application: ReviewApplication }) {
     <article>
       {!application.bestAlumnus ? <p className="mark">Not a BEST alumnus</p> : null}
       <h2>{application.fullName}</h2>
-      <p>Applied {formatWhen(application.appliedAt)}</p>
+      <p>Applied {formatUtcDateTime(new Date(application.appliedAt))}</p>
       <p>Email: {application.email}</p>
       <p>WhatsApp: {application.whatsapp ?? "—"}</p>
       <p>BEST alumnus: {application.bestAlumnus ? "Yes" : "No"}</p>
@@ -85,12 +86,4 @@ function ApplicationCard({ application }: { application: ReviewApplication }) {
       </form>
     </article>
   );
-}
-
-function formatWhen(value: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "UTC",
-  }).format(new Date(value));
 }

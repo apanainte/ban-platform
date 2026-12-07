@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { formatUtcDateTime } from "@/lib/messages";
 import { loadOutbox } from "@/lib/review";
 import { requireAdminPage } from "@/lib/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
@@ -30,16 +31,8 @@ async function OutboxList() {
       <h2>{email.subject}</h2>
       <p>{email.template}</p>
       <p>To: {email.toAddress}</p>
-      <p>{formatWhen(email.createdAt)} UTC</p>
+      <p>{formatUtcDateTime(new Date(email.createdAt))} UTC</p>
       <p className="email-body">{email.body}</p>
     </article>
   ));
-}
-
-function formatWhen(value: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "UTC",
-  }).format(new Date(value));
 }

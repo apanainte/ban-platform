@@ -168,3 +168,12 @@ export function formatUtcDate(value: Date): string {
     timeZone: "UTC",
   }).format(value);
 }
+
+// The admin pages show a moment as "7 Dec 2026, 20:58", in UTC.
+export function formatUtcDateTime(value: Date): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  }).format(value);
+}

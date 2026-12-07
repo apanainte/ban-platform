@@ -7,6 +7,7 @@ import {
   applicationReceivedEmail,
   applicationReceivedText,
   contactEmail,
+  formatUtcDateTime,
   linkedinLink,
   membershipEndedEmail,
   rejectedEmail,
@@ -224,6 +225,13 @@ describe("email texts", () => {
     expect(membershipEndedEmail(name, end)).toEqual(
       emailFromDoc("## 7. Membership ended", "\n", values),
     );
+  });
+});
+
+describe("dates on the admin pages", () => {
+  it("shows a moment in UTC, with the day and the time", () => {
+    expect(formatUtcDateTime(new Date("2026-12-07T20:58:30.000Z"))).toBe("7 Dec 2026, 20:58");
+    expect(formatUtcDateTime(new Date("2026-06-30T23:30:00.000+02:00"))).toBe("30 Jun 2026, 21:30");
   });
 });
 
