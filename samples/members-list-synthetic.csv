@@ -24,3 +24,4 @@ F,BAN email,E-Mail,Surname,First names,Nationality,Nationality 2,Nationality 3,S
 923,synthetic.member.23@bestalumni.net,member.twentythree@example.com,person,test twenty-three,Latvian,,,Example Street 23,1050,Riga,Latvia,,01/02/2019,Bank transfer,12/05/2030,Active,Yes,,,,
 924,synthetic.member.24@bestalumni.net,member.twentyfour@example.com,Person,Test Twenty-Four,Dutch,,,Example Street 24,1011,Amsterdam,Netherlands,+34600000024,22/07/2021,Stripe,21/07/2030,Active,Yes,,,Yes,we need to contact them
 925,synthetic.member.25@bestalumni.net,member.twentyfive@example.com,Person,Test Twenty-Five,Finnish,,,Example Street 25,00100,Helsinki,Finland,+34600000025,22/07/2021,Stripe,,Active,Yes,,,,
+926,synthetic.member.26@bestalumni.net,member.twentysix@example.com,Person,Test Twenty-Six,Spanish,,,Example Street 26,08002,Barcelona,Spain,34 600 000 026,03.02.2019,Stripe,03/02/2030,Active,Yes,,,,
