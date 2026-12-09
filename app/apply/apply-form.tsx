@@ -1,14 +1,13 @@
 "use client";
 
 import { useActionState } from "react";
-import { consentStatement } from "@/lib/messages";
+import { localGroupsHint } from "@/lib/application";
+import { consentStatement, membershipAgreement, statutesUrl } from "@/lib/messages";
 import { submitApplicationAction, type ApplyState } from "./actions";
-
-type Group = { id: string; name: string };
 
 const initial: ApplyState = { errors: {} };
 
-export function ApplyForm({ groups }: { groups: Group[] }) {
+export function ApplyForm() {
   const [state, action, pending] = useActionState(submitApplicationAction, initial);
 
   return (
@@ -44,28 +43,26 @@ export function ApplyForm({ groups }: { groups: Group[] }) {
       </fieldset>
       {state.errors.bestAlumnus ? <p className="error">{state.errors.bestAlumnus}</p> : null}
 
-      <div className="connection">
-        <label>
-          How are you connected to BEST or BAN?
-          <textarea name="connectionNote" rows={3} />
-        </label>
-      </div>
+      <label>
+        How are you connected to BEST or BAN?
+        <textarea name="connectionNote" rows={3} />
+      </label>
+      <p>
+        Required if you are not a BEST alumnus. No access to the BEST Private Area? Tell us why,
+        or name three BAN members who know you from BEST.
+      </p>
       {state.errors.connectionNote ? <p className="error">{state.errors.connectionNote}</p> : null}
 
-      <fieldset>
-        <legend>Local BEST group(s)</legend>
-        <p>Required if you are a BEST alumnus. Optional if you are not.</p>
-        {groups.map((group) => (
-          <label key={group.id}>
-            <input type="checkbox" name="localGroupIds" value={group.id} /> {group.name}
-          </label>
-        ))}
-      </fieldset>
-      {state.errors.localGroupIds ? <p className="error">{state.errors.localGroupIds}</p> : null}
+      <label>
+        Local BEST group(s) where you were active
+        <input name="localGroups" placeholder="Bucharest, Athens, Lisbon" />
+      </label>
+      <p>{localGroupsHint} Required if you are a BEST alumnus.</p>
+      {state.errors.localGroups ? <p className="error">{state.errors.localGroups}</p> : null}
 
       <label>
-        LinkedIn profile URL
-        <input name="linkedinUrl" type="url" required placeholder="https://www.linkedin.com/in/…" />
+        LinkedIn profile URL (optional)
+        <input name="linkedinUrl" type="url" placeholder="https://www.linkedin.com/in/…" />
       </label>
       {state.errors.linkedinUrl ? <p className="error">{state.errors.linkedinUrl}</p> : null}
 
@@ -76,9 +73,23 @@ export function ApplyForm({ groups }: { groups: Group[] }) {
       {state.errors.privateAreaUrl ? <p className="error">{state.errors.privateAreaUrl}</p> : null}
 
       <label>
+        Comments (optional)
+        <textarea name="comments" rows={3} />
+      </label>
+      {state.errors.comments ? <p className="error">{state.errors.comments}</p> : null}
+
+      <label>
         <input type="checkbox" name="consent" value="yes" required /> {consentStatement}
       </label>
       {state.errors.consent ? <p className="error">{state.errors.consent}</p> : null}
+
+      <label>
+        <input type="checkbox" name="agreement" value="yes" required /> {membershipAgreement}{" "}
+        <a href={statutesUrl} target="_blank" rel="noreferrer">
+          Statutes and Internal Regulations
+        </a>
+      </label>
+      {state.errors.agreement ? <p className="error">{state.errors.agreement}</p> : null}
 
       <p>
         <button type="submit" disabled={pending}>

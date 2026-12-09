@@ -17,7 +17,7 @@ export type MemberProfile = {
   whatsapp: string;
   memberNumber: number | null;
   bestAlumnus: boolean;
-  localGroupIds: string[];
+  localGroups: string[];
   emails: MemberEmail[];
   payments: MemberPayment[];
   hasStripeCustomer: boolean;
@@ -30,7 +30,7 @@ export async function loadProfile(client: SupabaseClient, personId: string): Pro
       .select("full_name, whatsapp_number, member_number, best_alumnus")
       .eq("id", personId)
       .single(),
-    client.from("person_local_groups").select("local_group_id").eq("person_id", personId),
+    client.from("person_local_groups").select("local_groups (name)").eq("person_id", personId),
     client
       .from("emails")
       .select("id, address, is_primary")
@@ -53,7 +53,12 @@ export async function loadProfile(client: SupabaseClient, personId: string): Pro
     whatsapp: person.data.whatsapp_number ?? "",
     memberNumber: person.data.member_number,
     bestAlumnus: person.data.best_alumnus === true,
-    localGroupIds: (groups.data ?? []).map((row) => row.local_group_id),
+    localGroups: (groups.data ?? [])
+      .flatMap((row) => {
+        const group = row.local_groups as unknown as { name: string } | { name: string }[] | null;
+        return Array.isArray(group) ? group.map((one) => one.name) : group ? [group.name] : [];
+      })
+      .sort((a, b) => a.localeCompare(b)),
     emails: (emails.data ?? []).map((row) => ({
       id: row.id,
       address: row.address,

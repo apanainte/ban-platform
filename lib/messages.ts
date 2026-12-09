@@ -3,10 +3,19 @@ import { requireSiteUrl } from "./site";
 
 export type { KnownPlace };
 
-export const consentVersion = "2026-12";
+export const consentVersion = "2026-12-09";
 
 export const consentStatement =
-  "I agree that BAN keeps my name, email, WhatsApp number, local groups, LinkedIn profile and BEST Private Area link so an admin can review my membership application. Admins of BAN can see this. The platform does not fetch my LinkedIn or Private Area profile.";
+  "I agree that BAN keeps my name, email, WhatsApp number, local groups and my other answers on this form (LinkedIn profile, BEST Private Area link, how I am connected to BEST, comments) so an admin can review my membership application. Admins of BAN can see this. The platform does not fetch my LinkedIn or Private Area profile.";
+
+export const statutesUrl = "https://www.bestalumni.net/about-us";
+
+// The second box on the form, as on the old Google Form: the statutes and the fee.
+export const membershipAgreement =
+  "I apply to become a member of BEST Alumni Network and agree to its Statutes and Internal Regulations. If my application is accepted, I pay the yearly membership fee of €10. My membership starts when the payment is received.";
+
+// What the consents row stores: both boxes, as the applicant saw them.
+export const storedConsent = `${consentStatement}\n\n${membershipAgreement} (${statutesUrl})`;
 
 // The page after applying (R2). The outbox email is the longer text in docs/emails.md.
 export const applicationReceivedText =
@@ -14,9 +23,8 @@ export const applicationReceivedText =
 
 export const signInMessage = "If this email can sign in, a link is on its way.";
 
-// docs/emails.md. The real address and page come at go-live.
-export const contactEmail = "board@example.com";
-export const linkedinLink = "https://www.linkedin.com/company/example";
+// docs/emails.md. The address the old Google Form gives.
+export const contactEmail = "contactus@bestalumni.net";
 
 const signOff = "Hugs and see you soon!\nYour lovely Board of BEST Alumni Network";
 
@@ -112,11 +120,10 @@ export function welcomeEmail(name: string, endDate: Date): EmailMessage {
       ].join("\n"),
       `Your membership is valid until ${formatUtcDate(endDate)}.`,
       [
-        "**Your first steps:**",
+        "Your first steps:",
         `1. Sign in to the members area with this email address: ${signInLink()}. No password is needed: we send you a link.`,
         "2. Choose your mailing lists in the members area.",
         "3. Join the BAN WhatsApp community: the link is in the members area.",
-        `4. Follow BAN on LinkedIn: ${linkedinLink}`,
       ].join("\n"),
       `Any questions? Write to ${contactEmail}.`,
     ]),

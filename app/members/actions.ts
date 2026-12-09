@@ -40,7 +40,7 @@ export async function updateProfileAction(formData: FormData) {
     {
       fullName: text(formData, "fullName"),
       whatsapp: text(formData, "whatsapp"),
-      localGroupIds: formData.getAll("localGroupIds").map(String),
+      localGroups: text(formData, "localGroups"),
     },
     person.best_alumnus === true,
   );
@@ -50,7 +50,7 @@ export async function updateProfileAction(formData: FormData) {
   const { error: saveError } = await supabase.rpc("member_update_profile", {
     p_full_name: parsed.value.fullName,
     p_whatsapp: parsed.value.whatsapp,
-    p_local_group_ids: parsed.value.localGroupIds,
+    p_local_group_names: parsed.value.localGroupNames,
   });
   if (saveError) {
     fail("profile", saveError.message, `${profilePath}?error=save`);

@@ -105,7 +105,7 @@ describe("member functions (M4 part 1)", () => {
     const saved = await session.rpc("member_update_profile", {
       p_full_name: " Synthetic M4 Renamed ",
       p_whatsapp: "+34600000042",
-      p_local_group_ids: [groups.Lisbon, groups.Madrid],
+      p_local_group_names: ["lisbon", "Madrid"],
     });
     expect(saved.error).toBeNull();
     expect(await person(member)).toMatchObject({
@@ -122,28 +122,28 @@ describe("member functions (M4 part 1)", () => {
       session.rpc("member_update_profile", {
         p_full_name: "Synthetic M4 Member",
         p_whatsapp: "600000042",
-        p_local_group_ids: [groups.Lisbon],
+        p_local_group_names: ["Lisbon"],
       }),
       session.rpc("member_update_profile", {
         p_full_name: "Synthetic M4 Member",
         p_whatsapp: "+34600000042",
-        p_local_group_ids: [],
+        p_local_group_names: [],
       }),
       session.rpc("member_update_profile", {
         p_full_name: "Synthetic M4 Member",
         p_whatsapp: "+34600000042",
-        p_local_group_ids: ["10000000-0000-4000-8000-000000000999"],
+        p_local_group_names: ["x".repeat(81)],
       }),
       session.rpc("member_update_profile", {
         p_full_name: " ",
         p_whatsapp: "+34600000042",
-        p_local_group_ids: [groups.Lisbon],
+        p_local_group_names: ["Lisbon"],
       }),
     ]);
     expect(refused.map((result) => result.error?.message)).toEqual([
       "invalid whatsapp",
       "local groups required",
-      "unknown local group",
+      "invalid local group",
       "invalid name",
     ]);
     expect(await person(member)).toMatchObject({ full_name: "Synthetic M4 Renamed" });
@@ -268,7 +268,7 @@ describe("member functions (M4 part 1)", () => {
         caller.rpc("member_update_profile", {
           p_full_name: "Changed",
           p_whatsapp: "+34600000045",
-          p_local_group_ids: [groups.Rome],
+          p_local_group_names: ["Rome"],
         }),
         caller.rpc("member_set_primary_email", { p_email_id: "00000000-0000-4000-8000-000000000000" }),
         caller.rpc("member_remove_email", { p_email_id: "00000000-0000-4000-8000-000000000000" }),

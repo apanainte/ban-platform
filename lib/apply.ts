@@ -3,8 +3,8 @@ import { isBanEmail, personalEmailError, type ValidApplication } from "./applica
 import {
   alreadyAppliedEmail,
   applicationReceivedEmail,
-  consentStatement,
   consentVersion,
+  storedConsent,
   type KnownPlace,
 } from "./messages";
 
@@ -37,8 +37,9 @@ export async function submitApplication(
     p_connection_note: value.connectionNote,
     p_linkedin_url: value.linkedinUrl,
     p_private_area_url: value.privateAreaUrl,
-    p_local_group_ids: value.localGroupIds,
-    p_consent_statement: consentStatement,
+    p_local_group_names: value.localGroupNames,
+    p_comments: value.comments,
+    p_consent_statement: storedConsent,
     p_consent_version: consentVersion,
     p_received_subject: received.subject,
     p_received_body: received.body,
