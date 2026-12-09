@@ -1,6 +1,6 @@
-# Cleaning up the members list (M8, part 3)
+# Cleaning up the members list
 
-A checklist for the BAN secretary and treasurer, so the real members list can be imported (R23) and linked to Stripe (R24, R25) at go-live. It holds **counts only**. Names, emails and member numbers stay in the members list on BAN's shared drive and never come into this repo, a pull request or a chat.
+A checklist for the BAN secretary and treasurer, so the real members list can be imported (R23) and matched with Stripe at go-live. It holds **counts only**. Names, emails and member numbers stay in the members list on BAN's shared drive and never come into this repo, a pull request or a chat.
 
 Source: Andrei's dry run of the importer on the "List of members" sheet, 2026-12-09: 330 rows, 245 pass the R23 checks.
 
@@ -20,7 +20,7 @@ Source: Andrei's dry run of the importer on the "List of members" sheet, 2026-12
 - 47 people are marked Active, or Active (fees due), with an end date in the past.
 - The importer makes them expired members (R23): they keep their data and can renew, but can't sign in.
 - For each, the treasurer checks whether they paid:
-  - paid by Stripe: nothing to do by hand. The past payments step (R25) moves the end date forward from Stripe, and its report counts how many of these it fixed;
+  - paid by Stripe: note the date of the last Stripe payment, so the end date can be corrected; bringing in past payments from Stripe is planned later and may do this by itself;
   - paid by bank transfer: write the new end date in the sheet, and the date and bank reference of the payment;
   - not paid: change the status to Suspended (did not pay), which the importer also reads as expired.
 
@@ -36,5 +36,4 @@ Andrei runs the dry run again on a fresh export after each round of fixes, and u
 
 1. This clean-up.
 2. Import the list (R23).
-3. Link Stripe customers (R24), then the admins settle the rows the script left out.
-4. Import past payments (R25); the treasurer reads its report on differences between the sheet and Stripe.
+3. Link Stripe subscriptions and past payments to the imported members (not specified yet).
