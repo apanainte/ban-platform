@@ -55,7 +55,7 @@ Preview deployments are public too. They get no environment variables, so they c
 
 ## From then on
 
-Vercel deploys `main` a few minutes after every merge. A pull request that adds a migration needs `npx supabase db push` (without the seed) on the hosted project right after its merge, or the new code meets the old tables; whoever merges asks Grok or Claude to run it. The seed reaches the hosted project only once: refreshing the demo data takes `npx supabase db reset --linked`, which wipes everything, the admin address and the test payments included. A free Supabase project pauses after a week without use; Andrei restores it from the dashboard.
+Vercel deploys `main` a few minutes after every merge. A pull request that adds a migration needs `npx supabase db push --remote` (without the seed) on the hosted project right after its merge, or the new code meets the old tables; whoever merges asks Grok or Claude to run it. With the Supabase CLI this repo uses (3.5.0), a plain `npx supabase db push` updates the local stack, not the demo, so `--remote` is required. Run `npx supabase db push --remote --dry-run` first: it must list only the new migration. Run by an agent, the push also needs `--yes`. The seed reaches the hosted project only once: refreshing the demo data takes `npx supabase db reset --linked`, which wipes everything, the admin address and the test payments included. A free Supabase project pauses after a week without use; Andrei restores it from the dashboard.
 
 ## Browser test
 
