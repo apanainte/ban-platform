@@ -1,6 +1,6 @@
 # Decisions before go-live
 
-The MVP is complete. These are the decisions that are cheap now and expensive once real members use the platform. Each one keeps a later idea possible (see "What the later ideas need" below). Raised in a review on 2026-12-09; Andrei agreed they are all valid the same day. None of them is decided yet: each one is settled in its own pull request before go-live. Two of them (1 and 3) are proposals for the BAN board, outside the MVP: see "Proposals for the board" below.
+The MVP is complete. These are the decisions that are cheap now and expensive once real members use the platform. Each one keeps a later idea possible (see "What the later ideas need" below). Raised in a review on 2026-12-09; Andrei agreed they are all valid the same day. None of them is decided yet: each one is settled in its own pull request before go-live. Three of them (1, 3 and 4) are proposals for the BAN board, outside the MVP: see "Proposals for the board" below.
 
 ## The decisions
 
@@ -11,12 +11,6 @@ The MVP is complete. These are the decisions that are cheap now and expensive on
 **Why now:** the fix changes how Auth users are created. Done before go-live it touches synthetic users only; done after, it means migrating every member's Auth user. Until then the public Auth API tells anyone whether an email belongs to a member, which is personal data.
 
 **Status:** agreed by Andrei on 2026-12-09. Specified as M7 in the README (#46), to be built next.
-
-### 4. Consent per purpose
-
-**Decide:** separate consents for membership, for being listed in a members directory, and for communications, each with the version of its text (`consents` already keeps the version).
-
-**Why now:** asking thousands of people for a new consent later is slow, and some never answer. A directory can't list anyone without its own consent.
 
 ### 5. The final domain and email sender
 
@@ -115,6 +109,25 @@ The spreadsheet's old statuses also had **Disputed** (redundant, not verified, o
 - Which board roles need which admin rights?
 - Does every member still get a bestalumni.net account (the form promises one)? Is it deactivated when they don't renew?
 - How long is the data of rejected and withdrawn people kept?
+
+### 4. Consent per purpose
+
+**Decide:** separate consents for membership, for being listed in a members directory, and for communications, each with the version of its text (`consents` already keeps the version).
+
+**Why now:** asking thousands of people for a new consent later is slow, and some never answer. A directory can't list anyone without its own consent.
+
+**What the platform has now:** one consent, given when applying (R1): a checkbox in plain words on what BAN keeps, why and who sees it. There is no application without it. The `consents` table stores the wording and its version for each person, so a consent for another purpose is a new row, not a new structure. **Members brought in by the import (R23) have no consent row** on the platform: their consent was given on the old form.
+
+**What the board's documents say:** the old application form told people their data "will be visible to other BAN members in the BAN directory", and asked for a separate consent to check their profile in BEST's Private Area. The platform has no directory, and the directory wording is not a consent it holds.
+
+**Options:**
+
+1. **Keep the one membership consent for go-live.** Membership emails (accepted, welcome, renewal) are part of the membership and need no other consent. Recommended.
+2. **A directory consent, when the directory is built:** opt-in, field by field, members only. Nobody is listed without it, the imported members included.
+3. **A communications consent** before anything beyond the membership emails, such as a newsletter or invitations to events.
+4. **The imported members:** ask them to confirm the current consent the first time they sign in, or rely on the consent from the old form. A question for whoever is responsible for GDPR.
+
+**Questions for the board:** who in BAN is responsible for GDPR (README, "What needs other people")? Do imported members confirm the consent again? Is a directory wanted, and with which fields?
 
 ## What the later ideas need
 
