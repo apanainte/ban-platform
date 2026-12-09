@@ -359,13 +359,21 @@ describe("my data and account deletion (M4 part 2)", () => {
   it("deletes a person with no number and no email left, who leaves nothing to remove", async () => {
     const total = async () =>
       (await secret.from("pending_removals").select("id", { count: "exact", head: true })).count;
-    const bareSession = (await signIn(secret, bareEmail, bare)).session;
+    const signedIn = await signIn(secret, bareEmail, bare);
     // No member function removes the last email. Take it away by hand, so
-    // neither insert of the deletion has anything to keep.
-    execute(`delete from public.emails where person_id = '${bare}';`);
+    // neither insert of the deletion has anything to keep. Clear email_id
+    // first: deleting the row would also delete the sign-in link, and the
+    // session would no longer count as this member. Seed login ids keep a
+    // null email_id for the same reason.
+    execute(`
+      update public.person_auth_users
+      set email_id = null
+      where user_id = '${signedIn.userId}';
+      delete from public.emails where person_id = '${bare}';
+    `);
     const before = await total();
 
-    expect((await bareSession.rpc("member_delete_account")).error).toBeNull();
+    expect((await signedIn.session.rpc("member_delete_account")).error).toBeNull();
 
     expect((await rows("people", "id", bare))[0]).toMatchObject({ full_name: "Deleted member" });
     expect(await rows("list_subscriptions", "person_id", bare)).toEqual([]);
