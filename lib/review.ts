@@ -11,6 +11,7 @@ export type ReviewApplication = {
   connectionNote: string | null;
   linkedinUrl: string | null;
   privateAreaUrl: string | null;
+  comments: string | null;
   localGroups: string[];
 };
 
@@ -35,6 +36,7 @@ type QueueRow = {
     connection_note: string | null;
     linkedin_url: string | null;
     private_area_url: string | null;
+    comments: string | null;
     emails: { address: string; is_primary: boolean }[];
     person_local_groups: { local_groups: { name: string } | null }[];
   } | null;
@@ -54,6 +56,7 @@ export async function loadReviewQueue(supabase: SupabaseClient): Promise<ReviewA
         connection_note,
         linkedin_url,
         private_area_url,
+        comments,
         emails (address, is_primary),
         person_local_groups (local_groups (name))
       )
@@ -83,6 +86,7 @@ export async function loadReviewQueue(supabase: SupabaseClient): Promise<ReviewA
         connectionNote: person.connection_note,
         linkedinUrl: person.linkedin_url,
         privateAreaUrl: person.private_area_url,
+        comments: person.comments,
         localGroups: person.person_local_groups
           .map((link) => link.local_groups?.name)
           .filter((name): name is string => Boolean(name))

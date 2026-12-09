@@ -3,15 +3,13 @@ import { whatsappInviteUrl } from "./member-area";
 import { emailRemoval, validateProfile } from "./member-profile";
 import { openCustomerPortal, portalConfiguration, type PortalClient } from "./portal";
 
-const group = "10000000-0000-4000-8000-000000000001";
-
 describe("validateProfile (R10)", () => {
-  const draft = { fullName: " Synthetic Member ", whatsapp: "0034 600 000 041", localGroupIds: [group] };
+  const draft = { fullName: " Synthetic Member ", whatsapp: "0034 600 000 041", localGroups: "Synthetic Group" };
 
   it("trims the name and stores the phone in E.164, as the application form does", () => {
     expect(validateProfile(draft, true)).toEqual({
       ok: true,
-      value: { fullName: "Synthetic Member", whatsapp: "+34600000041", localGroupIds: [group] },
+      value: { fullName: "Synthetic Member", whatsapp: "+34600000041", localGroupNames: ["Synthetic Group"] },
     });
   });
 
@@ -31,14 +29,18 @@ describe("validateProfile (R10)", () => {
   });
 
   it("needs a local group from a BEST alumnus only", () => {
-    const none = { ...draft, localGroupIds: [] };
+    const none = { ...draft, localGroups: "" };
     expect(validateProfile(none, true)).toEqual({ ok: false, problem: "groups" });
     expect(validateProfile(none, false).ok).toBe(true);
   });
 
-  it("drops empty and repeated group ids", () => {
-    const result = validateProfile({ ...draft, localGroupIds: [group, "", group] }, true);
-    expect(result.ok && result.value.localGroupIds).toEqual([group]);
+  it("reads a typed list and drops empty and repeated names", () => {
+    const result = validateProfile({ ...draft, localGroups: "Rome, , rome, Athens" }, true);
+    expect(result.ok && result.value.localGroupNames).toEqual(["Rome", "Athens"]);
+    expect(validateProfile({ ...draft, localGroups: "x".repeat(81) }, true)).toEqual({
+      ok: false,
+      problem: "group_list",
+    });
   });
 });
 

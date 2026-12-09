@@ -52,7 +52,7 @@ function ApplicationCard({ application }: { application: ReviewApplication }) {
       <p>Email: {application.email}</p>
       <p>WhatsApp: {application.whatsapp ?? "—"}</p>
       <p>BEST alumnus: {application.bestAlumnus ? "Yes" : "No"}</p>
-      {!application.bestAlumnus ? (
+      {application.connectionNote ? (
         <p>How they are connected: {application.connectionNote}</p>
       ) : null}
       <p>Local groups: {application.localGroups.join(", ") || "—"}</p>
@@ -72,6 +72,7 @@ function ApplicationCard({ application }: { application: ReviewApplication }) {
           "—"
         )}
       </p>
+      {application.comments ? <p>Comments: {application.comments}</p> : null}
       <form action={acceptApplicationAction}>
         <input type="hidden" name="applicationId" value={application.id} />
         <button type="submit">Accept</button>

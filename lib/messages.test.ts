@@ -8,7 +8,6 @@ import {
   applicationReceivedText,
   contactEmail,
   formatUtcDateTime,
-  linkedinLink,
   membershipEndedEmail,
   rejectedEmail,
   renewedEmail,
@@ -37,10 +36,9 @@ describe("email texts", () => {
     process.env[siteName] = previousSite;
   });
 
-  it("keeps the contact address and the LinkedIn page in one place", () => {
+  it("keeps the contact address in one place", () => {
     process.env[siteName] = site;
-    expect(contactEmail).toBe("board@example.com");
-    expect(linkedinLink).toBe("https://www.linkedin.com/company/example");
+    expect(contactEmail).toBe("contactus@bestalumni.net");
     expect(signInLink()).toBe(link);
   });
 
@@ -226,7 +224,6 @@ describe("email texts", () => {
       "{{end_date}}": "5 December 2027",
       "{{sign_in_link}}": link,
       "{{contact_email}}": contactEmail,
-      "{{linkedin_link}}": linkedinLink,
     };
     expect(welcomeEmail(name, end)).toEqual(
       emailFromDoc("## 5. Welcome", "## 6. Renewed", values),

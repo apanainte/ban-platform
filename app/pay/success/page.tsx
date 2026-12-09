@@ -26,7 +26,15 @@ async function Success() {
       {session.state === "active" && session.endsAt ? (
         <p>You are a member until {formatUtcDate(session.endsAt)}.</p>
       ) : null}
-      {session.state === "active" ? <p><Link href="/members">Membership</Link></p> : null}
+      {session.state === "active" ? (
+        <p>
+          <Link href="/members">Go to your membership</Link>
+        </p>
+      ) : (
+        <p>
+          This takes a few seconds. <Link href="/pay/success">Check again</Link>
+        </p>
+      )}
     </>
   );
 }

@@ -56,10 +56,3 @@ article {
   overflow-x: auto;
 }
 
-.connection {
-  display: none;
-}
-
-form:has(input[name="bestAlumnus"][value="no"]:checked) .connection {
-  display: block;
-}

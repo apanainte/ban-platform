@@ -1,4 +1,4 @@
-import { normaliseWhatsApp } from "./application";
+import { normaliseWhatsApp, parseLocalGroups } from "./application";
 
 // Rules for the member profile (R10). The database checks them again in
 // member_update_profile and member_remove_email.
@@ -6,12 +6,16 @@ import { normaliseWhatsApp } from "./application";
 export type ProfileDraft = {
   fullName: string;
   whatsapp: string;
-  localGroupIds: string[];
+  localGroups: string;
 };
 
-export type ProfileProblem = "name" | "whatsapp" | "groups";
+export type ProfileProblem = "name" | "whatsapp" | "groups" | "group_list";
 
-export type ValidProfile = ProfileDraft;
+export type ValidProfile = {
+  fullName: string;
+  whatsapp: string;
+  localGroupNames: string[];
+};
 
 export function validateProfile(
   draft: ProfileDraft,
@@ -25,11 +29,14 @@ export function validateProfile(
   if (!whatsapp) {
     return { ok: false, problem: "whatsapp" };
   }
-  const localGroupIds = [...new Set(draft.localGroupIds.filter((id) => id.length > 0))];
-  if (bestAlumnus && localGroupIds.length === 0) {
+  const localGroupNames = parseLocalGroups(draft.localGroups);
+  if (!localGroupNames) {
+    return { ok: false, problem: "group_list" };
+  }
+  if (bestAlumnus && localGroupNames.length === 0) {
     return { ok: false, problem: "groups" };
   }
-  return { ok: true, value: { fullName, whatsapp, localGroupIds } };
+  return { ok: true, value: { fullName, whatsapp, localGroupNames } };
 }
 
 export type MemberEmail = {

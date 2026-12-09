@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AccountNav } from "@/app/account-nav";
-import { listLocalGroups } from "@/lib/groups";
+import { localGroupsHint } from "@/lib/application";
 import { requireStates } from "@/lib/guard";
 import { loadProfile, type MemberProfile } from "@/lib/member-area";
 import { emailRemoval } from "@/lib/member-profile";
@@ -19,7 +19,8 @@ type Params = { error?: string; saved?: string };
 const errors: Record<string, string> = {
   name: "Enter your full name (at most 200 characters).",
   whatsapp: "Enter a WhatsApp number with the country code, for example +34 600 000 001.",
-  groups: "Choose at least one local BEST group.",
+  groups: "Write at least one local BEST group.",
+  group_list: "Write at most 10 local groups, separated by commas.",
   save: "Your changes could not be saved. Try again in a moment.",
   email: "That email could not be changed. Try again in a moment.",
   last: "You need at least one email, so this one stays.",
@@ -53,10 +54,7 @@ async function Profile({ searchParams }: { searchParams: Promise<Params> }) {
   await connection();
   const session = await requireStates(["active"]);
   const params = await searchParams;
-  const [profile, groups] = await Promise.all([
-    loadProfile(await createSupabaseServerClient(), session.personId),
-    listLocalGroups(),
-  ]);
+  const profile = await loadProfile(await createSupabaseServerClient(), session.personId);
   const until = session.endsAt ? formatUtcDate(session.endsAt) : "";
   const error = params.error ? errors[params.error] : undefined;
   const notice = params.saved ? saved[params.saved] : undefined;
@@ -81,20 +79,11 @@ async function Profile({ searchParams }: { searchParams: Promise<Params> }) {
           WhatsApp number
           <input name="whatsapp" defaultValue={profile.whatsapp} autoComplete="tel" required />
         </label>
-        <fieldset>
-          <legend>Local BEST group(s)</legend>
-          {groups.map((group) => (
-            <label key={group.id}>
-              <input
-                type="checkbox"
-                name="localGroupIds"
-                value={group.id}
-                defaultChecked={profile.localGroupIds.includes(group.id)}
-              />{" "}
-              {group.name}
-            </label>
-          ))}
-        </fieldset>
+        <label>
+          Local BEST group(s)
+          <input name="localGroups" defaultValue={profile.localGroups.join(", ")} />
+        </label>
+        <p>{localGroupsHint}</p>
         <p>
           <button type="submit">Save</button>
         </p>

@@ -7,6 +7,7 @@ They follow the tone and content of BAN's own email templates (the "Email Templa
 - **bank details:** payment is Stripe; bank transfers are recorded by an admin (R6);
 - **any grace period:** access ends on the end date;
 - **board members' names;**
+- **BAN's LinkedIn page:** no confirmed address yet, so the welcome email has no LinkedIn step;
 - **the @bestalumni.net account, Slack and calendar steps:** still open with the board.
 
 Before go-live, the board can change the wording here. The code then follows.
@@ -19,8 +20,7 @@ Before go-live, the board can change the wording here. The code then follows.
 | `{{end_date}}` | The membership end date, written like `5 December 2027` (UTC) |
 | `{{sign_in_link}}` | `NEXT_PUBLIC_SITE_URL` + `/sign-in`. It is also the way to pay (R5) and to renew (R8): the person signs in and sees the right page |
 | `{{magic_link}}` | The one-time confirm link: `NEXT_PUBLIC_SITE_URL` + `/auth/confirm?token_hash=…&type=magiclink`. It is the link in the sign-in email, not the sign-in page |
-| `{{contact_email}}` | One constant in the code. In the MVP it is `board@example.com`; the real address comes at go-live |
-| `{{linkedin_link}}` | One constant in the code. In the MVP it is `https://www.linkedin.com/company/example`; the real page comes at go-live |
+| `{{contact_email}}` | One constant in the code: `contactus@bestalumni.net`, the address on the old Google Form |
 
 Every email ends with the same sign-off:
 
@@ -108,11 +108,10 @@ As a member you can:
 
 Your membership is valid until {{end_date}}.
 
-**Your first steps:**
+Your first steps:
 1. Sign in to the members area with this email address: {{sign_in_link}}. No password is needed: we send you a link.
 2. Choose your mailing lists in the members area.
 3. Join the BAN WhatsApp community: the link is in the members area.
-4. Follow BAN on LinkedIn: {{linkedin_link}}
 
 Any questions? Write to {{contact_email}}.
 

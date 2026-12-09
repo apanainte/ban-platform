@@ -24,6 +24,12 @@ async function HomeContent() {
     <main>
       <h1>BAN members platform</h1>
       <p>
+        The members platform of the BEST Alumni Network. Apply here: an admin reviews your
+        application, and once it is accepted you pay the yearly fee of €10 and become a member.
+        Members sign in with a link sent by email, choose their mailing lists and join the
+        WhatsApp community.
+      </p>
+      <p>
         <Link href="/apply">Apply for membership</Link>
       </p>
       <p>

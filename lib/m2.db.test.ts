@@ -18,7 +18,9 @@ import {
   acceptedEmail,
   alreadyAppliedEmail,
   applicationReceivedEmail,
+  consentVersion,
   rejectedEmail,
+  storedConsent,
 } from "./messages";
 import { clearSignInSends, signIn as openSession, useLocalMailpit } from "./db-test-helpers";
 import { decideApplication, loadOutbox, loadReviewQueue } from "./review";
@@ -32,6 +34,8 @@ const adminBanEmail = "synthetic.person.01@bestalumni.net";
 const memberEmail = "synthetic.person.02@example.com";
 const applicantEmail = "synthetic.applicant.m2@example.com";
 const connectedEmail = "synthetic.connected.m2@example.com";
+const noLinkedInEmail = "synthetic.nolinkedin.m2@example.com";
+const newGroup = "Synthetic New Group M2";
 const newBanEmail = "synthetic.newban.m2@bestalumni.net";
 const rejectionReason = "Synthetic rejection, for admins only.";
 const knownAcceptedEmail = "synthetic.person.05@example.com";
@@ -39,6 +43,7 @@ const knownAcceptedEmail = "synthetic.person.05@example.com";
 const createdEmails = [
   applicantEmail,
   connectedEmail,
+  noLinkedInEmail,
   newBanEmail,
   adminEmail,
   adminBanEmail,
@@ -113,18 +118,6 @@ function publishableClient(): SupabaseClient {
   });
 }
 
-async function groupId(secret: SupabaseClient): Promise<string> {
-  const { data, error } = await secret
-    .from("local_groups")
-    .select("id")
-    .eq("name", "Madrid")
-    .single();
-  if (error) {
-    throw error;
-  }
-  return data.id;
-}
-
 function banDraft(email: string): ApplicationDraft {
   return {
     fullName: "Synthetic Applicant M2",
@@ -132,10 +125,12 @@ function banDraft(email: string): ApplicationDraft {
     whatsapp: "+34 600 000 099",
     bestAlumnus: "yes",
     connectionNote: "",
-    localGroupIds: [],
+    localGroups: "",
     linkedinUrl: "https://www.linkedin.com/in/synthetic-applicant-m2",
     privateAreaUrl: "",
+    comments: "",
     consent: true,
+    agreement: true,
   };
 }
 
@@ -157,9 +152,10 @@ function application(email: string, group: string, overrides: Partial<ValidAppli
     whatsapp: "+34600000099",
     bestAlumnus: true,
     connectionNote: null,
-    localGroupIds: [group],
+    localGroupNames: [group],
     linkedinUrl: "https://www.linkedin.com/in/synthetic-applicant-m2",
     privateAreaUrl: "https://private-area.example.com/u/synthetic-applicant-m2",
+    comments: null,
     ...overrides,
   };
 }
@@ -429,7 +425,7 @@ describe("apply, review and admin sign-in", () => {
     useLocalMailpit();
     process.env.NEXT_PUBLIC_SITE_URL = "http://127.0.0.1:3000";
     secret = secretClient();
-    madrid = await groupId(secret);
+    madrid = "madrid";
     clearSignInSends("synthetic.person.%");
     await clearMail();
   });
@@ -438,12 +434,13 @@ describe("apply, review and admin sign-in", () => {
     const { data: people } = await secret
       .from("emails")
       .select("person_id, address")
-      .in("address", [applicantEmail, connectedEmail, newBanEmail]);
+      .in("address", [applicantEmail, connectedEmail, noLinkedInEmail, newBanEmail]);
     const ids = [...new Set((people ?? []).map((row) => row.person_id))];
     if (ids.length > 0) {
       await secret.from("audit_log").delete().in("target_person_id", ids);
       await secret.from("people").delete().in("id", ids);
     }
+    await secret.from("local_groups").delete().eq("name", newGroup);
     await secret.from("outbox").delete().in("to_address", createdEmails);
     await secret
       .from("people")
@@ -548,7 +545,7 @@ describe("apply, review and admin sign-in", () => {
         fullName: "Synthetic Connected M2",
         bestAlumnus: false,
         connectionNote: "A guest of a local group during a project week.",
-        localGroupIds: [],
+        localGroupNames: [],
         linkedinUrl: "https://www.linkedin.com/in/synthetic-connected-m2",
         privateAreaUrl: null,
       }),
@@ -582,6 +579,44 @@ describe("apply, review and admin sign-in", () => {
       .eq("action", "reject")
       .eq("details", rejectionReason);
     expect(audit).toEqual([{ action: "reject", details: rejectionReason }]);
+  });
+
+  it("takes an alumnus without LinkedIn, with a connection answer, comments and both consents", async () => {
+    const outcome = await submitApplication(
+      secret,
+      application(noLinkedInEmail, madrid, {
+        fullName: "Synthetic No LinkedIn M2",
+        localGroupNames: ["madrid", "best iasi", newGroup],
+        linkedinUrl: null,
+        privateAreaUrl: null,
+        connectionNote: "No Private Area access. Synthetic referral names.",
+        comments: "A synthetic comment.",
+      }),
+    );
+    expect(outcome).toBe("created");
+
+    const item = (await loadReviewQueue(adminClient)).find((row) => row.email === noLinkedInEmail);
+    expect(item).toMatchObject({
+      bestAlumnus: true,
+      localGroups: ["Iasi", "Madrid", newGroup],
+      linkedinUrl: null,
+      connectionNote: "No Private Area access. Synthetic referral names.",
+      comments: "A synthetic comment.",
+    });
+
+    const { data: person } = await secret
+      .from("emails")
+      .select("person_id")
+      .eq("address", noLinkedInEmail)
+      .single();
+    const { data: consent } = await secret
+      .from("consents")
+      .select("statement, text_version")
+      .eq("person_id", person?.person_id)
+      .single();
+    expect(consent).toEqual({ statement: storedConsent, text_version: consentVersion });
+    expect(consent?.statement).toContain("Statutes and Internal Regulations");
+    expect(consent?.statement).toContain("€10");
   });
 
   it("refuses a known and a new @bestalumni.net address with the same error and writes nothing", async () => {

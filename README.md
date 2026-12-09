@@ -38,7 +38,7 @@ The exact header is in [samples/registration-form-synthetic.csv](samples/registr
 | Joining BAN is a **€10 add-on inside an event payment** (4 of 17 joined this way). Nothing records when that membership ends. | A membership is its own record: start date, end date, status, linked to the payment. |
 | In **5 of 17 rows the payer email differs** from the registrant email, and payer names are spelled differently (initials, missing diacritics, capitals). | People are matched by a stable ID; a member can have several emails; never match on names. |
 | Phone numbers come without `+` and were fixed by hand in tab 2. | Store phones in E.164 (`+34…`), normalised on input. |
-| Local groups are free text (`Iasi`, `BEST Iasi`, trailing spaces, two cities in one cell). | A fixed list of local groups; several per person. |
+| Local groups are free text (`Iasi`, `BEST Iasi`, trailing spaces, two cities in one cell). | Local groups are typed, one or a list ("Bucharest, Athens, Lisbon"), and each name is matched to a known group or one of its other spellings; several per person (R1). |
 | Every confirmation email is a **draft that was never sent**; in tab 2 every row is "Not sent". | An email at each step (application received, accepted, welcome after payment), with its status tracked. |
 | Diet and room wishes sit in free-text comments next to everything else. | Event data stays separate from member data (events come later). |
 | The second-participant and guest columns are empty in all 17 rows. | Guests are out of scope for now. |
@@ -91,15 +91,18 @@ How BAN's current statuses map, for the import (R23):
 
 ### Applicant: apply
 
-- **R1. Application form** (public page). No payment here. Fields, all required unless marked:
+- **R1. Application form** (public page). No payment here. Compared with the old Google Form on 2026-12-09 (Andrei's decisions that day): LinkedIn became optional, "How are you connected?" is open to everyone, local groups are typed, and a comments box and the agreement to the Statutes and the fee were added. Address, citizenship and the split first name and surname stay out: the review does not need them. Fields, all required unless marked:
   - full name;
   - email;
   - WhatsApp number, stored in E.164;
-  - **Are you a BEST alumnus?** (yes / no). "No" does not stop the application: there are exceptions, and the admin decides. With "no", a required question appears: "How are you connected to BEST or BAN?";
-  - **local BEST group(s) (LBG)** where they were active, chosen from the fixed list, one or more; required with "yes", optional with "no";
-  - **LinkedIn profile URL**, checked to be a `linkedin.com/in/…` address. The admin opens it while reviewing; the platform doesn't fetch it;
+  - **Are you a BEST alumnus?** (yes / no). "No" does not stop the application: there are exceptions, and the admin decides;
+  - **How are you connected to BEST or BAN?**, shown to everyone: required with "no", optional with "yes". Its hint asks people without access to the BEST Private Area to say why, or to name three BAN members who know them from BEST, as the old form did;
+  - **local BEST group(s) (LBG)** where they were active, typed: one name, or several separated by commas ("Bucharest, Athens, Lisbon"), at most 10 of up to 80 characters; required with "yes", optional with "no". Each name is matched to a known group by its name or one of its other spellings, case aside; a name the platform does not know becomes a new group, shown to admins as typed;
+  - **LinkedIn profile URL** (optional), checked to be a `linkedin.com/in/…` address. The admin opens it while reviewing; the platform doesn't fetch it;
   - **BEST Private Area profile link** (optional), the way BAN checks alumni today. Same rule: shown to the admin, never fetched;
-  - a consent checkbox in plain words: what we keep, why, and who sees it. There is no application without consent.
+  - **comments** (optional), up to 2,000 characters, shown to the admin;
+  - a consent checkbox in plain words: what we keep, why, and who sees it. There is no application without consent;
+  - a second checkbox, as on the old form: they apply to become a member, agree to the Statutes and Internal Regulations (linked to bestalumni.net/about-us), and pay the yearly fee of €10 if accepted. Both texts are stored in the consent row.
 - **R2. After sending.** The status is `applied`. The applicant sees a page: "Thank you, an admin will review your application." The same text goes to the outbox (R22).
 - **R3. Applying twice.** The same email never creates a second person or a second application. The page after sending is always the R2 page, whether the email is new or not, so it never tells a stranger whether someone applied or is a member. When the email is already known, the platform writes an email to that address instead (R22, "already applied"), saying where they are: under review, accepted with the link to pay, member until a date, expired with the link to renew. Only the owner of the address learns it.
 
@@ -130,7 +133,7 @@ How BAN's current statuses map, for the import (R23):
 ### Member area
 
 - **R10. Profile.** The member can:
-  - edit their name, WhatsApp number and local groups; whether they are a BEST alumnus, their member number, status and end date stay as the admins set them;
+  - edit their name, WhatsApp number and local groups (typed, as in R1); whether they are a BEST alumnus, their member number, status and end date stay as the admins set them;
   - choose their primary email and remove one, never the last one or the one they are signed in with. A removed email can no longer sign in: its Supabase Auth user is deleted too;
   - **not add an email** in the MVP: it sends no real email, so nothing would prove a new address is theirs, and a mistyped one could then sign in to their account. The page says to write to the board (Andrei's decision, 2026-12-06);
   - see their end date and their payments;
@@ -276,7 +279,7 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 | `emails` | Several per person, one primary; the sign-in identity. Each has a kind: `personal` or `ban` (an @bestalumni.net address) |
 | `memberships` | Status (see Statuses), start date, end date, source (`stripe`, `manual`, `import`), Stripe customer and subscription IDs, a replaced subscription still to cancel in Stripe |
 | `payments` | Method (`stripe`, `bank_transfer`, `manual`), amount (any, such as 9.79 or 20), currency, date, the Stripe invoice ID (required for `stripe`) or bank reference |
-| `local_groups`, `person_local_groups` | The fixed list of local BEST groups, several per person |
+| `local_groups`, `person_local_groups` | Local BEST groups, with their other spellings, several per person. A typed name the platform does not know is added (R1) |
 | `roles` | Who is an admin |
 | `consents` | What the person agreed to, the text version, when |
 | `mailing_lists`, `list_subscriptions` | The lists; per person and list: wants it, is in the group, dates |
