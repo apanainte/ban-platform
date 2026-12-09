@@ -1,6 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { anonClient, execute, loadLocalEnv, secretClient, signIn } from "./db-test-helpers";
+import {
+  anonClient,
+  deleteSessionAuthUsersSql,
+  execute,
+  loadLocalEnv,
+  secretClient,
+  signIn,
+} from "./db-test-helpers";
 
 // M4 part 1: the member functions (R10 to R12). Synthetic people 941 to 943.
 const member = "20000000-0000-4000-8000-000000000941";
@@ -12,8 +19,10 @@ const three = "synthetic.m4.three@example.com";
 const expiredEmail = "synthetic.m4.expired@example.com";
 
 function cleanUp(): void {
+  const ids = `'${member}', '${other}', '${expired}'`;
   execute(`
-    delete from public.people where id in ('${member}', '${other}', '${expired}');
+    ${deleteSessionAuthUsersSql(ids)}
+    delete from public.people where id in (${ids});
     delete from auth.users where email like 'synthetic.m4.%@example.com';
   `);
 }

@@ -13,6 +13,7 @@ import {
   rejectedEmail,
   renewedEmail,
   signInLink,
+  signInLinkEmail,
   signInMessage,
   welcomeEmail,
 } from "./messages";
@@ -206,6 +207,17 @@ describe("email texts", () => {
     expect(signInMessage).toBe("If this email can sign in, a link is on its way.");
   });
 
+  it("writes the sign-in link email as written in docs/emails.md", () => {
+    const magic = "http://127.0.0.1:3000/auth/confirm?token_hash=abc&type=magiclink";
+    expect(signInLinkEmail(name, magic)).toEqual(
+      emailFromDoc("## 8. Sign-in link", "\n", {
+        "{{name}}": name,
+        "{{magic_link}}": magic,
+      }),
+    );
+    expect(signInLinkEmail(name, magic).body).not.toContain("@users.invalid");
+  });
+
   it("stores welcome, renewed and membership_ended as written in docs/emails.md", () => {
     process.env[siteName] = site;
     const end = new Date("2027-12-05T00:00:00.000Z");
@@ -223,7 +235,7 @@ describe("email texts", () => {
       emailFromDoc("## 6. Renewed", "## 7. Membership ended", values),
     );
     expect(membershipEndedEmail(name, end)).toEqual(
-      emailFromDoc("## 7. Membership ended", "\n", values),
+      emailFromDoc("## 7. Membership ended", "## 8. Sign-in link", values),
     );
   });
 });

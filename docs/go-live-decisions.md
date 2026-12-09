@@ -2,7 +2,7 @@
 
 The MVP is complete. These are the decisions that are cheap now and expensive once real members use the platform. Each one keeps a later idea possible (see "What the later ideas need" below). Raised in a review on 2026-12-09 and gone through with Andrei the same day:
 
-- **Decision 2, the sign-in fix, is agreed** and specified as M7 in the README, to be built next.
+- **Decision 2, the sign-in fix, is done:** built as M7 (#46, #47), merged and on the demo since 2026-12-09.
 - **Decisions 1 and 3 to 8 are proposals for the BAN board,** outside the MVP. Each one says what the MVP has now, what the board's own documents say where they say something, the proposal and the questions to ask. Nothing in them is agreed until the board says so; each agreed one is then built in its own pull request before go-live.
 - **Together, decisions 7 and 8 keep the platform at no cost:** Supabase Free with our own backup, and the app on Google Cloud Run under BAN's Workspace.
 
@@ -14,7 +14,7 @@ The MVP is complete. These are the decisions that are cheap now and expensive on
 
 **Why now:** the fix changes how Auth users are created. Done before go-live it touches synthetic users only; done after, it means migrating every member's Auth user. Until then the public Auth API tells anyone whether an email belongs to a member, which is personal data.
 
-**Status:** agreed by Andrei on 2026-12-09. Specified as M7 in the README (#46), to be built next.
+**Status:** done. Agreed by Andrei on 2026-12-09, specified as M7 (#46), built and tested on the local stack (#47), and its migration pushed to the demo the same day. Every demo user signs in once more after the push.
 
 ## Proposals for the board
 
