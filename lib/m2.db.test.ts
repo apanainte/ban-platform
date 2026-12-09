@@ -20,6 +20,7 @@ import {
   applicationReceivedEmail,
   rejectedEmail,
 } from "./messages";
+import { clearSignInSends, signIn as openSession, useLocalMailpit } from "./db-test-helpers";
 import { decideApplication, loadOutbox, loadReviewQueue } from "./review";
 import { requestSignInLink } from "./sign-in";
 
@@ -425,9 +426,11 @@ describe("apply, review and admin sign-in", () => {
 
   beforeAll(async () => {
     loadLocalEnv();
+    useLocalMailpit();
     process.env.NEXT_PUBLIC_SITE_URL = "http://127.0.0.1:3000";
     secret = secretClient();
     madrid = await groupId(secret);
+    clearSignInSends("synthetic.person.%");
     await clearMail();
   });
 
@@ -672,21 +675,9 @@ describe("apply, review and admin sign-in", () => {
     const queue = await loadReviewQueue(admin);
     expect(queue.some((row) => row.email === "synthetic.person.03@example.com")).toBe(true);
 
-    const { data: link, error: linkError } = await secret.auth.admin.generateLink({
-      type: "magiclink",
-      email: memberEmail,
-    });
-    if (linkError || !link.properties?.hashed_token) {
-      throw linkError ?? new Error("no member link");
-    }
-    const member = publishableClient();
-    const { error: verifyError } = await member.auth.verifyOtp({
-      token_hash: link.properties.hashed_token,
-      type: link.properties.verification_type,
-    });
-    if (verifyError) {
-      throw verifyError;
-    }
+    const member = (
+      await openSession(secret, memberEmail, "20000000-0000-4000-8000-000000000002")
+    ).session;
     const memberSession = await readAdmin(member, secret);
     expect(memberSession).toEqual({ ok: false, reason: "not-admin" });
     expect(await loadOutbox(member)).toEqual([]);

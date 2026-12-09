@@ -15,10 +15,9 @@ Auth, matching `supabase/config.jsonc` for the hosted site:
 - Site URL: `https://ban-platform.vercel.app`.
 - The one redirect URL: `https://ban-platform.vercel.app/auth/confirm`.
 - New sign-ups are off.
-- Magic-link subject: "Your sign-in link".
-- Magic-link body: `supabase/templates/magic_link.html`.
-- Custom SMTP is on, which is what allows that template. Host `smtp.gmail.com`, port 587, sender name "BAN members (test)", at most 30 emails an hour. The sender password is only in the Supabase Auth SMTP form.
-- `smtp_max_frequency` is 1 second, matching `auth.email.max_frequency` in `supabase/config.jsonc`. It was 60 seconds on the new project. For an address that already has an Auth user, `requestSignInLink` calls `auth.admin.generateLink` and then `signInWithOtp`. The first call records the last send time, and with a 60-second gap the second call is refused (`POST /otp` 429, "you can only request this after … seconds"). The 1.2-second retry in the app is still inside those 60 seconds. Auth logs show `POST /admin/generate_link` 200 followed a second later by that 429, and the retry one second after that.
+- Sign-in mail does not use Supabase's mailer (M7). The magic-link template (`supabase/templates/magic_link.html`, subject "Your sign-in link") and `smtp_max_frequency` were for the old path, which called `generateLink` and then `signInWithOtp`. They no longer apply to sign-in. Supabase's custom SMTP (`smtp.gmail.com`, port 587, sender name "BAN members (test)") was turned on for that template. The sender password is only in the Supabase Auth SMTP form.
+- Sign-in mail uses the app's SMTP settings in Vercel: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `EMAIL_FROM`. It is not gated by `SEND_EMAILS`. The text is in `docs/emails.md`. It shares the demo Gmail limit of 30 emails an hour with the outbox.
+- After the M7 merge, `npx supabase db push --remote` is run on the demo. The migration deletes every Auth user that still has a real address, so every existing user signs in again once.
 
 The first admin was added in the SQL editor: one `emails` row of kind `personal` on person `20000000-0000-4000-8000-000000000001`, who already had the `admin` role. The address is not written here.
 
@@ -40,7 +39,7 @@ These variables are in the Production environment only, not Preview and not Deve
 - `STRIPE_SECRET_KEY`
 - `STRIPE_WEBHOOK_SECRET`
 - `WHATSAPP_INVITE_URL` (since M4): a made-up link, `https://example.com/ban-whatsapp-invite`, never the real community invite.
-- Sending outbox emails (README, R22), to be added by Andrei after the merge and the `db push`: `SEND_EMAILS` (`true`), `SMTP_HOST` (`smtp.gmail.com`), `SMTP_PORT` (`587`), `SMTP_USER` (the demo Gmail address), `SMTP_PASSWORD` (the same app password as in the Supabase Auth SMTP form) and `EMAIL_FROM` (`BAN members (test) <the demo Gmail address>`). A redeploy picks them up. They share the Gmail limit of 30 emails an hour with the sign-in links.
+- Sending outbox emails (README, R22), to be added by Andrei after the merge and the `db push`: `SEND_EMAILS` (`true`), `SMTP_HOST` (`smtp.gmail.com`), `SMTP_PORT` (`587`), `SMTP_USER` (the demo Gmail address), `SMTP_PASSWORD` (the same app password as in the Supabase Auth SMTP form) and `EMAIL_FROM` (`BAN members (test) <the demo Gmail address>`). A redeploy picks them up. Sign-in mail uses these same `SMTP_*` and `EMAIL_FROM` settings, and is not gated by `SEND_EMAILS`. Both share the Gmail limit of 30 emails an hour.
 
 Preview deployments are public too. They get no environment variables, so they cannot reach the database or Stripe. The webhook of the D branch's preview answered 500. Production, which has the variables, answers 400 ("Invalid signature") for the same unsigned call.
 

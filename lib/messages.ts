@@ -31,6 +31,20 @@ export function signInLink(): string {
   return `${requireSiteUrl()}/sign-in`;
 }
 
+// The magic link is the confirm URL, not the sign-in page. Wording follows
+// the other emails.
+export function signInLinkEmail(name: string, magicLink: string): EmailMessage {
+  return {
+    subject: "BEST Alumni Network - Your sign-in link",
+    body: withSignOff([
+      `Dear ${name},`,
+      "Use this link to sign in. It can be used once, and then it expires.",
+      magicLink,
+      "If you did not ask for this link, you can ignore this email.",
+    ]),
+  };
+}
+
 export function applicationReceivedEmail(name: string): EmailMessage {
   return {
     subject: "BEST Alumni Network - We received your application",
