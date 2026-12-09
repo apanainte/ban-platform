@@ -1,6 +1,10 @@
 # Decisions before go-live
 
-The MVP is complete. These are the decisions that are cheap now and expensive once real members use the platform. Each one keeps a later idea possible (see "What the later ideas need" below). Raised in a review on 2026-12-09; Andrei agreed they are all valid the same day. None of them is decided yet: each one is settled in its own pull request before go-live. Six of them (1, 3 to 7) are proposals for the BAN board, outside the MVP: see "Proposals for the board" below.
+The MVP is complete. These are the decisions that are cheap now and expensive once real members use the platform. Each one keeps a later idea possible (see "What the later ideas need" below). Raised in a review on 2026-12-09 and gone through with Andrei the same day:
+
+- **Decision 2, the sign-in fix, is agreed** and specified as M7 in the README, to be built next.
+- **Decisions 1 and 3 to 8 are proposals for the BAN board,** outside the MVP. Each one says what the MVP has now, what the board's own documents say where they say something, the proposal and the questions to ask. Nothing in them is agreed until the board says so; each agreed one is then built in its own pull request before go-live.
+- **Together, decisions 7 and 8 keep the platform at no cost:** Supabase Free with our own backup, and the app on Google Cloud Run under BAN's Workspace.
 
 ## The decisions
 
@@ -11,16 +15,6 @@ The MVP is complete. These are the decisions that are cheap now and expensive on
 **Why now:** the fix changes how Auth users are created. Done before go-live it touches synthetic users only; done after, it means migrating every member's Auth user. Until then the public Auth API tells anyone whether an email belongs to a member, which is personal data.
 
 **Status:** agreed by Andrei on 2026-12-09. Specified as M7 in the README (#46), to be built next.
-
-## Raised after the review, not yet agreed
-
-Two more points, from a look at the hosting plans on 2026-12-09. Andrei hasn't reviewed them yet.
-
-### 8. Hosting that allows BAN's use, at a cost that fits
-
-**Decide:** either a written OK from Vercel that the Hobby plan covers a nonprofit collecting membership fees, or the Pro plan (about $20 per seat a month), or a cheaper host for the Next.js app.
-
-**Why now:** Vercel's Hobby plan is for non-commercial personal use only ([fair use guidelines](https://vercel.com/docs/limits/fair-use-guidelines)), and whether membership fees count as commercial isn't clear. Supabase Pro plus Vercel Pro is about 500 euros a year, close to 40% of the fees of 130 members at 10 euros. At 1,000 members it is small. The app uses nothing that only Vercel offers, so moving it is a deploy change, not a rewrite.
 
 ## Proposals for the board
 
@@ -197,6 +191,32 @@ How the backup works:
 - **Sign-in and payments are built on the database.** Moving to a sheet is a rewrite, and Google's API limits and speed are not made for a website.
 
 **Questions for the board:** B at no cost, or A at about €280 a year? Who are the two people holding the backup key? Who on the board may open the members sheet?
+
+### 8. Hosting that allows BAN's use, at a cost that fits
+
+**Decide:** either a written OK from Vercel that the Hobby plan covers a nonprofit collecting membership fees, or the Pro plan (about $20 per seat a month), or a cheaper host for the Next.js app.
+
+**Why now:** Vercel's Hobby plan is for non-commercial personal use only ([fair use guidelines](https://vercel.com/docs/limits/fair-use-guidelines)), and whether membership fees count as commercial isn't clear. Supabase Pro plus Vercel Pro is about 500 euros a year, close to 40% of the fees of 130 members at 10 euros. At 1,000 members it is small. The app uses nothing that only Vercel offers, so moving it is a deploy change, not a rewrite.
+
+**What the platform has now (MVP):** the demo runs on Vercel's Hobby plan (free, `ban-platform.vercel.app`, functions in Frankfurt), which deploys `main` after every merge and gives each pull request a preview. Hobby is for personal, non-commercial use and has no teams, so it can't have the two owners of decision 1. Pro is $20 a month per developer seat ([Vercel Hobby](https://vercel.com/docs/plans/hobby)).
+
+**Where BAN is today:** `www.bestalumni.net` is a Google Sites site on BAN's Google Workspace (checked 2026-12-09). Google Sites only serves simple pages and Workspace includes no app hosting, so the members area needs a host of its own; `members.bestalumni.net` can point to it with one DNS record while the site at `www` stays as it is.
+
+**Alternatives (checked 2026-12-09):** asking Vercel in writing whether Hobby covers a nonprofit collecting fees (free, but a "no" brings us back here); Vercel Pro (about €220 a year for one seat); Netlify Free (aimed at individual developers, as unclear as Vercel); Cloudflare Workers Free (does not support our `proxy.ts` yet, and SMTP sending may not work there).
+
+**Proposal (Andrei, 2026-12-09): move the app from Vercel to Google Cloud Run, under BAN's Google Workspace.** Commercial use is allowed, the free tier (2 million requests a month) is far above BAN's use, it runs the app as it is (sign-in, Stripe, SMTP), and the Cloud project belongs to the `bestalumni.net` organisation, so its Workspace admins are the owners (decision 1). Together with decision 7, the platform costs nothing ([Cloud Run pricing](https://cloud.google.com/run/pricing)).
+
+The migration:
+
+1. **Set up, by a Workspace admin** (about an hour): a Google Cloud project in the `bestalumni.net` organisation, a billing account (a card is required even within the free tier) with a budget alert at a few euros, and the Frankfurt region (`europe-west3`), next to the database.
+2. **The app, one pull request** (about one to two days of agent work): a container build (`output: "standalone"` and a `Dockerfile`), a GitHub Actions workflow that deploys `main` to Cloud Run after each merge without any key file (Workload Identity Federation), and the secrets in Google Secret Manager, copied by a person from Vercel, never into the repo. `vercel.json` goes. Adding a workflow needs Andrei's OK in the pull request (AGENTS.md).
+3. **Point the services at the new address:** `NEXT_PUBLIC_SITE_URL`, the Supabase Auth site and redirect URL, and the Stripe webhook endpoint.
+4. **Test before switching:** the test steps of milestone D, on the Cloud Run address.
+5. **Switch:** `members.bestalumni.net` points to Cloud Run (decision 5). Vercel keeps running for a week as a fallback, then the project is removed.
+
+**What changes:** pull requests no longer get a preview link (can be added later); the first request after a quiet spell takes a few seconds while the app starts; a bad release is rolled back to the previous Cloud Run revision instead of in Vercel. To check during the migration: whether the free tier applies in full in Frankfurt, and how the custom domain is connected in that region.
+
+**Questions for the board:** may BAN's Workspace hold a Google Cloud project, with a card on file for a free tier? Which Workspace admin sets it up?
 
 ## What the later ideas need
 
