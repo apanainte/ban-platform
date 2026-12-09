@@ -34,7 +34,8 @@ Not part of the MVP. Andrei takes these to the current BAN board; nothing here i
 
 **Proposal (Andrei, 2026-12-09):** the accounts stay with the BAN secretary, not the president, because the president changes with each board.
 
-- **One role mailbox** on BAN's Google Workspace (for example `platform@bestalumni.net`) is the login and owner email of every service. The secretary holds it; the Workspace admin can reset it at a handover. Passwords and 2FA codes live in a shared BAN password manager, not on one person's phone.
+- **One role mailbox** on BAN's Google Workspace (for example `platform@bestalumni.net`) is the login and owner email of every service. The secretary holds it; the Workspace admin can reset it at a handover. Passwords, 2FA recovery codes and the backup key (decision 7) live in a shared BAN password manager, not on one person's phone.
+- **Password manager: Bitwarden,** open source and audited. Its free plan includes a free organisation that shares a vault between two people (for example the secretary and the technical admin), and it can keep the data in the EU (bitwarden.eu). The organisation is registered to the role mailbox, so it is handed over with it. More people later: the Teams plan, $4 per user a month ([Bitwarden pricing](https://bitwarden.com/pricing/)). 1Password has no free plan; its nonprofit support is case by case.
 - **GitHub:** a free BAN organisation that owns the repo, with two owners.
 - **Supabase and Vercel:** a BAN organisation or team with two owners. Vercel's Hobby plan has no teams, so this depends on decision 8.
 - **Stripe:** the account is registered to BAN, the association, not to a person. Its owner can be moved to another user ([Stripe: change the owner](https://support.stripe.com/questions/change-the-owner-of-a-stripe-account)), and the business representative that Stripe verifies is updated in the Dashboard ([Stripe: update the representative](https://support.stripe.com/questions/update-the-business-representative-in-the-dashboard)).
@@ -173,9 +174,29 @@ The spreadsheet's old statuses also had **Disputed** (redundant, not verified, o
 | **D. Aiven Free Postgres** ([free tier](https://aiven.io/docs/products/postgresql/concepts/pg-free-tier)) | Free | Included | May be powered off when idle; Aiven may change the region at any time | Same rewrite as C, and the region matters for GDPR |
 | **E. Supabase on BAN's own server** | about €5 a month for a small EU server | Ours to set up | Never | Someone must install, update and back it up: hard for volunteers |
 
-**Proposal:** A from go-live, approved by the board as a yearly cost. If the board says no to any cost, B is the only free option that needs no rewrite. Before choosing, it is worth asking Supabase whether it gives nonprofits credits.
+**Proposal (Andrei, 2026-12-09): B, Supabase Free plus our own backup,** with Bitwarden for the key (decision 1). A stays the fallback if the board prefers to pay for it. Before choosing, it is worth asking Supabase whether it gives nonprofits credits.
 
-**Questions for the board:** is about €280 a year acceptable? If not, who holds the backup key in option B?
+How the backup works:
+
+1. **Every night** a scheduled GitHub Action connects to the database with an address kept as a GitHub secret, never in the code, and makes a full copy with `pg_dump` (the tables and the data).
+2. **It encrypts the copy at once** with a public key. The Action can lock the file but never open it. The private key is kept in BAN's Bitwarden, held by two people, so neither GitHub nor Google can read the backups.
+3. **It uploads the file to a BAN shared drive** on Google Workspace, through a Google service account that may write only there, and deletes old copies: for example 30 daily and 12 monthly.
+4. **The same nightly job keeps the project awake:** the copy is database activity every day; a small extra request can be added to be safe.
+5. **The same job writes the active members into a Google Sheet** on that drive, shared only with the board: a copy anyone can read without tools. It reuses the CSV of active members (R20). The sheet is not encrypted, so Drive sharing is what protects it.
+6. **If it fails,** GitHub emails whoever watches the repo. **To restore,** someone downloads a file, unlocks it with the private key and loads it into a fresh Supabase project. A restore is tested now and then.
+
+**Effort:** about one and a half days of agent work in one or two pull requests (about 300 lines: the workflow, a short script, a restore guide in `docs/`), tested first on the demo with synthetic data. Adding a workflow needs Andrei's OK in the pull request (AGENTS.md). Once, by people: a Workspace admin creates the shared drive and the service account (about 30 minutes); the secretary or Andrei creates the key pair and stores the private key in Bitwarden (about 15 minutes); Andrei adds three GitHub secrets (about 10 minutes); a first restore test (about an hour). Then no cost: a look once a month that it runs, and a restore test every few months.
+
+**The catches:** if the private key is lost, the backups are useless, so two people hold it. A member who deletes their account stays in the old copies until they are rotated out (30 days in this example), which the privacy notice must say; Supabase Pro has the same with its 7 days. The keep-alive is a workaround that Supabase may change.
+
+**Expected question: why not a Google Sheet as the database?** A sheet is a good copy for the board (step 5), not a database for the platform:
+
+- **It stops nothing wrong.** The real members list today has member numbers given to two people and emails used twice; a database refuses both.
+- **No safe writes at the same moment.** A Stripe payment, an admin and a member can write in the same second; a database does each completely or not at all, a sheet can lose one or keep half.
+- **No rules per row.** Each member sees only their own data and admins see everything; a sheet is shared as a whole, so anyone with access sees every member.
+- **Sign-in and payments are built on the database.** Moving to a sheet is a rewrite, and Google's API limits and speed are not made for a website.
+
+**Questions for the board:** B at no cost, or A at about €280 a year? Who are the two people holding the backup key? Who on the board may open the members sheet?
 
 ## What the later ideas need
 
