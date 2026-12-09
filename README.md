@@ -222,7 +222,7 @@ How BAN's current statuses map, for the import (R23):
 
 ### Stripe and the members list (M8)
 
-BAN's members already pay a yearly subscription in **BAN's own Stripe account** (an organisation account; board members sign in with their `@bestalumni.net` addresses). The platform so far uses Andrei's personal Stripe sandbox. These rules connect the two, so that each member's status follows their fees. They are built and tested in test mode on synthetic data, like everything else; running them on the real account is part of going live.
+BAN's members already pay a yearly subscription in **BAN's own Stripe account** (an organisation account; board members sign in with their `@bestalumni.net` addresses). The platform so far uses Andrei's personal Stripe sandbox. These rules connect the two, so that each member's status follows their fees. They are built and tested in test mode on synthetic data and Andrei's sandbox, like everything else; running them on BAN's account and the real list is planned with the move to the real database.
 
 - **R24. Linking Stripe customers to people.** A person can have several Stripe customers: the one our Checkout creates (`people.stripe_customer_id`, R5) and any number found in BAN's account. A new table `stripe_customer_links` holds the extra ones: Stripe customer ID (unique: one customer belongs to one person), person, how it was linked (`script` or `admin`), by whom and when.
   - **The webhook finds the person** from the `person_id` metadata as today, and when there is none, from the event's customer: `people.stripe_customer_id` or `stripe_customer_links`. Everything in R14 and R15 then applies unchanged: the end date never moves backwards, a repeated event changes nothing, a payment for a suspended or cancelled person is recorded and changes nothing else. A customer that is linked to nobody is still an event that isn't ours (stored, logged, 200).
@@ -420,13 +420,12 @@ Split in three parts:
 - Why: the board's concern is that each member's status follows their fees. Today BAN's existing subscriptions renew in Stripe and reach nobody on the platform (R23, known gap). Decided by Andrei, 2026-12-09.
 - **Part 1, code: linking** (R24). The `stripe_customer_links` table and its database function (service role for the script, `is_admin()` for the admin page), the webhook's lookup by customer, the membership-price check, R5, R13 and R19 counting linked customers, `npm run stripe:link`, the linked customers on `/admin/people`, the synthetic sample, `STRIPE_MEMBERSHIP_PRICE_IDS` in `.env.example`. One migration; no SQL comment uses an apostrophe.
 - **Part 2, code: past payments** (R25). `npm run stripe:payments`, its synthetic sample, the report.
-- **Part 3, not code: cleaning up the members list**, with the BAN secretary and treasurer, from [docs/members-list-cleanup.md](docs/members-list-cleanup.md). It holds counts only.
-- **Part 4, not code, at go-live: BAN's Stripe account.** The platform moves from Andrei's personal sandbox to BAN's organisation account. Only board members can reach that account, so each step names who does it:
-  1. A board member with admin rights in BAN's Stripe adds Andrei as a team member with the Developer role (Stripe: Settings, Team). Nobody shares a password or a key in a chat.
-  2. Andrei, in BAN's account, finds the membership price(s) BAN uses today, gives the current one the lookup key `ban_yearly` (so Checkout and the existing subscriptions use the same price) and lists older ones in `STRIPE_MEMBERSHIP_PRICE_IDS`. `npm run stripe:setup` then finds the price instead of creating one, and adds the Customer Portal configuration.
-  3. First in test mode of BAN's account (a sandbox: it holds no real customers): the test key and a webhook endpoint for the platform go straight into the hosting settings, and the D test steps run again there.
-  4. Live mode is a go-live decision, not part of M8: today AGENTS.md forbids live keys, every Stripe call refuses a key that isn't `sk_test_`, and the webhook refuses live events. Andrei changes those rules in their own pull request when the board decides to go live. Then a board member creates the live restricted key and the live webhook endpoint, and puts their secrets into the hosting settings themselves.
-  5. Only then, on the production database: import the cleaned list (R23), `stripe:link` and `stripe:payments` with exports a board member downloads from BAN's Stripe (Customers, Subscriptions, Invoices with line items). The exports go to Andrei only, never into the repo, a pull request, a chat or the demo. R23 to R25 allow `--write` on BAN's project only after that change, in the same go-live pull request.
+- **Part 3, not code: cleaning up the members list**, which can start now, with the BAN secretary and treasurer, from [docs/members-list-cleanup.md](docs/members-list-cleanup.md). It holds counts only.
+- **Out of scope for M8: BAN's Stripe account and real data** (Andrei's decision, 2026-12-09). M8 is built and tested only on synthetic people and Andrei's own Stripe sandbox, on the local stack and the demo. Moving to BAN's organisation Stripe account, live mode and running R23 to R25 on the real list are planned together with the move to the real database. Notes for that plan:
+  - only board members reach BAN's Stripe account, so a board member with admin rights adds Andrei as a team member with the Developer role; nobody shares a password or a key in a chat;
+  - the price BAN uses today gets the lookup key `ban_yearly`, so Checkout and the existing subscriptions share it, and older membership prices go in `STRIPE_MEMBERSHIP_PRICE_IDS`;
+  - BAN's test mode (a sandbox) holds no real customers, so the D test steps run there first; live mode needs its own pull request, because AGENTS.md forbids live keys and the code refuses them today;
+  - the exports (customers, subscriptions, invoices with line items) come from a board member to Andrei only, never into the repo, a pull request, a chat or the demo.
 - **Where it runs does not matter.** The links, payments and end dates live in the database (Supabase, which stays under the go-live proposals); the scripts run on Andrei's Mac; the webhook is a route of the app. Moving the app from Vercel to Google Cloud Run later changes only the webhook URL in Stripe and its signing secret.
 - Done when, on the local stack with `test:db` passing and in test mode:
   - `stripe:link` on the synthetic sample links exactly the unique matches, and the report names the rows left out with the right reasons; a second run links nothing new;
@@ -435,6 +434,7 @@ Split in three parts:
   - an admin links and removes a customer on `/admin/people`, with an `audit_log` row each time;
   - `stripe:payments` on its sample adds the right payments and end dates, never moves an end date backwards, skips everything on a second run, and the report has no name, email or Stripe ID;
   - the tests cover every rule in R24 and R25.
+  - on the demo, after the migration is pushed (`db push --remote`): a subscription made in the sandbox outside our Checkout, with no `person_id`, for a customer whose email is one of Andrei's test addresses, is linked by an admin on `/admin/people`; paying its next invoice in the sandbox (a test clock or "charge now") moves that person's end date; unlinking it stops that.
 
 ## After the MVP
 
@@ -444,13 +444,13 @@ Split in three parts:
 - Inviting new BEST alumni to join as soon as they become alumni, only with their consent.
 - A free guest level, events and event registration, a LinkedIn sync.
 - Visual design and logo: the board has a mock-up. Until then the UI stays plain.
-- Going live: BAN's Stripe account in live mode (M8, part 4), domain and hosting. The sign-in fix (M7) is built.
+- Going live: BAN's Stripe account and live mode (planned with the move to the real database, see M8), domain and hosting. The sign-in fix (M7) is built.
 
 ## What needs other people (later)
 
 | Needs | From | For |
 |---|---|---|
-| Developer access for Andrei to BAN's Stripe account, then its live keys and webhook set by a board member | the BAN president or a board member with Stripe admin rights | M8 part 4, going live |
+| Developer access for Andrei to BAN's Stripe account, then its live keys and webhook set by a board member | the BAN president or a board member with Stripe admin rights | the move to BAN's Stripe account, going live |
 | Which Stripe prices in BAN's account are the membership (current and older) | the BAN treasurer | `ban_yearly` and `STRIPE_MEMBERSHIP_PRICE_IDS` (R24) |
 | Exports of BAN's Stripe customers, subscriptions and invoices with line items, to Andrei only | a board member with Stripe access | linking and past payments (R24, R25) |
 | The 37 member numbers given to two people each, and the 4 emails used twice, in the members list | the BAN secretary | importing those members (R23) |
