@@ -4,7 +4,7 @@ A members platform for the BEST Alumni Network (BAN). BEST alumni apply on the w
 
 **Agents working in this repo (Claude Code, Grok Build, Grok Bot, Cursor, Gemini or any other) read [AGENTS.md](AGENTS.md) first.** It holds the git rules and the data rules.
 
-Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton), M1 (data model and synthetic data), M2 (apply and review), M3 (pay and the sign-in gate), the online demo (D) and M4 (member area) merged; M4 tested on the demo in two parts: profile, lists, WhatsApp and Customer Portal, then my data and account deletion (2026-12-06). M5 part 1 (members table, active members CSV, audit view) is merged (2026-12-07); part 2 (suspend and reactivate, the to-add and to-remove lists) is in review; part 3 is next. The demo runs at https://ban-platform.vercel.app, with Stripe in test mode ([docs/deploy.md](docs/deploy.md)).
+Owner: Andrei Panainte. Time: about 2 hours a week, as a hobby. Status: M0 (project skeleton), M1 (data model and synthetic data), M2 (apply and review), M3 (pay and the sign-in gate), the online demo (D) and M4 (member area) merged; M4 tested on the demo in two parts: profile, lists, WhatsApp and Customer Portal, then my data and account deletion (2026-12-06). M5 part 1 (members table, active members CSV, audit view) and part 2 (suspend and reactivate, the to-add and to-remove lists) are merged (2026-12-07); part 2 tested on the demo (2026-12-09); part 3 (the dashboard) is next. The demo runs at https://ban-platform.vercel.app, with Stripe in test mode ([docs/deploy.md](docs/deploy.md)).
 
 ## The problem
 
@@ -343,7 +343,7 @@ Each milestone is small enough for one or two sessions and ends with something t
 
 Split in three parts:
 - Part 1, merged: the members table (R17), the CSV of active members (R20) and the audit view (R21).
-- Part 2, in review: the to-add and to-remove lists with ticks (R18), and suspend and reactivate (R19). It also changes account deletion (R13): what the person is still in stays on "to remove".
+- Part 2, merged and tested on the demo: the to-add and to-remove lists with ticks (R18), and suspend and reactivate (R19). It also changes account deletion (R13): what the person is still in stays on "to remove".
 - Part 3: the dashboard (R16).
 
 - Done when: an admin can answer "who is a member today, until when, and who must be added to or removed from each list and from WhatsApp?" from the admin area alone.

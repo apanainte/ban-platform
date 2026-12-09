@@ -104,3 +104,26 @@ Run on 6 December 2026, after pull request #29 was merged, with a new test membe
 8. **Passed.** Signed in as the admin, My data shows no delete button, only "Ask another admin to remove your admin role first."
 
 Steps 5 and 6 cover what the local tests could not: a real cancellation in Stripe, and a database function deleting an Auth user on the hosted project. Removing an email deletes its Auth user the same way, but has still not been run on the demo.
+
+## M5 part 2 test
+
+Run on 9 December 2026, after pull request #34 was merged, with a new test member (a `+suspend` address). The `+pay` member was not touched.
+
+1. **Passed.** `npx supabase db push`, without the seed, applied only `20261207220000_m5_suspend_and_todo.sql`.
+2. **Passed.** The `+suspend` address applied, the admin accepted, and the member paid with 4242 4242 4242 4242. Member until 9 December 2027.
+3. **Passed.** The member turned Events on ("Your choice is saved.") and opened the WhatsApp invite once. It landed on the made-up link.
+4. **Passed.** On To do, the member was under "To add" for Events, with the `+suspend` address, and for WhatsApp community, with a made-up number. The Events "To add" CSV had the header `name,email`, the member and one person from the demo seed; the audit says "Events, 2 rows".
+5. **Passed.** Each "Added" tick showed "The tick is saved." and the row left the list.
+6. **Passed.** Suspend, with a reason, showed "The member is suspended. Any Stripe renewal they had is cancelled." The status is `suspended` and the end date is still 9 December 2027.
+7. **Passed.** In the Stripe sandbox the subscription is `canceled`. Its `customer.subscription.deleted` (`evt_1UkgJxFuVMamFDq47T5hex4E`) was delivered (`pending_webhooks` 0) and stored. The outbox has no `membership_ended` email for the member.
+8. **Passed.** The member was under "To remove" for Events and for WhatsApp community, why "suspended".
+9. **Passed.** Signed in, the member saw only "Your membership is suspended." Opening `/members` stayed on that page, with no member links.
+10. **Passed.** Reactivate showed "The member is active again." The end date is still 9 December 2027, and Stripe has no new subscription, only the canceled one. `/members` opened, and the member left "To remove".
+11. **Passed.** On the admin's own person there is no Suspend form, only "This person is an admin. An admin can't be suspended: remove the admin role first."
+12. **Passed.** My data has the new line about keeping the primary email and the WhatsApp number until an admin has removed them. After "Delete my account" the page said "Your account is deleted." with the sentence about the one email or number that is kept.
+13. **Passed.** "Deleted member" was under "To remove" for Events, with the `+suspend` address, and for WhatsApp community, with the number, why "account deleted". The name is not a link. "Removed" cleared both rows.
+14. **Passed.** The audit view has `export_to_add`, `list_added`, `whatsapp_added`, `suspend`, `reactivate`, `account_deleted`, `list_removed` and `whatsapp_removed`. `list_removed` says "Events, deleted account" and shows no person and no address; `whatsapp_removed` shows no number. After the deletion, the earlier rows for that person name them "Deleted member".
+
+Step 7 covers what the local tests could not: a real cancellation in Stripe when an admin suspends a member.
+
+Checkout showed the price as $11.30 in US dollars, while the price in Stripe is €10 a year. Stripe can show a local currency at Checkout depending on where the buyer is, which is a setting in the Stripe dashboard. Not checked: which currency the `payments` row of that payment holds.
