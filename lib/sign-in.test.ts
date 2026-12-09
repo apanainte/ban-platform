@@ -5,6 +5,7 @@ import {
   signInFormAnswer,
   signInHourMax,
   signInMail,
+  signInMailShouldSend,
   signInSendAllowed,
 } from "./sign-in";
 
@@ -28,6 +29,17 @@ describe("signInSendAllowed", () => {
     expect(signInSendAllowed(five, now)).toBe(false);
     const exactlyOneHour = [1, 2, 3, 4, 5].map(() => ago(60 * 60_000));
     expect(signInSendAllowed(exactlyOneHour, now)).toBe(true);
+  });
+});
+
+describe("signInMailShouldSend", () => {
+  it("sends a reserved domain only to the local catcher", () => {
+    expect(signInMailShouldSend("synthetic.person.01@example.com", "smtp.gmail.com")).toBe(false);
+    expect(signInMailShouldSend("synthetic.person.01@example.com", undefined)).toBe(false);
+    expect(signInMailShouldSend("x@users.invalid", "smtp.gmail.com")).toBe(false);
+    expect(signInMailShouldSend("synthetic.person.01@example.com", "127.0.0.1")).toBe(true);
+    expect(signInMailShouldSend("synthetic.person.01@example.com", " localhost ")).toBe(true);
+    expect(signInMailShouldSend("someone+pay@gmail.com", "smtp.gmail.com")).toBe(true);
   });
 });
 

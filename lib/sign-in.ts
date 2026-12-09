@@ -1,10 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import nodemailer from "nodemailer";
-import { authUserAlreadyExists, internalAuthEmail } from "./auth-address";
+import { authUserAlreadyExists, authUserIsGone, internalAuthEmail } from "./auth-address";
 import { normaliseEmail } from "./application";
 import { signInLinkEmail, signInMessage } from "./messages";
 import { mayReceiveSignInLink, type KnownPlace } from "./person-state";
-import { describeSendError, readSignInMailConfig } from "./outbox-send";
+import { describeSendError, isUndeliverable, readSignInMailConfig } from "./outbox-send";
 import { requireSiteUrl } from "./site";
 
 // One link a minute and five an hour, per email row. reserve_sign_in_send
@@ -46,6 +46,16 @@ export function confirmLink(siteUrl: string, tokenHash: string): string {
   return url.toString();
 }
 
+// Reserved domains bounce on a real mail server. The local catcher still
+// accepts them, so 127.0.0.1 and localhost are the exception.
+export function signInMailShouldSend(address: string, smtpHost: string | undefined): boolean {
+  if (!isUndeliverable(address)) {
+    return true;
+  }
+  const host = smtpHost?.trim().toLowerCase() ?? "";
+  return host === "127.0.0.1" || host === "localhost";
+}
+
 // The message goes to the real address. The link itself never carries the
 // internal Auth address.
 export function signInMail(
@@ -84,6 +94,10 @@ export async function requestSignInLink(
 
   const person = await findPerson(secret, email);
   if (!person || !mayReceiveSignInLink(person.membershipStatus)) {
+    return { sent: false };
+  }
+  // example.com reaches Mailpit. A real mail host would only bounce it.
+  if (!signInMailShouldSend(person.address, process.env.SMTP_HOST)) {
     return { sent: false };
   }
 
@@ -193,6 +207,13 @@ async function ensureAuthUser(secret: SupabaseClient, emailId: string): Promise<
     const user = await secret.auth.admin.getUserById(existing.data.user_id);
     if (user.data.user?.id) {
       return user.data.user.id;
+    }
+    if (user.error && !authUserIsGone(user.error)) {
+      throw user.error;
+    }
+    const removed = await secret.from("person_auth_users").delete().eq("user_id", existing.data.user_id);
+    if (removed.error) {
+      throw removed.error;
     }
   }
 

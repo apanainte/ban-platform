@@ -25,6 +25,9 @@ create unique index person_auth_users_email_id_idx
   on public.person_auth_users (email_id)
   where email_id is not null;
 
+-- The app deletes a link when the Auth user it points at is gone.
+grant delete on table public.person_auth_users to service_role;
+
 -- How often one email row has been sent a link. The row holds a time, not
 -- the link, and it goes when the email is deleted.
 create table public.sign_in_link_sends (

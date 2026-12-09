@@ -18,6 +18,7 @@ Before go-live, the board can change the wording here. The code then follows.
 | `{{name}}` | The person's full name, as they typed it |
 | `{{end_date}}` | The membership end date, written like `5 December 2027` (UTC) |
 | `{{sign_in_link}}` | `NEXT_PUBLIC_SITE_URL` + `/sign-in`. It is also the way to pay (R5) and to renew (R8): the person signs in and sees the right page |
+| `{{magic_link}}` | The one-time confirm link: `NEXT_PUBLIC_SITE_URL` + `/auth/confirm?token_hash=…&type=magiclink`. It is the link in the sign-in email, not the sign-in page |
 | `{{contact_email}}` | One constant in the code. In the MVP it is `board@example.com`; the real address comes at go-live |
 | `{{linkedin_link}}` | One constant in the code. In the MVP it is `https://www.linkedin.com/company/example`; the real page comes at go-live |
 
@@ -144,3 +145,15 @@ You can come back anytime, with no need to apply again. Sign in to renew: {{sign
 If you have already renewed, you can ignore this email.
 
 See you somewhere in Europe!
+
+## 8. Sign-in link (sent at once, not stored in the outbox, M7)
+
+**Subject:** BEST Alumni Network - Your sign-in link
+
+Dear {{name}},
+
+Use this link to sign in. It can be used once, and then it expires.
+
+{{magic_link}}
+
+If you did not ask for this link, you can ignore this email.

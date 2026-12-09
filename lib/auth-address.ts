@@ -8,3 +8,19 @@ export function internalAuthEmail(emailId: string): string {
 export function authUserAlreadyExists(message: string): boolean {
   return /already.+registered|already exists|email_exists/i.test(message);
 }
+
+// getUserById reports a deleted Auth user as not found. Any other error
+// is a failed lookup, and the link row stays.
+export function authUserIsGone(error: {
+  status?: number;
+  code?: string;
+  message?: string;
+} | null): boolean {
+  if (!error) {
+    return true;
+  }
+  if (error.status === 404 || error.code === "user_not_found") {
+    return true;
+  }
+  return /user not found/i.test(error.message ?? "");
+}

@@ -207,18 +207,14 @@ describe("email texts", () => {
     expect(signInMessage).toBe("If this email can sign in, a link is on its way.");
   });
 
-  it("writes the sign-in link email to the real link, not an internal address", () => {
+  it("writes the sign-in link email as written in docs/emails.md", () => {
     const magic = "http://127.0.0.1:3000/auth/confirm?token_hash=abc&type=magiclink";
-    expect(signInLinkEmail(name, magic)).toEqual({
-      subject: "BEST Alumni Network - Your sign-in link",
-      body: [
-        `Dear ${name},`,
-        "Use this link to sign in. It can be used once, and then it expires.",
-        magic,
-        "If you did not ask for this link, you can ignore this email.",
-        signOff,
-      ].join("\n\n"),
-    });
+    expect(signInLinkEmail(name, magic)).toEqual(
+      emailFromDoc("## 8. Sign-in link", "\n", {
+        "{{name}}": name,
+        "{{magic_link}}": magic,
+      }),
+    );
     expect(signInLinkEmail(name, magic).body).not.toContain("@users.invalid");
   });
 
@@ -239,7 +235,7 @@ describe("email texts", () => {
       emailFromDoc("## 6. Renewed", "## 7. Membership ended", values),
     );
     expect(membershipEndedEmail(name, end)).toEqual(
-      emailFromDoc("## 7. Membership ended", "\n", values),
+      emailFromDoc("## 7. Membership ended", "## 8. Sign-in link", values),
     );
   });
 });

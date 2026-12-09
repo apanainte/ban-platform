@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { authUserAlreadyExists, internalAuthEmail } from "./auth-address";
+import { authUserAlreadyExists, authUserIsGone, internalAuthEmail } from "./auth-address";
 
 // Shared by the M4 database tests. They run against the local stack only.
 const repoRoot = join(fileURLToPath(new URL(".", import.meta.url)), "..");
@@ -173,6 +173,13 @@ async function ensureAuthUser(
     const user = await secret.auth.admin.getUserById(existing.data.user_id);
     if (user.data.user?.id) {
       return user.data.user.id;
+    }
+    if (user.error && !authUserIsGone(user.error)) {
+      throw user.error;
+    }
+    const removed = await secret.from("person_auth_users").delete().eq("user_id", existing.data.user_id);
+    if (removed.error) {
+      throw removed.error;
     }
   }
   const created = await secret.auth.admin.createUser({

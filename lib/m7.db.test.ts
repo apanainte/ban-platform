@@ -368,4 +368,29 @@ describe("R9a sign-in fix", () => {
     expect(await realAuthEmails(secret)).toEqual([]);
     expect((await secret.auth.admin.getUserById(created.data.user.id)).data.user).toBeNull();
   });
+
+  it("replaces a link when its auth user is gone", async () => {
+    clearSignInSends(readyEmail);
+    expect(await requestSignInLink(secret, readyEmail)).toEqual({ sent: true });
+    const readyId = await emailId(secret, readyEmail);
+    const link = await secret.from("person_auth_users").select("user_id").eq("email_id", readyId).single();
+    if (link.error || !link.data.user_id) {
+      throw link.error ?? new Error("no link");
+    }
+    const staleId = link.data.user_id;
+    const removed = await secret.auth.admin.deleteUser(staleId);
+    expect(removed.error).toBeNull();
+
+    clearSignInSends(readyEmail);
+    expect(await requestSignInLink(secret, readyEmail)).toEqual({ sent: true });
+    const again = await secret.from("person_auth_users").select("user_id").eq("email_id", readyId).single();
+    if (again.error || !again.data.user_id) {
+      throw again.error ?? new Error("no link");
+    }
+    expect(again.data.user_id).not.toBe(staleId);
+    expect((await secret.auth.admin.getUserById(staleId)).data.user).toBeNull();
+    expect((await secret.auth.admin.getUserById(again.data.user_id)).data.user?.email).toBe(
+      internalAuthEmail(readyId),
+    );
+  });
 });
