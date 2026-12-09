@@ -127,3 +127,24 @@ Run on 9 December 2026, after pull request #34 was merged, with a new test membe
 Step 7 covers what the local tests could not: a real cancellation in Stripe when an admin suspends a member.
 
 Checkout showed the price as $11.30 in US dollars, while the price in Stripe is €10 a year. Stripe can show a local currency at Checkout depending on where the buyer is, which is a setting in the Stripe dashboard. Not checked: which currency the `payments` row of that payment holds.
+
+## Going live
+
+In order, once the board has answered the questions in [go-live-decisions.md](go-live-decisions.md). "Code" steps are pull requests; the others are done by people in the services' settings. No secret goes into the repo, a pull request or a chat.
+
+| # | Step | Who |
+|---|---|---|
+| 1 | Code: allow live Stripe keys (every Stripe call refuses keys that don't start with `sk_test_` today), with Andrei's OK to change the Stripe rule in AGENTS.md | Agent, Andrei |
+| 2 | Code: let the import write to BAN's real project (`--write` accepts only a local URL today) | Agent |
+| 3 | Code: link existing Stripe subscriptions to people and bring in past payments (M8) | Agent |
+| 4 | New Supabase project for BAN (Frankfurt): migrations pushed, **no seed**; sign-ups off; site and redirect URL on the final address; nightly encrypted backup to BAN's Google Drive set up | Workspace admin, Andrei |
+| 5 | Google Cloud Run under BAN's Workspace: container and deploy workflow, secrets in Secret Manager, CPU always allocated so emails sent after the answer (sign-in links, outbox) still go out | Workspace admin, agent |
+| 6 | `members.bestalumni.net` pointed at Cloud Run; `NEXT_PUBLIC_SITE_URL` set to it | Whoever manages the DNS |
+| 7 | Email sender: a BAN Workspace mailbox, SPF, DKIM and DMARC checked; its SMTP settings on Cloud Run | Workspace admin |
+| 8 | BAN's Stripe account in live mode: `npm run stripe:setup` with the live key (product, the €10 `ban_yearly` price in EUR, the Customer Portal); webhook `https://members.bestalumni.net/api/stripe/webhook` for `checkout.session.completed`, `invoice.paid` and `customer.subscription.deleted`; live key and signing secret on Cloud Run | Stripe admin of the board |
+| 9 | Members list cleaned up: duplicate member numbers and emails, Active members whose end date has passed | Secretary, treasurer |
+| 10 | Import the real members (dry run first, then `--write`), then link their Stripe subscriptions and past payments (M8); check the counts against the list | Andrei |
+| 11 | Turn on `SEND_EMAILS` | Andrei, with the board's OK on how members are told |
+| 12 | Smoke test with one real board member: sign in, see the right page, pay or renew with a real card, receive the emails, see the payment in Stripe; then a refund | Andrei, one board member |
+| 13 | Tell the members; everyone signs in with their own email (no passwords) | Board |
+| 14 | Keep the demo on Vercel with test data for a few weeks, then remove it | Andrei |
