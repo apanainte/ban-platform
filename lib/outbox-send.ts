@@ -52,7 +52,8 @@ export function readMailConfig(env: Record<string, string | undefined>): MailCon
     host,
     port,
     user: env.SMTP_USER?.trim() || null,
-    password: env.SMTP_PASSWORD || null,
+    // A pasted value often ends in a space or a newline, which fails the login.
+    password: env.SMTP_PASSWORD?.trim() || null,
     from,
   };
 }
@@ -67,11 +68,27 @@ export function isUndeliverable(address: string): boolean {
   );
 }
 
+// The SMTP error codes say why a send failed (EAUTH and 535: wrong login).
+// Only codes are logged: the message can quote the server or an address.
+export function describeSendError(error: unknown): string {
+  if (typeof error !== "object" || error === null) {
+    return "unknown error";
+  }
+  const parts: string[] = [];
+  const fields = error as { name?: unknown; code?: unknown; responseCode?: unknown; command?: unknown };
+  if (typeof fields.name === "string") parts.push(fields.name);
+  if (typeof fields.code === "string") parts.push(`code=${fields.code}`);
+  if (typeof fields.responseCode === "number") parts.push(`responseCode=${fields.responseCode}`);
+  if (typeof fields.command === "string") parts.push(`command=${fields.command.split(" ")[0]}`);
+  return parts.length > 0 ? parts.join(" ") : "unknown error";
+}
+
 export async function deliverPending(
   store: OutboxStore,
   mailer: Mailer,
   from: string,
   now: () => Date = () => new Date(),
+  log: (message: string) => void = console.error,
 ): Promise<Record<Delivery, number>> {
   const counts: Record<Delivery, number> = { sent: 0, failed: 0, skipped: 0 };
   const rows = await store.listPending(batchSize);
@@ -88,8 +105,9 @@ export async function deliverPending(
       try {
         await mailer.send({ from, to: row.toAddress, subject: row.subject, text: row.body });
         delivery = "sent";
-      } catch {
+      } catch (error) {
         delivery = "failed";
+        log(`outbox send failed: ${describeSendError(error)}`);
       }
     }
     await store.finish(row.id, delivery, at);

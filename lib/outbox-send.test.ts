@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   deliverPending,
+  describeSendError,
   isUndeliverable,
   maxPendingAgeMs,
   readMailConfig,
@@ -65,6 +66,12 @@ describe("readMailConfig", () => {
     expect(readMailConfig({ ...full, EMAIL_FROM: undefined })).toBeNull();
   });
 
+  it("trims a pasted password", () => {
+    expect(readMailConfig({ ...full, SMTP_PASSWORD: " app-password\n" })?.password).toBe(
+      "app-password",
+    );
+  });
+
   it("reads the settings, with a login optional for the local mail catcher", () => {
     expect(readMailConfig(full)).toEqual({
       host: "smtp.example.com",
@@ -103,6 +110,7 @@ describe("deliverPending", () => {
     ];
     const { store, state } = memoryStore(rows);
     const sent: string[] = [];
+    const logged: string[] = [];
     const counts = await deliverPending(
       store,
       {
@@ -115,8 +123,10 @@ describe("deliverPending", () => {
       },
       "BAN <sender@gmail.com>",
       () => now,
+      (message) => logged.push(message),
     );
 
+    expect(logged).toEqual(["outbox send failed: Error"]);
     expect(sent).toEqual(["BAN <sender@gmail.com>|applicant@gmail.com|Subject 1|Body 1"]);
     expect(counts).toEqual({ sent: 1, failed: 1, skipped: 2 });
     expect(Object.fromEntries(state)).toEqual({
@@ -142,5 +152,20 @@ describe("deliverPending", () => {
     );
     expect(calls).toBe(0);
     expect(state.get("1")).toBe("sending");
+  });
+});
+
+describe("describeSendError", () => {
+  it("keeps only the SMTP codes", () => {
+    const error = Object.assign(new Error("Invalid login: 535 secret detail"), {
+      code: "EAUTH",
+      responseCode: 535,
+      command: "AUTH PLAIN dGVzdA==",
+    });
+    expect(describeSendError(error)).toBe("Error code=EAUTH responseCode=535 command=AUTH");
+  });
+
+  it("copes with anything thrown", () => {
+    expect(describeSendError("boom")).toBe("unknown error");
   });
 });
