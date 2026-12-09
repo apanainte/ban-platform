@@ -80,10 +80,15 @@ begin
   insert into public.audit_log (actor_id, action, target_person_id, details)
   values (null, 'import', new_person, null);
 
-  -- The next new member gets the number after the highest one stored.
+  -- Account deletion clears a member number. The sequence stays at the
+  -- higher of the numbers still stored and its current value, so the
+  -- next number does not move backwards.
   perform setval(
     'public.member_number_seq',
-    (select max(member_number) from public.people)
+    greatest(
+      (select max(member_number) from public.people),
+      (select last_value from public.member_number_seq)
+    )
   );
 
   return 'created';

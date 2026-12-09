@@ -25,7 +25,10 @@ const member = "20000000-0000-4000-8000-000000000002";
 const memberEmail = "synthetic.m6.member@example.com";
 const takenEmail = "synthetic.m6.taken@example.com";
 const deniedEmail = "synthetic.m6.denied@example.com";
+const sequenceEmail = "synthetic.m6.sequence@example.com";
+const sequenceNumber = 880;
 const importedNumbers = [901, 902, 903, 904, 905, 907, 908, 909, 911, 912, 923, 924, 926];
+let clearedTopId: string | null = null;
 
 type PersonRow = {
   id: string;
@@ -103,23 +106,24 @@ function nextMemberNumber(): number {
 }
 
 function cleanUp(): void {
-  const numbers = importedNumbers.join(", ");
+  const numbers = [...importedNumbers, sequenceNumber].join(", ");
+  const top = clearedTopId ? `'${clearedTopId}'` : "null";
+  const addresses = [takenEmail, deniedEmail, sequenceEmail].map((address) => `'${address}'`).join(", ");
   execute(`
     delete from public.audit_log
     where target_person_id in (
       select id from public.people where member_number in (${numbers})
-    );
-    delete from public.audit_log
-    where target_person_id in (
-      select person_id from public.emails
-      where address in ('${takenEmail}', '${deniedEmail}')
-    );
+    )
+    or target_person_id in (
+      select person_id from public.emails where address in (${addresses})
+    )
+    or target_person_id = ${top};
     delete from public.people where member_number in (${numbers});
     delete from public.people
     where id in (
-      select person_id from public.emails
-      where address in ('${takenEmail}', '${deniedEmail}')
-    );
+      select person_id from public.emails where address in (${addresses})
+    )
+    or id = ${top};
     perform setval(
       'public.member_number_seq',
       (select max(member_number) from public.people)
@@ -423,5 +427,65 @@ describe("import_member (M6 part 2)", () => {
     expect(afterPeople.count).toBe(beforePeople.count);
     expect(await importAuditCount()).toBe(beforeAudits);
     expect(nextMemberNumber()).toBe(beforeNext);
+  });
+
+  it("keeps the next member number above a cleared highest number", async () => {
+    const top = query(`
+      select id, member_number
+      from public.people
+      where member_number = (select max(member_number) from public.people)
+    `);
+    const row = top[0] as { id: string; member_number: number | string } | undefined;
+    if (!row) {
+      throw new Error("no member number is stored");
+    }
+    const oldHighest = Number(row.member_number);
+    expect(importedNumbers).toContain(oldHighest);
+    expect(sequenceNumber).toBeLessThan(oldHighest);
+    clearedTopId = row.id;
+
+    const beforeNext = nextMemberNumber();
+    expect(beforeNext).toBeGreaterThan(oldHighest);
+
+    execute(`
+      update public.people
+      set member_number = null
+      where id = '${row.id}';
+    `);
+    const cleared = await secretClient()
+      .from("people")
+      .select("id, member_number")
+      .eq("id", row.id)
+      .single();
+    expect(cleared.data).toEqual({ id: row.id, member_number: null });
+
+    const imported = await writeImportPlan(secretClient(), {
+      people: [
+        {
+          line: 40,
+          memberNumber: sequenceNumber,
+          fullName: "Synthetic M6 Sequence",
+          whatsappNumber: null,
+          emails: [{ address: sequenceEmail, kind: "personal", isPrimary: true }],
+          status: "member",
+          startedAt: new Date("2020-01-01T00:00:00.000Z"),
+          endsAt: new Date("2030-01-01T00:00:00.000Z"),
+          note: null,
+        },
+      ],
+      notImported: [],
+      warnings: [],
+      emptyRows: 0,
+    });
+    expect(imported).toEqual({ created: [40], alreadyThere: [], numberTaken: [] });
+    expect(nextMemberNumber()).toBe(beforeNext);
+    expect(nextMemberNumber()).toBeGreaterThan(oldHighest);
+
+    const kept = await secretClient()
+      .from("people")
+      .select("id, member_number")
+      .eq("id", row.id)
+      .single();
+    expect(kept.data).toEqual({ id: row.id, member_number: null });
   });
 });
