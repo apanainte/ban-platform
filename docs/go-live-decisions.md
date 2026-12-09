@@ -1,6 +1,6 @@
 # Decisions before go-live
 
-The MVP is complete. These are the decisions that are cheap now and expensive once real members use the platform. Each one keeps a later idea possible (see "What the later ideas need" below). Raised in a review on 2026-12-09; Andrei agreed they are all valid the same day. None of them is decided yet: each one is settled in its own pull request before go-live. Five of them (1, 3, 4, 5 and 6) are proposals for the BAN board, outside the MVP: see "Proposals for the board" below.
+The MVP is complete. These are the decisions that are cheap now and expensive once real members use the platform. Each one keeps a later idea possible (see "What the later ideas need" below). Raised in a review on 2026-12-09; Andrei agreed they are all valid the same day. None of them is decided yet: each one is settled in its own pull request before go-live. Six of them (1, 3 to 7) are proposals for the BAN board, outside the MVP: see "Proposals for the board" below.
 
 ## The decisions
 
@@ -15,12 +15,6 @@ The MVP is complete. These are the decisions that are cheap now and expensive on
 ## Raised after the review, not yet agreed
 
 Two more points, from a look at the hosting plans on 2026-12-09. Andrei hasn't reviewed them yet.
-
-### 7. The database on a paid plan, for backups
-
-**Decide:** BAN's Supabase project runs on the Pro plan (about $25 a month) from go-live.
-
-**Why now:** on the Free plan a project with little database activity over a week is paused, and there are no automatic backups. Pro is never paused and keeps daily backups for 7 days. The member records are the one thing BAN can't rebuild. ([Supabase: project pausing](https://supabase.com/kb/faqs/platform/free-project-pausing), [pricing](https://supabase.com/pricing))
 
 ### 8. Hosting that allows BAN's use, at a cost that fits
 
@@ -158,6 +152,30 @@ The spreadsheet's old statuses also had **Disputed** (redundant, not verified, o
 - One fee for everyone, or also a reduced fee (for example for recent graduates), a two- or three-year membership, or a supporter level that pays more?
 - Does a membership run 12 months from the payment, as in the MVP, or by calendar year?
 - Do the statutes or the general assembly have to approve a new fee?
+
+### 7. The database on a paid plan, for backups
+
+**Decide:** BAN's Supabase project runs on the Pro plan (about $25 a month) from go-live.
+
+**Why now:** on the Free plan a project with little database activity over a week is paused, and there are no automatic backups. Pro is never paused and keeps daily backups for 7 days. The member records are the one thing BAN can't rebuild. ([Supabase: project pausing](https://supabase.com/kb/faqs/platform/free-project-pausing), [pricing](https://supabase.com/pricing))
+
+**What the platform has now (MVP):** the demo runs on Supabase's Free plan (Frankfurt). Free projects pause after 7 days without enough database activity (a warning email comes first, and a paused project can be resumed from the dashboard for up to a year), and have no automatic backups. Pro starts at $25 a month (about €280 a year), is never paused and keeps daily backups for 7 days; no nonprofit discount is listed ([Supabase pricing](https://supabase.com/pricing), [project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)). BAN's data is small (a few hundred people), far below any free storage limit.
+
+**Moving away from Supabase is more than moving the database.** The app uses Supabase Auth for sign-in (`auth.users`, `auth.uid()` in every row-level rule), the Supabase client and its CLI for the local stack and migrations. Another Postgres host means replacing sign-in and the access rules too: weeks of work, not a setting.
+
+**Alternatives (checked 2026-12-09):**
+
+| Option | Cost | Backups | Pausing | Effort and risk |
+|---|---|---|---|---|
+| **A. Supabase Pro** | about €280 a year | Daily, kept 7 days | Never | None: a plan change in the dashboard. Recommended |
+| **B. Supabase Free plus our own backup** | Free | A nightly encrypted `pg_dump`, for example by a scheduled GitHub Action into BAN's Google Drive | Avoided by real daily use or a small scheduled request | One small pull request. BAN then holds copies of personal data and the key to them; the keep-alive is a workaround Supabase may change; no support |
+| **C. Neon Free** ([plan](https://neon.com/docs/introduction/free-plan)) | Free | Restore up to 6 hours back only | Sleeps after 5 minutes idle, wakes on the next request | Replacing Supabase Auth (Neon offers Better Auth) and the access rules: a rewrite |
+| **D. Aiven Free Postgres** ([free tier](https://aiven.io/docs/products/postgresql/concepts/pg-free-tier)) | Free | Included | May be powered off when idle; Aiven may change the region at any time | Same rewrite as C, and the region matters for GDPR |
+| **E. Supabase on BAN's own server** | about €5 a month for a small EU server | Ours to set up | Never | Someone must install, update and back it up: hard for volunteers |
+
+**Proposal:** A from go-live, approved by the board as a yearly cost. If the board says no to any cost, B is the only free option that needs no rewrite. Before choosing, it is worth asking Supabase whether it gives nonprofits credits.
+
+**Questions for the board:** is about €280 a year acceptable? If not, who holds the backup key in option B?
 
 ## What the later ideas need
 
