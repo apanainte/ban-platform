@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { sendPendingOutbox } from "@/lib/outbox-mailer";
 import { draftFromForm, validateApplication } from "@/lib/application";
 import { submitApplication } from "@/lib/apply";
 import type { ApplicationErrors } from "@/lib/application";
@@ -14,6 +16,7 @@ export async function submitApplicationAction(
   _previous: ApplyState,
   formData: FormData,
 ): Promise<ApplyState> {
+  after(sendPendingOutbox);
   const parsed = validateApplication(draftFromForm(formData));
   if (!parsed.ok) {
     return { errors: parsed.errors };

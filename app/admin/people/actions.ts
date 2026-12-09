@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { sendPendingOutbox } from "@/lib/outbox-mailer";
 import {
   addMember,
   parseAmount,
@@ -37,6 +39,7 @@ export async function setEndDateAction(formData: FormData) {
 
 export async function recordPaymentAction(formData: FormData) {
   await requireAdminPage();
+  after(sendPendingOutbox);
   const personId = String(formData.get("personId") ?? "");
   const email = String(formData.get("email") ?? "");
   const method = String(formData.get("method") ?? "");
@@ -77,6 +80,7 @@ export async function recordPaymentAction(formData: FormData) {
 
 export async function addMemberAction(formData: FormData) {
   await requireAdminPage();
+  after(sendPendingOutbox);
   const fullName = String(formData.get("fullName") ?? "");
   const email = normaliseEmail(String(formData.get("email") ?? "")) ?? "";
   const bestAlumnus = String(formData.get("bestAlumnus") ?? "");

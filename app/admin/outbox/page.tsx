@@ -9,7 +9,10 @@ export default function OutboxPage() {
   return (
     <main>
       <h1>Outbox</h1>
-      <p>These emails are stored here. Nothing is sent.</p>
+      <p>
+        Every email the platform writes is stored here. When sending is on, new
+        emails are also sent; each shows whether it was.
+      </p>
       <Suspense fallback={<p>Loading the outbox…</p>}>
         <OutboxList />
       </Suspense>
@@ -32,6 +35,10 @@ async function OutboxList() {
       <p>{email.template}</p>
       <p>To: {email.toAddress}</p>
       <p>{formatUtcDateTime(new Date(email.createdAt))} UTC</p>
+      <p>
+        Delivery: {email.delivery}
+        {email.sentAt ? `, ${formatUtcDateTime(new Date(email.sentAt))} UTC` : ""}
+      </p>
       <p className="email-body">{email.body}</p>
     </article>
   ));
