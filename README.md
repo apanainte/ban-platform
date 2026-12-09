@@ -127,7 +127,7 @@ How BAN's current statuses map, for the import (R23):
 - **R9. Admins.** The `admin` role is separate from membership. An admin always reaches the admin area. The first admin is created by the seed or by a command, never through the website. Admins sign in the same way (R7), from M2 on, before members can (M3).
 - **R9a. Who gets a sign-in link.** The sign-in page always answers the same: "If this email can sign in, a link is on its way." The server sends a link only to an email that belongs to a person who may sign in, so nobody learns from the page whether an address is known, and no stray accounts are created. In M2 that was only admins; since M3 it is any known person except a cancelled one, and the page after sign-in follows their state (R8). Each email gets its own Supabase Auth user, linked to the person in `person_auth_users`, so two emails of one person can both stay signed in. `people.user_id` is no longer written at sign-in.
   - **Known gap, kept in the MVP.** Supabase Auth's public API answers differently for an email that has an Auth user and one that doesn't (`POST /auth/v1/otp`: 200 or 422), and anyone can call it with the publishable key. Our page hides nothing from that API. The M2 review checked on the local stack: turning the email provider off, a captcha or an Auth hook don't make the answers match. In the MVP this is accepted: the online demo holds only synthetic people and Andrei's own test addresses.
-  - **Before go-live,** the fix to build and test on the local stack: each Auth user gets an internal address (such as `<person id>@users.invalid`), never the person's real email; the server decides who may sign in, creates the link with `auth.admin.generateLink` for that internal address, and sends it to the real email by our own mail path. The public API then answers the same for every real email. It needs real sending ("After the MVP").
+  - **Before go-live,** the fix to build and test on the local stack: each Auth user gets an internal address (such as `<person id>@users.invalid`), never the person's real email; the server decides who may sign in, creates the link with `auth.admin.generateLink` for that internal address, and sends it to the real email by our own mail path. The public API then answers the same for every real email. It needs real sending, which works since R22, and is built in M7.
 
 ### Member area
 
@@ -373,6 +373,29 @@ Split in three parts:
 
 - Done when: `--write` on [samples/members-list-synthetic.csv](samples/members-list-synthetic.csv) against the local stack creates exactly the people R23 allows, the report names the right rows and reasons, a second run creates nothing, and the tests cover every rule in R23.
 
+**M7. The sign-in fix** (R9a; after the MVP, before go-live)
+- Why now: before go-live the change touches only synthetic people and Andrei's test addresses. After, every member's Auth user would have to be migrated. It was waiting on real sending, which works since R22. Decided by Andrei, 2026-12-09.
+- **Auth users never hold a real email.** Each `emails` row that has signed in gets its own Auth user with the internal address `<emails.id>@users.invalid`. It is one per email row, not one per person, so two emails of one person can both stay signed in (R9a). `person_auth_users` gains `email_id`, which references `emails (id)` and is deleted with it, so the app always knows which real address someone signed in with.
+- **The server sends the link itself.** `requestSignInLink` keeps its checks (a known address, a person who may sign in), then creates or finds the Auth user for that email row, calls `auth.admin.generateLink({ type: "magiclink" })` for the internal address, and builds `NEXT_PUBLIC_SITE_URL` + `/auth/confirm?token_hash=<hashed_token>&type=magiclink`. That is the link today's template builds, so `/auth/confirm` doesn't change. `signInWithOtp` is no longer called.
+- **How the link email goes out.** It is sent at once by SMTP with the settings in R22 (Mailpit locally, the demo Gmail on the demo). The text is in `docs/emails.md`, next to the others. It is **not** written to the outbox: admins can read the outbox, and a live link there would let them sign in as the member. It is not gated by `SEND_EMAILS` either, because it only ever goes to the address that just asked for it, as Supabase sends it today. If SMTP isn't configured or the send fails, the page still gives the same answer and the server logs the error without the address.
+- **The answer never waits for the work.** The sign-in action answers at once and does the lookup, the Auth user, the link and the send afterwards (`after()` from `next/server`, as the outbox already does). Otherwise a known address answers a second later than an unknown one, and the response time alone tells whether an address is known.
+- **A limit per address.** Supabase no longer limits how often an address gets a link, so the server does: at most one link per email row a minute and five an hour, for example with a `last_link_sent_at` on `emails` or a small table. Past the limit nothing is sent and the page says the same thing. Without this, anyone could flood a member's inbox from the sign-in page.
+- **Everything that matched the Auth user by its email** now goes through `person_auth_users.email_id`:
+  - `readPersonState` (the person, and `session.email` as the real address, which Checkout and email removal use);
+  - `member_remove_email` (which address you are signed in with, and which Auth user to delete);
+  - `member_delete_account`, in its latest version from M5 (which Auth users to delete).
+- **Migration.** One migration adds `email_id`. It deletes every existing link and Auth user that has a real address, so everyone signs in again once, which is fine before go-live. The seed keeps working. No SQL comment uses an apostrophe (AGENTS.md).
+- **Clean-up.** `supabase/templates/magic_link.html` and the `max_frequency` workaround in D are no longer needed for sign-in; say so in `docs/deploy.md` and in D. After the merge, the migration is pushed to the demo (`db push --remote`).
+- Done when, on the local stack, with `test:db` passing:
+  - the public API (`POST /auth/v1/otp` with the publishable key) answers exactly the same, status and body, for an address of an active member, an admin, a cancelled person and an unknown address;
+  - no row in `auth.users` has an email outside `@users.invalid`, after the seed, after sign-ins, and after the migration on a database that had old Auth users;
+  - an active member, an admin and an accepted applicant each get a link in Mailpit, sign in, and land on the right page (R8). A cancelled person and an unknown address get nothing, and the page says the same thing to all five;
+  - two emails of one person are signed in at the same time; removing one signs out only that one and deletes only its Auth user; deleting the account deletes every Auth user of the person;
+  - the sign-in action's answer doesn't wait for the lookup or the send (a unit test);
+  - a second request within the limit sends nothing;
+  - no sign-in link is ever in the outbox;
+  - Checkout still gets the real email of the signed-in address.
+
 ## After the MVP
 
 - An automatic check against BEST's member database instead of approval by hand.
@@ -381,7 +404,7 @@ Split in three parts:
 - Inviting new BEST alumni to join as soon as they become alumni, only with their consent.
 - A free guest level, events and event registration, a LinkedIn sync.
 - Visual design and logo: the board has a mock-up. Until then the UI stays plain.
-- Going live: BAN's Stripe account, domain and hosting, and the sign-in fix in R9a.
+- Going live: BAN's Stripe account, domain and hosting, and the sign-in fix in R9a (M7).
 
 ## What needs other people (later)
 
