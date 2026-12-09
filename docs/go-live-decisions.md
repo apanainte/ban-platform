@@ -1,6 +1,6 @@
 # Decisions before go-live
 
-The MVP is complete. These are the decisions that are cheap now and expensive once real members use the platform. Each one keeps a later idea possible (see "What the later ideas need" below). Raised in a review on 2026-12-09; Andrei agreed they are all valid the same day. None of them is decided yet: each one is settled in its own pull request before go-live. Three of them (1, 3 and 4) are proposals for the BAN board, outside the MVP: see "Proposals for the board" below.
+The MVP is complete. These are the decisions that are cheap now and expensive once real members use the platform. Each one keeps a later idea possible (see "What the later ideas need" below). Raised in a review on 2026-12-09; Andrei agreed they are all valid the same day. None of them is decided yet: each one is settled in its own pull request before go-live. Four of them (1, 3, 4 and 5) are proposals for the BAN board, outside the MVP: see "Proposals for the board" below.
 
 ## The decisions
 
@@ -11,12 +11,6 @@ The MVP is complete. These are the decisions that are cheap now and expensive on
 **Why now:** the fix changes how Auth users are created. Done before go-live it touches synthetic users only; done after, it means migrating every member's Auth user. Until then the public Auth API tells anyone whether an email belongs to a member, which is personal data.
 
 **Status:** agreed by Andrei on 2026-12-09. Specified as M7 in the README (#46), to be built next.
-
-### 5. The final domain and email sender
-
-**Decide:** the address of the members area (for example `members.bestalumni.net`) and the sender on BAN's domain, with its SPF, DKIM and DMARC records.
-
-**Why now:** every sign-in link, Stripe return page and email is built from `NEXT_PUBLIC_SITE_URL`. Changing the domain later breaks the links already sent and the Auth redirect settings, and a new sender domain starts with no reputation, so emails land in spam. Real sending works since #42 (on the demo, from a Gmail made for it); this decides where it sends from.
 
 ### 6. Each membership records its plan
 
@@ -128,6 +122,24 @@ The spreadsheet's old statuses also had **Disputed** (redundant, not verified, o
 4. **The imported members:** ask them to confirm the current consent the first time they sign in, or rely on the consent from the old form. A question for whoever is responsible for GDPR.
 
 **Questions for the board:** who in BAN is responsible for GDPR (README, "What needs other people")? Do imported members confirm the consent again? Is a directory wanted, and with which fields?
+
+### 5. The final domain and email sender
+
+**Decide:** the address of the members area (for example `members.bestalumni.net`) and the sender on BAN's domain, with its SPF, DKIM and DMARC records.
+
+**Why now:** every sign-in link, Stripe return page and email is built from `NEXT_PUBLIC_SITE_URL`. Changing the domain later breaks the links already sent and the Auth redirect settings, and a new sender domain starts with no reputation, so emails land in spam. Real sending works since #42 (on the demo, from a Gmail made for it); this decides where it sends from.
+
+**What the platform has now:** the demo runs at `ban-platform.vercel.app` and sends from a Gmail made for it (R22). Moving to another address later is configuration, not code: `NEXT_PUBLIC_SITE_URL`, the Supabase Auth redirect URL and a DNS record. The cost is the links in emails already sent.
+
+**What the board's documents show:** `bestalumni.net` is BAN's domain, with the public website at `www.bestalumni.net`. BAN runs Google Workspace on it: the old process gave every new member a bestalumni.net Google account. Three role mailboxes are in use: `contactus@` for questions, `admin@` for GDPR requests, `board@` for referral checks. Nothing says who manages the DNS, or whether SPF, DKIM and DMARC are set (not checked from here).
+
+**Proposal:**
+
+- The members area at `members.bestalumni.net`, a DNS record pointing to the host (decision 8).
+- Emails sent from a new Workspace role mailbox, for example `members@bestalumni.net`, with replies to `contactus@` and `admin@` as the GDPR contact in the emails. A Workspace mailbox already sends from the domain, so SPF and DKIM only need checking, plus a DMARC record if there is none.
+- It replaces the demo Gmail at go-live. The mailbox belongs to BAN, like the accounts in decision 1.
+
+**Questions for the board:** who manages the `bestalumni.net` DNS and the Workspace admin? Is `members.bestalumni.net` fine, and who creates the sending mailbox?
 
 ## What the later ideas need
 
