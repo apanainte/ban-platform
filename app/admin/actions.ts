@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { sendPendingOutbox } from "@/lib/outbox-mailer";
 import { decideApplication } from "@/lib/review";
 import { requireAdminPage } from "@/lib/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
@@ -8,6 +10,7 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 
 export async function acceptApplicationAction(formData: FormData) {
   await requireAdminPage();
+  after(sendPendingOutbox);
   const applicationId = String(formData.get("applicationId") ?? "");
   try {
     await decideApplication(
@@ -25,6 +28,7 @@ export async function acceptApplicationAction(formData: FormData) {
 
 export async function rejectApplicationAction(formData: FormData) {
   await requireAdminPage();
+  after(sendPendingOutbox);
   const applicationId = String(formData.get("applicationId") ?? "");
   const reason = String(formData.get("reason") ?? "");
   if (reason.trim().length === 0) {

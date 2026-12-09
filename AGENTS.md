@@ -9,7 +9,7 @@ Rules for every agent working in this repo: Claude Code, Grok Build, Grok Bot, C
 - Real exports are run only by Andrei, on his machine, from outside this repo. `data/` is git-ignored as a second guard; don't rely on it.
 - **No secrets in git.** Keys live in `.env.local`, which is git-ignored. `.env.example` lists the variable names with empty values.
 - **Stripe test mode only.** Keys start with `sk_test_` / `pk_test_`. Never use, ask for or commit a live key (`sk_live_`), and never call the live Stripe API.
-- Don't send real emails or messages to anyone. Emails go to the `outbox` table (README, R22).
+- Don't send real emails or messages to anyone yourself. The app writes every email to the `outbox` table and sends it only when `SEND_EMAILS` is on (README, R22): locally to Mailpit, on the demo only to Andrei's test addresses. Never turn sending on with real BAN members in the database.
 
 ## Git
 

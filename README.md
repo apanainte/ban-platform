@@ -197,7 +197,7 @@ How BAN's current statuses map, for the import (R23):
 
 ### Emails
 
-- **R22. Outbox, not sending.** In the MVP every email is written to an `outbox` table, with its subject and body, and admins see it in the admin area; nothing is really sent. The texts are in [docs/emails.md](docs/emails.md), word for word, in BAN's voice. The emails:
+- **R22. Outbox, and sending when it is on.** Every email is written to an `outbox` table, with its subject and body, and admins see it in the admin area. The texts are in [docs/emails.md](docs/emails.md), word for word, in BAN's voice. Since the MVP is complete, the server also sends each new outbox email by SMTP, right after the action that wrote it, when `SEND_EMAILS` is `true` and the SMTP settings are there (Andrei's decision, 2026-12-09). Each row shows its delivery: pending, sent, failed or skipped. Rows written before sending was added, rows left pending for more than an hour, and addresses on reserved domains (`example.com`, `.invalid`, `.test` and the like, used by the synthetic people) are skipped, never sent. A failed send is not retried and never undoes the action. Locally the emails land in Mailpit (`SMTP_HOST=127.0.0.1`, `SMTP_PORT=54325`, no login); on the demo they go through the demo Gmail sender, to Andrei's test addresses only. The emails:
   - application received;
   - already applied: where you are, with the right link (R3);
   - accepted: congratulations, one step left, the payment, with the link (R4);
@@ -258,6 +258,10 @@ How BAN's current statuses map, for the import (R23):
 | `STRIPE_SECRET_KEY` | Stripe test secret key (`sk_test_…`, never `sk_live_`) | Yes | M3 |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret (`whsec_…`) | Yes | M3 |
 | `WHATSAPP_INVITE_URL` | The WhatsApp community invite link; a made-up one in the demo | Yes | M4 |
+| `SEND_EMAILS` | `true` turns on real sending of outbox emails (R22); anything else keeps them in the outbox only | No | R22 |
+| `SMTP_HOST`, `SMTP_PORT` | The SMTP server: `127.0.0.1` and `54325` for Mailpit locally, `smtp.gmail.com` and `587` on the demo | No | R22 |
+| `SMTP_USER`, `SMTP_PASSWORD` | The SMTP login; empty for Mailpit. On the demo, the demo Gmail address and its app password | Yes (password) | R22 |
+| `EMAIL_FROM` | The sender, such as `BAN members (test) <address>`. Gmail sends only from its own address | No | R22 |
 
 The Stripe price is found by its lookup key, `ban_yearly`, written in the code: it is not a secret. `npm run stripe:setup` (reads `.env.local`) creates the product "BAN membership" and that yearly €10 price if they are missing, and since M4 the Customer Portal configuration the profile page opens: card update, cancel at the end of the period and invoice history on, plan changes off. It finds that configuration by its metadata (`ban: member_portal`), so it is safe to run twice. Every Stripe call, the setup included, refuses a key that doesn't start with `sk_test_`. The build needs no Stripe variables.
 
@@ -372,7 +376,7 @@ Split in three parts:
 ## After the MVP
 
 - An automatic check against BEST's member database instead of approval by hand.
-- Real emails: welcome, renewal reminder before the end date, a monthly digest to the board of who joined and who left.
+- More real emails (the outbox ones are sent since R22): renewal reminder before the end date, a monthly digest to the board of who joined and who left.
 - Syncing the Google Groups automatically.
 - Inviting new BEST alumni to join as soon as they become alumni, only with their consent.
 - A free guest level, events and event registration, a LinkedIn sync.

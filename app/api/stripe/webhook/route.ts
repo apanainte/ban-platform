@@ -1,8 +1,11 @@
+import { after } from "next/server";
+import { sendPendingOutbox } from "@/lib/outbox-mailer";
 import { handleStripeWebhook } from "@/lib/stripe-webhook";
 import { cancelLiveSubscription, createStripe, verificationStripe } from "@/lib/stripe";
 import { createSecretClient } from "@/lib/supabase-secret";
 
 export async function POST(request: Request) {
+  after(sendPendingOutbox);
   const rawBody = await request.text();
   const result = await handleStripeWebhook({
     rawBody,

@@ -21,6 +21,8 @@ export type OutboxEmail = {
   subject: string;
   body: string;
   createdAt: string;
+  delivery: string;
+  sentAt: string | null;
 };
 
 type QueueRow = {
@@ -93,7 +95,7 @@ export async function loadReviewQueue(supabase: SupabaseClient): Promise<ReviewA
 export async function loadOutbox(supabase: SupabaseClient): Promise<OutboxEmail[]> {
   const { data, error } = await supabase
     .from("outbox")
-    .select("id, to_address, template, subject, body, created_at")
+    .select("id, to_address, template, subject, body, created_at, delivery, sent_at")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -107,6 +109,8 @@ export async function loadOutbox(supabase: SupabaseClient): Promise<OutboxEmail[
     subject: row.subject,
     body: row.body,
     createdAt: row.created_at,
+    delivery: row.delivery,
+    sentAt: row.sent_at,
   }));
 }
 
