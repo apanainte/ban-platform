@@ -54,6 +54,7 @@ The board's own files: a members list (about 330 rows since 2019), the applicati
 | About half the payments are **bank transfers** to BAN's bank; amounts vary (9.79 after bank fees, 20 for two years). BAN has used **its own Stripe account** since 2019. | A payment records its method and bank reference, not only Stripe IDs (R6). The demo stays on Andrei's test account; going live means BAN's account. |
 | Each member has a **@bestalumni.net Google account** next to their personal email. Payments are linked to members through that address. | An email has a kind (personal or BAN); the importer joins payments on the BAN address. |
 | Every member has a **sequential member number**. | Kept as the member number. |
+| The members list (330 rows, read on 2026-12-09) also holds **postal addresses and nationalities**, but no local group, no BEST alumnus field and only one phone column. | The import takes only what the platform needs (R23). |
 | BAN's statuses come from its statutes: Active, Active (fees due), **Suspended (= did not pay)**, Excluded (by the general assembly), Resigned. | Mapped to the platform's statuses (see "Statuses"). |
 | Today an expired member stays active for a week, is deactivated after three months, and must then apply again. | Not copied: see "No grace period" in the decisions. |
 | The data is messy: four date formats, phones with `00`, `(+34)`, spaces or no prefix, "Not Available" instead of an address, first name and surname swapped, duplicate rows. | The seed (M1) and the importer (R23) reproduce and handle this mess. |
@@ -207,13 +208,18 @@ How BAN's current statuses map, for the import (R23):
 
 ### Existing members
 
-- **R23. Import.** A script reads a CSV export and creates people, emails, payments and memberships. It applies the findings table:
-  - phones in E.164 and local groups from the fixed list;
-  - BAN's statuses mapped as in "Statuses"; payments joined to members through their @bestalumni.net address; dates read in every format found;
-  - a registrant and a payer with different emails are merged into one person when the payment row links them;
-  - anything it can't decide is flagged instead of guessed.
-
-  It prints a report of what it created, merged and flagged. Imported members sign in with their email: they don't apply or pay again until their end date. It works on [samples/registration-form-synthetic.csv](samples/registration-form-synthetic.csv) now; the header of the real members list will be added as a synthetic sample when it is known. The real export is only ever run locally by Andrei, from outside the repo.
+- **R23. Import.** A script reads a CSV export of the "List of members" sheet in BAN's members list and creates people, emails and memberships. The header and the mess are in [samples/members-list-synthetic.csv](samples/members-list-synthetic.csv), with made-up rows. Andrei's decisions (2026-12-09):
+  - **Columns read:** the first column (headed "F": the member number), BAN email, E-Mail, Surname, First names, Phone number, Membership Start Date, Date of End of Membership, Membership status and Bestalumni alias. The script stops if one of these headers is missing. Every other column is ignored: nationality, the postal address, Last method of Payment, Added to ML, Notes, Wants to keep in touch, and any column without a header. The platform has no use for them, and the sheet stays the board's archive.
+  - **The person:** the name is "First names Surname", as written. BEST alumnus is yes, since they were checked when they joined. No local groups: the list has none, and members add them in their profile. The member number comes from the first column; after the import, new member numbers continue after the highest one.
+  - **Emails:** BAN email (kind `ban`) and E-Mail (kind `personal`), in lower case; "Not Available" or empty means none. The personal address is the primary one when there is one. A valid Bestalumni alias is a second `ban` address.
+  - **Phone:** it becomes the WhatsApp number, with the rule of the form (R1): spaces and brackets go, `00` becomes `+`. A number without `+` or `00` is not guessed: the person is imported without a number, with a warning.
+  - **Dates:** day first, in the forms found: `08/01/2019`, `28.01.2019`, `1/2/2027`. A date is stored as 00:00 UTC of that day, like an end date set by hand (R6).
+  - **Membership:** source `import`, with the start and end dates. The status maps as in "Statuses": Active, Active (membership fees due) and Suspended become `member`, and the end date decides active or expired; Excluded becomes `suspended`, with the note "Excluded by the general assembly"; Resigned becomes `cancelled`. No payment rows yet: the payments log is a second step.
+  - **Not imported, with the reason in the report:** no member number, or one that is twice in the file or already in the database; no usable email; the same email twice in the file, in any case; an @bestalumni.net address under E-Mail, or another domain under BAN email; a start or end date that is missing or can't be read; an unknown status; Suspended with an end date in the future.
+  - **Running it again:** a row with an email already in the database is skipped and reported as already there, so the script can run again after the sheet is fixed.
+  - **Safety:** without `--write` it only prints the report. With `--write` it writes one person at a time, all or nothing for each, and in the MVP only to the local stack (a `localhost` or `127.0.0.1` URL); writing to BAN's own project is decided at go-live. The report gives counts, and row numbers with reasons, never a name, an email or a phone number, so it can be pasted into a chat.
+  - Imported members sign in with either email: they don't apply or pay again until their end date. The real export is only ever run by Andrei, on his machine, from outside the repo, and never reaches the demo.
+  - **Known gap, for go-live:** subscriptions already in BAN's Stripe account carry no `person_id`, so their renewals don't reach the right person yet. Matching them belongs with the payments step.
 
 ### Decisions behind the MVP (2026-12-05)
 
@@ -357,7 +363,7 @@ Split in three parts:
 - Done when: an admin can answer "who is a member today, until when, and who must be added to or removed from each list and from WhatsApp?" from the admin area alone.
 
 **M6. Import existing members** (R23)
-- Done when: the importer runs on the synthetic sample and the tests cover every row of the findings table.
+- Done when: `--write` on [samples/members-list-synthetic.csv](samples/members-list-synthetic.csv) against the local stack creates exactly the people R23 allows, the report names the right rows and reasons, a second run creates nothing, and the tests cover every rule in R23.
 
 ## After the MVP
 
@@ -375,7 +381,7 @@ Split in three parts:
 |---|---|---|
 | BAN's Stripe account (live keys, and an export of past payments) | the BAN president | going live, and cleaning up the real list |
 | Where the BAN website and domain are hosted, and whether it can send email | the BAN president | going live, real emails |
-| The header of the real members list | the BAN secretary | a synthetic sample for the importer (R23) |
+| Which mailing list "Added to ML" in the members list means, and the real list names | the board | the lists and the to-do (R11, R18) |
 | The permissions matrix (who may see what) | the BAN secretary | who becomes admin |
 | Admin rights on BAN's Google Groups | the board | syncing mailing lists |
 | Whether BEST's member database has an API or an export | someone technical at BEST | the automatic membership check |
