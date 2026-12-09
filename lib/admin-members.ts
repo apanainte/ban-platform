@@ -30,6 +30,8 @@ export type MemberRow = {
   localGroups: string[];
   state: GateState;
   endsAt: Date | null;
+  // The first membership start. Null when the person has never had one.
+  joinedAt: Date | null;
   lastPayment: MemberPayment | null;
   lists: MemberList[];
   whatsapp: MemberWhatsapp;
@@ -218,6 +220,7 @@ function toMember(person: RawPerson, lists: readonly ListName[], now: Date): Mem
       .sort((a, b) => a.localeCompare(b, "en")),
     state: view.state,
     endsAt: view.endsAt,
+    joinedAt: earliestStart(many(person.memberships)),
     lastPayment: payment
       ? {
           paidOn: payment.paid_on.slice(0, 10),
@@ -236,6 +239,18 @@ function toMember(person: RawPerson, lists: readonly ListName[], now: Date): Mem
       inCommunityAt: whatsapp?.in_community_at ? new Date(whatsapp.in_community_at) : null,
     },
   };
+}
+
+// Who joined is the first membership, not the latest one the table shows.
+function earliestStart(rows: readonly MembershipRow[]): Date | null {
+  let chosen: number | null = null;
+  for (const row of rows) {
+    const time = Date.parse(row.started_at);
+    if (chosen === null || time < chosen) {
+      chosen = time;
+    }
+  }
+  return chosen === null ? null : new Date(chosen);
 }
 
 // Latest is the greatest started_at or paid_on, and then the greatest id.

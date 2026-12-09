@@ -23,6 +23,7 @@ function sample(id: string, fullName: string, over: Partial<MemberRow> = {}): Me
     localGroups: [],
     state: "applied",
     endsAt: null,
+    joinedAt: null,
     lastPayment: null,
     lists: [],
     whatsapp: { inviteOpenedAt: null, inCommunityAt: null },
@@ -129,7 +130,7 @@ describe("loadMembers", () => {
         {
           id: "mem-1",
           status: "suspended",
-          started_at: "2026-01-01T00:00:00.000Z",
+          started_at: "2025-03-01T00:00:00.000Z",
           ends_at: "2027-01-01T00:00:00.000Z",
         },
         {
@@ -199,6 +200,7 @@ describe("loadMembers", () => {
       localGroups: ["Lisbon", "Madrid"],
       state: "active",
       endsAt: new Date("2027-06-15T00:00:00.000Z"),
+      joinedAt: new Date("2025-03-01T00:00:00.000Z"),
       lastPayment: { paidOn: "2026-06-01", amount: "20.00", currency: "EUR" },
       lists: [
         { id: "list-a", name: "Announcements", wantsIt: true, inGroup: true },
@@ -213,6 +215,7 @@ describe("loadMembers", () => {
       id: "p0001",
       state: "accepted",
       endsAt: null,
+      joinedAt: null,
       lastPayment: null,
       emails: [],
     });
