@@ -40,13 +40,29 @@ The MVP is complete. These are the decisions that are cheap now and expensive on
 
 **Why now:** reduced fees, two-year memberships or a supporter level are likely. Without the plan on each row, old and new memberships can't be told apart or counted correctly later.
 
+## Raised after the review, not yet agreed
+
+Two more points, from a look at the hosting plans on 2026-12-09. Andrei hasn't reviewed them yet.
+
+### 7. The database on a paid plan, for backups
+
+**Decide:** BAN's Supabase project runs on the Pro plan (about $25 a month) from go-live.
+
+**Why now:** on the Free plan a project with little database activity over a week is paused, and there are no automatic backups. Pro is never paused and keeps daily backups for 7 days. The member records are the one thing BAN can't rebuild. ([Supabase: project pausing](https://supabase.com/kb/faqs/platform/free-project-pausing), [pricing](https://supabase.com/pricing))
+
+### 8. Hosting that allows BAN's use, at a cost that fits
+
+**Decide:** either a written OK from Vercel that the Hobby plan covers a nonprofit collecting membership fees, or the Pro plan (about $20 per seat a month), or a cheaper host for the Next.js app.
+
+**Why now:** Vercel's Hobby plan is for non-commercial personal use only ([fair use guidelines](https://vercel.com/docs/limits/fair-use-guidelines)), and whether membership fees count as commercial isn't clear. Supabase Pro plus Vercel Pro is about 500 euros a year, close to 40% of the fees of 130 members at 10 euros. At 1,000 members it is small. The app uses nothing that only Vercel offers, so moving it is a deploy change, not a rewrite.
+
 ## What the later ideas need
 
 None of these blocks go-live. They are here so the decisions above keep them possible.
 
 | Idea | Needs |
 |---|---|
-| Members-only documents and meetings, per community, gated by payment | A sync with BAN's Google Workspace (shared drives, Groups, Meet): super-admin rights on `bestalumni.net` from the board, and a check of what the nonprofit plan allows for thousands of accounts. Decisions 1, 3 |
+| Members-only documents and meetings, per community, gated by payment | A sync with BAN's Google Workspace (shared drives, Groups, Meet): super-admin rights on `bestalumni.net` from the board, and a check of the nonprofit plan: it is free for up to 2,000 users (new accounts start at 300), so access goes through Groups that hold members' own Google accounts, not one `@bestalumni.net` account per member. Decisions 1, 3 |
 | Finding strangers and non-paying people in the WhatsApp community | A reconciliation page: an admin pastes the community's numbers and sees which are not an active member. Needs correct E.164 numbers on members; numbers the import can't read show up as false strangers until the member adds theirs |
 | A members directory: who someone is, what they do, their skills, whether they are open to questions (LinkedIn-style, no feed) | Opt-in, field by field, members only, no bulk export, no visible emails. Contacting someone through the platform needs real sending (#42). Decisions 3, 4 |
 | Elections | BAN already buys election software, so the platform only exports the voter roll. Needs the vendor's import format, one agreed email per voter (personal or `@bestalumni.net`), and the eligibility rule in the statutes (for example paid by a date before the general assembly), so the roll answers "who was active on date X" |
