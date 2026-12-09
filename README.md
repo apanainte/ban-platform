@@ -382,6 +382,7 @@ Split in three parts:
 - A free guest level, events and event registration, a LinkedIn sync.
 - Visual design and logo: the board has a mock-up. Until then the UI stays plain.
 - Going live: BAN's Stripe account, domain and hosting, and the sign-in fix in R9a.
+- The decisions to settle before go-live, and the proposals for the board: [docs/go-live-decisions.md](docs/go-live-decisions.md).
 
 ## What needs other people (later)
 

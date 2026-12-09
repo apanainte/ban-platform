@@ -1,14 +1,8 @@
 # Decisions before go-live
 
-The MVP is complete. These are the decisions that are cheap now and expensive once real members use the platform. Each one keeps a later idea possible (see "What the later ideas need" below). Raised in a review on 2026-12-09; Andrei agreed they are all valid the same day. None of them is decided yet: each one is settled in its own pull request before go-live.
+The MVP is complete. These are the decisions that are cheap now and expensive once real members use the platform. Each one keeps a later idea possible (see "What the later ideas need" below). Raised in a review on 2026-12-09; Andrei agreed they are all valid the same day. None of them is decided yet: each one is settled in its own pull request before go-live. Two of them (1 and 3) are proposals for the BAN board, outside the MVP: see "Proposals for the board" below.
 
 ## The decisions
-
-### 1. BAN owns every account
-
-**Decide:** the repo, the Stripe account, the Supabase project, the Vercel project and the domain belong to BAN, not to one person, with at least two admins each.
-
-**Why now:** BAN is the data controller for its members, and one owner at about 2 hours a week is a single point of failure. Moving later is possible but messy, and Stripe is the hard case: subscriptions can't move between Stripe accounts, so members would have to subscribe again. Go-live already means BAN's Stripe account (see "After the MVP" in the README); the demo stays on Andrei's test account.
 
 ### 2. The sign-in fix comes before real members
 
@@ -16,11 +10,7 @@ The MVP is complete. These are the decisions that are cheap now and expensive on
 
 **Why now:** the fix changes how Auth users are created. Done before go-live it touches synthetic users only; done after, it means migrating every member's Auth user. Until then the public Auth API tells anyone whether an email belongs to a member, which is personal data.
 
-### 3. Access is more than "active member or nothing"
-
-**Decide:** model what a person may see as a level plus roles and groups, separate from the membership status. At go-live only `member` and `admin` need to exist.
-
-**Why now:** the one rule ("status `member` and an end date in the future") is in the core, in one shared function. Observers or supporters (a board question still open), members-only spaces per community and community moderators all need more than one gate. Adding the structure now is a small change; adding it with thousands of members is a migration.
+**Status:** agreed by Andrei on 2026-12-09. Specified as M7 in the README (#46), to be built next.
 
 ### 4. Consent per purpose
 
@@ -32,7 +22,7 @@ The MVP is complete. These are the decisions that are cheap now and expensive on
 
 **Decide:** the address of the members area (for example `members.bestalumni.net`) and the sender on BAN's domain, with its SPF, DKIM and DMARC records.
 
-**Why now:** every sign-in link, Stripe return page and email is built from `NEXT_PUBLIC_SITE_URL`. Changing the domain later breaks the links already sent and the Auth redirect settings, and a new sender domain starts with no reputation, so emails land in spam. Real sending is under way (#42); this decides where it sends from.
+**Why now:** every sign-in link, Stripe return page and email is built from `NEXT_PUBLIC_SITE_URL`. Changing the domain later breaks the links already sent and the Auth redirect settings, and a new sender domain starts with no reputation, so emails land in spam. Real sending works since #42 (on the demo, from a Gmail made for it); this decides where it sends from.
 
 ### 6. Each membership records its plan
 
@@ -56,6 +46,76 @@ Two more points, from a look at the hosting plans on 2026-12-09. Andrei hasn't r
 
 **Why now:** Vercel's Hobby plan is for non-commercial personal use only ([fair use guidelines](https://vercel.com/docs/limits/fair-use-guidelines)), and whether membership fees count as commercial isn't clear. Supabase Pro plus Vercel Pro is about 500 euros a year, close to 40% of the fees of 130 members at 10 euros. At 1,000 members it is small. The app uses nothing that only Vercel offers, so moving it is a deploy change, not a rewrite.
 
+## Proposals for the board
+
+Not part of the MVP. Andrei takes these to the current BAN board; nothing here is agreed until the board says so.
+
+### 1. BAN owns every account
+
+**Decide:** the repo, the Stripe account, the Supabase project, the Vercel project and the domain belong to BAN, not to one person, with at least two admins each.
+
+**Why now:** BAN is the data controller for its members, and one owner at about 2 hours a week is a single point of failure. Moving later is possible but messy, and Stripe is the hard case: subscriptions don't move between Stripe accounts by themselves (Stripe support can copy customers and saved cards, but the subscriptions have to be made again; to confirm with Stripe). Go-live already means BAN's Stripe account (see "After the MVP" in the README); the demo stays on Andrei's test account.
+
+**Proposal (Andrei, 2026-12-09):** the accounts stay with the BAN secretary, not the president, because the president changes with each board.
+
+- **One role mailbox** on BAN's Google Workspace (for example `platform@bestalumni.net`) is the login and owner email of every service. The secretary holds it; the Workspace admin can reset it at a handover. Passwords and 2FA codes live in a shared BAN password manager, not on one person's phone.
+- **GitHub:** a free BAN organisation that owns the repo, with two owners.
+- **Supabase and Vercel:** a BAN organisation or team with two owners. Vercel's Hobby plan has no teams, so this depends on decision 8.
+- **Stripe:** the account is registered to BAN, the association, not to a person. Its owner can be moved to another user ([Stripe: change the owner](https://support.stripe.com/questions/change-the-owner-of-a-stripe-account)), and the business representative that Stripe verifies is updated in the Dashboard ([Stripe: update the representative](https://support.stripe.com/questions/update-the-business-representative-in-the-dashboard)).
+- **Handover at each new board:** add the new people, move the Stripe owner and representative, remove the people who left, and rotate any secret they saw (Stripe keys, the SMTP password, the Supabase service key).
+- **To ask the current president:** is the Stripe account BAN uses today registered to BAN or to a person? If to BAN, only the owner changes. If to a person, BAN needs its own account before go-live.
+
+### 3. Access is more than "active member or nothing"
+
+**Decide:** model what a person may see as a level plus roles and groups, separate from the membership status. At go-live only `member` and `admin` need to exist.
+
+**Why now:** the one rule ("status `member` and an end date in the future") is in the core, in one shared function. Observers or supporters (a board question still open), members-only spaces per community and community moderators all need more than one gate. Adding the structure now is a small change; adding it with thousands of members is a migration.
+
+**What the platform has now:** much of the structure already exists. A `roles` table (only `admin` is allowed today), each person's local groups, and the one gate in `is_active_member`. Adding a role later means relaxing one constraint and changing that function, with no data migration, so this is not urgent. The missing piece is the board's decision on who may see what.
+
+#### What the board's own documents define
+
+The admin spreadsheet ("Members administration") and the application form, read for their definitions only:
+
+- **The form** promises a member "a bestalumni.net email address, access to all online documents, members information" and a vote at the general assembly, and says their data "will be visible to other BAN members in the BAN directory". The platform has no directory yet (see decision 4).
+- **The spreadsheet** has an old set of statuses and a proposed one, below. The secretary or other members of the executive board verify applications; disputed cases go to the advisory board, and only the general assembly rejects.
+- **The statutes** (README, "What the current data looks like"): Active, Active (fees due), Suspended (did not pay), Excluded (by the general assembly), Resigned.
+
+Nothing defines access levels beyond member and not member, or admin rights by board role.
+
+#### Statuses: the spreadsheet compared with the MVP
+
+| Spreadsheet (proposed) | What it means there | In the MVP today |
+|---|---|---|
+| Application in progress | Applied, being checked | `applied` |
+| Verified | BEST membership proven **and** the fee paid | Split in two: `accepted` (proven, not paid), then `member` once paid |
+| Active | Verified; gets a bestalumni.net Google account, the mailing list and Slack | `member` with an end date in the future. Lists and WhatsApp through the admin to-do list (R18). No Google account and no Slack |
+| Active waiting for fee | Fee not checked or not paid yet; stays active until an admin acts | **Missing.** The day after the end date the member is expired and sees only Renew |
+| Paused | Did not renew; the email account is deactivated, not deleted | Expired (computed from the date); can renew at any time; appears under "to remove" |
+| Withdrawn | Withdrew the application, or cancelled the membership; data deleted when no longer needed | `cancelled`, when the member deletes their account (R13). No status for withdrawing an application |
+| Rejected | Rejected by the general assembly after a dispute; data deleted when no longer needed | `rejected`, by one admin, with no dispute step. Data is kept |
+
+The spreadsheet's old statuses also had **Disputed** (redundant, not verified, or no fee received), sent to the advisory board. The MVP has no disputed status: a second application from a known email never creates a second person (R3), and the rest stay `applied` until an admin decides.
+
+**`suspended` means something else in each place.** In the statutes it means "did not pay", which the MVP calls expired. In the MVP it means an admin stopped someone (R19), which is closest to the statutes' Excluded.
+
+#### Options
+
+1. **Keep the MVP's statuses and two levels** (member, admin), and write the mapping above into the admin guide. Recommended for go-live: it works today and nothing blocks adding more later.
+2. **A grace period ("active, fees due"):** the member keeps access for a set time after the end date, for example 30 days, while a reminder goes out. Both the statutes and the spreadsheet have it, so this is the most likely gap. A small change in the one shared function.
+3. **A disputed path for applications:** the admin marks an application disputed with a reason, the case goes to the advisory board, and only the general assembly's decision makes it `rejected`.
+4. **Data retention:** how long the data of rejected and withdrawn people is kept, then deleted automatically. Needs the person responsible for GDPR (README, "What needs other people").
+5. **Admin rights by board role:** for example the secretary handles applications and members, the treasurer payments and manual fees, the rest of the board reads only. Follows the permissions matrix the secretary is asked for.
+6. **More levels:** a free guest or supporter level, moderators per local group or community. Only once the board wants them.
+
+#### Questions for the board
+
+- Should a member whose end date passed keep access for a while? How long?
+- Does a rejection need the dispute path and the general assembly, as the old process had?
+- Which board roles need which admin rights?
+- Does every member still get a bestalumni.net account (the form promises one)? Is it deactivated when they don't renew?
+- How long is the data of rejected and withdrawn people kept?
+
 ## What the later ideas need
 
 None of these blocks go-live. They are here so the decisions above keep them possible.
@@ -64,7 +124,7 @@ None of these blocks go-live. They are here so the decisions above keep them pos
 |---|---|
 | Members-only documents and meetings, per community, gated by payment | A sync with BAN's Google Workspace (shared drives, Groups, Meet): super-admin rights on `bestalumni.net` from the board, and a check of the nonprofit plan: it is free for up to 2,000 users (new accounts start at 300), so access goes through Groups that hold members' own Google accounts, not one `@bestalumni.net` account per member. Decisions 1, 3 |
 | Finding strangers and non-paying people in the WhatsApp community | A reconciliation page: an admin pastes the community's numbers and sees which are not an active member. Needs correct E.164 numbers on members; numbers the import can't read show up as false strangers until the member adds theirs |
-| A members directory: who someone is, what they do, their skills, whether they are open to questions (LinkedIn-style, no feed) | Opt-in, field by field, members only, no bulk export, no visible emails. Contacting someone through the platform needs real sending (#42). Decisions 3, 4 |
+| A members directory: who someone is, what they do, their skills, whether they are open to questions (LinkedIn-style, no feed) | Opt-in, field by field, members only, no bulk export, no visible emails. Contacting someone through the platform can use the real sending added in #42. Decisions 3, 4 |
 | Elections | BAN already buys election software, so the platform only exports the voter roll. Needs the vendor's import format, one agreed email per voter (personal or `@bestalumni.net`), and the eligibility rule in the statutes (for example paid by a date before the general assembly), so the roll answers "who was active on date X" |
 | A designed UI | The brand guidelines (logo as SVG, colours, web fonts) and two or three key screens from the members working on the UI. The "keep the UI plain" rule in AGENTS.md is relaxed for that milestone, by Andrei |
 | Growing from about 130 to thousands of members | The stack scales; the manual steps don't. In order: the Workspace sync, matching bank transfers (or steering people to Stripe), and the automatic check against BEST's member database |
