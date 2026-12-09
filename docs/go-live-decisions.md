@@ -1,10 +1,25 @@
 # Decisions before go-live
 
+## Executive summary
+
+**The board's main concern is keeping each member's status in line with their fees.** Handing accounts to a new board is already solved: BAN's Stripe is an organisation account with a master user, and BAN has a password manager. The platform exists for the fees concern: a Stripe payment sets the member's end date, a bank transfer is recorded by an admin, and the status follows the end date.
+
+| | What | Where it stands |
+|---|---|---|
+| Done | The sign-in fix (decision 2, M7): nobody can find out from the platform whether an email belongs to a member | Merged and on the demo since 2026-12-09 |
+| Next, for fees | Link the subscriptions members already pay in BAN's Stripe to the right person, so their renewals move their end date (README R23, "Known gap, for go-live") | To plan as the next milestone |
+| Next, for fees | Bring in past payments from BAN's Stripe, so each imported member starts with the right end date | Needs a Stripe export from the president (README, "What needs other people") |
+| Next, for fees | Clean up the members list with the secretary and the treasurer: members marked Active whose end date has passed, member numbers and emails used twice | Before any real import (README R23) |
+| For the board, later | Decisions 1 and 3 to 8: accounts, statuses and access, consent, domain and sender, fee plans, backups, hosting | Proposals below, not part of the MVP. Of these, only the grace period in decision 3 ("active, fees due") touches fees |
+
+Decisions 7 and 8 together would keep the platform at no cost: Supabase Free with our own backup, and the app on Google Cloud Run under BAN's Workspace.
+
+## About this document
+
 The MVP is complete. These are the decisions that are cheap now and expensive once real members use the platform. Each one keeps a later idea possible (see "What the later ideas need" below). Raised in a review on 2026-12-09 and gone through with Andrei the same day:
 
 - **Decision 2, the sign-in fix, is done:** built as M7 (#46, #47), merged and on the demo since 2026-12-09.
 - **Decisions 1 and 3 to 8 are proposals for the BAN board,** outside the MVP. Each one says what the MVP has now, what the board's own documents say where they say something, the proposal and the questions to ask. Nothing in them is agreed until the board says so; each agreed one is then built in its own pull request before go-live.
-- **Together, decisions 7 and 8 keep the platform at no cost:** Supabase Free with our own backup, and the app on Google Cloud Run under BAN's Workspace.
 
 ## The decisions
 
