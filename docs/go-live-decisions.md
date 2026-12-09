@@ -24,17 +24,20 @@ Not part of the MVP. Andrei takes these to the current BAN board; nothing here i
 
 **Decide:** the repo, the Stripe account, the Supabase project, the Vercel project and the domain belong to BAN, not to one person, with at least two admins each.
 
-**Why now:** BAN is the data controller for its members, and one owner at about 2 hours a week is a single point of failure. Moving later is possible but messy, and Stripe is the hard case: subscriptions don't move between Stripe accounts by themselves (Stripe support can copy customers and saved cards, but the subscriptions have to be made again; to confirm with Stripe). Go-live already means BAN's Stripe account (see "After the MVP" in the README); the demo stays on Andrei's test account.
+**Why now:** BAN is the data controller for its members, and one owner at about 2 hours a week is a single point of failure. The demo stays on Andrei's test accounts; go-live uses BAN's own.
 
-**Proposal (Andrei, 2026-12-09):** the accounts stay with the BAN secretary, not the president, because the president changes with each board.
+**What BAN already has (confirmed with the board, 2026-12-09):** BAN's Stripe account is an organisation account. Board members reach it with their own `@bestalumni.net` addresses, and their access rights come from those addresses. It is handed to a new board through a master user, and BAN already keeps its credentials in a private, secure password manager. The board considers the Stripe handover solved, so it needs no new account and no new tool.
 
-- **One role mailbox** on BAN's Google Workspace (for example `platform@bestalumni.net`) is the login and owner email of every service. The secretary holds it; the Workspace admin can reset it at a handover. Passwords, 2FA recovery codes and the backup key (decision 7) live in a shared BAN password manager, not on one person's phone.
-- **Password manager: Bitwarden,** open source and audited. Its free plan includes a free organisation that shares a vault between two people (for example the secretary and the technical admin), and it can keep the data in the EU (bitwarden.eu). The organisation is registered to the role mailbox, so it is handed over with it. More people later: the Teams plan, $4 per user a month ([Bitwarden pricing](https://bitwarden.com/pricing/)). 1Password has no free plan; its nonprofit support is case by case.
-- **GitHub:** a free BAN organisation that owns the repo, with two owners.
-- **Supabase and Vercel:** a BAN organisation or team with two owners. Vercel's Hobby plan has no teams, so this depends on decision 8.
-- **Stripe:** the account is registered to BAN, the association, not to a person. Its owner can be moved to another user ([Stripe: change the owner](https://support.stripe.com/questions/change-the-owner-of-a-stripe-account)), and the business representative that Stripe verifies is updated in the Dashboard ([Stripe: update the representative](https://support.stripe.com/questions/update-the-business-representative-in-the-dashboard)).
-- **Handover at each new board:** add the new people, move the Stripe owner and representative, remove the people who left, and rotate any secret they saw (Stripe keys, the SMTP password, the Supabase service key).
-- **To ask the current president:** is the Stripe account BAN uses today registered to BAN or to a person? If to BAN, only the owner changes. If to a person, BAN needs its own account before go-live.
+**Proposal:** the platform follows the same pattern for its other accounts, so one handover covers everything.
+
+- **GitHub, Supabase and the app host** (decision 8) are reached with `@bestalumni.net` addresses and have a master user, whose credentials go into BAN's existing password manager, next to Stripe's. The repository moves to a free BAN organisation on GitHub.
+- **Secrets the platform adds** (the Supabase service key, the SMTP password, the backup key from decision 7) go into the same password manager.
+- **At a new board:** the new board members get access with their `@bestalumni.net` addresses, the people who left lose it, and any secret they saw is rotated.
+
+**The board's main concern is not the handover but keeping each member's status in line with their fees.** That is what the platform is for: a Stripe payment sets the end date through the webhook, a bank transfer is recorded by an admin (R6), and the status follows the end date. Two points still matter for that:
+
+- **The members who already pay through BAN's Stripe.** Each member made their own Stripe subscription, and those subscriptions carry no link to a person on the platform, so their renewals don't reach anyone yet (R23, "Known gap, for go-live"). Matching them is the first step before go-live: by the customer email, checked by an admin.
+- **What happens between the end date and the payment:** see decision 3 (option 2, a grace period, "active, fees due").
 
 ### 3. Access is more than "active member or nothing"
 
@@ -168,18 +171,18 @@ The spreadsheet's old statuses also had **Disputed** (redundant, not verified, o
 | **D. Aiven Free Postgres** ([free tier](https://aiven.io/docs/products/postgresql/concepts/pg-free-tier)) | Free | Included | May be powered off when idle; Aiven may change the region at any time | Same rewrite as C, and the region matters for GDPR |
 | **E. Supabase on BAN's own server** | about €5 a month for a small EU server | Ours to set up | Never | Someone must install, update and back it up: hard for volunteers |
 
-**Proposal (Andrei, 2026-12-09): B, Supabase Free plus our own backup,** with Bitwarden for the key (decision 1). A stays the fallback if the board prefers to pay for it. Before choosing, it is worth asking Supabase whether it gives nonprofits credits.
+**Proposal (Andrei, 2026-12-09): B, Supabase Free plus our own backup,** with the backup key in BAN's existing password manager (decision 1). A stays the fallback if the board prefers to pay for it. Before choosing, it is worth asking Supabase whether it gives nonprofits credits.
 
 How the backup works:
 
 1. **Every night** a scheduled GitHub Action connects to the database with an address kept as a GitHub secret, never in the code, and makes a full copy with `pg_dump` (the tables and the data).
-2. **It encrypts the copy at once** with a public key. The Action can lock the file but never open it. The private key is kept in BAN's Bitwarden, held by two people, so neither GitHub nor Google can read the backups.
+2. **It encrypts the copy at once** with a public key. The Action can lock the file but never open it. The private key is kept in BAN's existing password manager, reachable by two people, so neither GitHub nor Google can read the backups.
 3. **It uploads the file to a BAN shared drive** on Google Workspace, through a Google service account that may write only there, and deletes old copies: for example 30 daily and 12 monthly.
 4. **The same nightly job keeps the project awake:** the copy is database activity every day; a small extra request can be added to be safe.
 5. **The same job writes the active members into a Google Sheet** on that drive, shared only with the board: a copy anyone can read without tools. It reuses the CSV of active members (R20). The sheet is not encrypted, so Drive sharing is what protects it.
 6. **If it fails,** GitHub emails whoever watches the repo. **To restore,** someone downloads a file, unlocks it with the private key and loads it into a fresh Supabase project. A restore is tested now and then.
 
-**Effort:** about one and a half days of agent work in one or two pull requests (about 300 lines: the workflow, a short script, a restore guide in `docs/`), tested first on the demo with synthetic data. Adding a workflow needs Andrei's OK in the pull request (AGENTS.md). Once, by people: a Workspace admin creates the shared drive and the service account (about 30 minutes); the secretary or Andrei creates the key pair and stores the private key in Bitwarden (about 15 minutes); Andrei adds three GitHub secrets (about 10 minutes); a first restore test (about an hour). Then no cost: a look once a month that it runs, and a restore test every few months.
+**Effort:** about one and a half days of agent work in one or two pull requests (about 300 lines: the workflow, a short script, a restore guide in `docs/`), tested first on the demo with synthetic data. Adding a workflow needs Andrei's OK in the pull request (AGENTS.md). Once, by people: a Workspace admin creates the shared drive and the service account (about 30 minutes); the secretary or Andrei creates the key pair and stores the private key in BAN's password manager (about 15 minutes); Andrei adds three GitHub secrets (about 10 minutes); a first restore test (about an hour). Then no cost: a look once a month that it runs, and a restore test every few months.
 
 **The catches:** if the private key is lost, the backups are useless, so two people hold it. A member who deletes their account stays in the old copies until they are rotated out (30 days in this example), which the privacy notice must say; Supabase Pro has the same with its 7 days. The keep-alive is a workaround that Supabase may change.
 
