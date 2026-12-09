@@ -197,7 +197,7 @@ How BAN's current statuses map, for the import (R23):
 
 ### Emails
 
-- **R22. Outbox, not sending.** In the MVP every email is written to an `outbox` table, with its subject and body, and admins see it in the admin area; nothing is really sent. The texts are in [docs/emails.md](docs/emails.md), word for word, in BAN's voice. The emails:
+- **R22. Outbox, and sending when it is on.** Every email is written to an `outbox` table, with its subject and body, and admins see it in the admin area. The texts are in [docs/emails.md](docs/emails.md), word for word, in BAN's voice. Since the MVP is complete, the server also sends each new outbox email by SMTP, right after the action that wrote it, when `SEND_EMAILS` is `true` and the SMTP settings are there (Andrei's decision, 2026-12-09). Each row shows its delivery: pending, sent, failed or skipped. Rows written before sending was added, rows left pending for more than an hour, and addresses on reserved domains (`example.com`, `.invalid`, `.test` and the like, used by the synthetic people) are skipped, never sent. A failed send is not retried and never undoes the action. Locally the emails land in Mailpit (`SMTP_HOST=127.0.0.1`, `SMTP_PORT=54325`, no login); on the demo they go through the demo Gmail sender, to Andrei's test addresses only. The emails:
   - application received;
   - already applied: where you are, with the right link (R3);
   - accepted: congratulations, one step left, the payment, with the link (R4);
@@ -258,6 +258,10 @@ How BAN's current statuses map, for the import (R23):
 | `STRIPE_SECRET_KEY` | Stripe test secret key (`sk_test_…`, never `sk_live_`) | Yes | M3 |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret (`whsec_…`) | Yes | M3 |
 | `WHATSAPP_INVITE_URL` | The WhatsApp community invite link; a made-up one in the demo | Yes | M4 |
+| `SEND_EMAILS` | `true` turns on real sending of outbox emails (R22); anything else keeps them in the outbox only | No | R22 |
+| `SMTP_HOST`, `SMTP_PORT` | The SMTP server: `127.0.0.1` and `54325` for Mailpit locally, `smtp.gmail.com` and `587` on the demo | No | R22 |
+| `SMTP_USER`, `SMTP_PASSWORD` | The SMTP login; empty for Mailpit. On the demo, the demo Gmail address and its app password | Yes (password) | R22 |
+| `EMAIL_FROM` | The sender, such as `BAN members (test) <address>`. Gmail sends only from its own address | No | R22 |
 
 The Stripe price is found by its lookup key, `ban_yearly`, written in the code: it is not a secret. `npm run stripe:setup` (reads `.env.local`) creates the product "BAN membership" and that yearly €10 price if they are missing, and since M4 the Customer Portal configuration the profile page opens: card update, cancel at the end of the period and invoice history on, plan changes off. It finds that configuration by its metadata (`ban: member_portal`), so it is safe to run twice. Every Stripe call, the setup included, refuses a key that doesn't start with `sk_test_`. The build needs no Stripe variables.
 
@@ -346,7 +350,7 @@ Each milestone is small enough for one or two sessions and ends with something t
   5. Renew, run after step 6, when no subscription is live: R5 refuses Renew while one is, and moving the end date changes only our database. The admin moves the member's end date to yesterday. The member signs in, sees Renew and pays again: the person is active again, the end date is a year on, and "renewed" is in the outbox. Then a second subscription is made for the same customer in Stripe (`ban_yearly`, `metadata.person_id` set, charged at once). Our webhook cancels the Renew subscription in Stripe, and its `customer.subscription.deleted` changes nothing and sends no "membership ended" email, because the person is active. Last, the remaining subscription is cancelled in Stripe, so the sandbox has none live.
   6. Cancelling the new subscription in Stripe's dashboard arrives with 200; the stored subscription ID is cleared, and the person stays active until the end date.
   7. Resending one delivered event from Stripe's dashboard returns 200 and changes nothing.
-- **From then on:** Vercel deploys `main` a few minutes after every merge. A pull request that adds a migration needs `npx supabase db push` (without the seed) on the hosted project right after its merge, or the new code meets the old tables; whoever merges asks Grok or Claude to run it. The seed reaches the hosted project only once: refreshing the demo data takes `npx supabase db reset --linked`, which wipes everything, the admin address and the test payments included. A free Supabase project pauses after a week without use; Andrei restores it from the dashboard.
+- **From then on:** Vercel deploys `main` a few minutes after every merge. A pull request that adds a migration needs `npx supabase db push --remote` (without the seed) on the hosted project right after its merge, or the new code meets the old tables; whoever merges asks Grok or Claude to run it. With the Supabase CLI this repo uses (3.5.0), a plain `npx supabase db push` updates the local stack, not the demo, so `--remote` is required. Run `npx supabase db push --remote --dry-run` first: it must list only the new migration. Run by an agent, the push also needs `--yes`. The seed reaches the hosted project only once: refreshing the demo data takes `npx supabase db reset --linked`, which wipes everything, the admin address and the test payments included. A free Supabase project pauses after a week without use; Andrei restores it from the dashboard.
 - Done when: the site opens at its `vercel.app` address; the admin signs in with a link from a real inbox; the seven test steps pass; no secret is in the repo, the pull request or a chat; the pull request adds `docs/deploy.md` with what was set up (project names, addresses, the settings above, never a key) and the result of each test step.
 
 **M4. Member area** (R10–R13)
@@ -372,7 +376,7 @@ Split in three parts:
 ## After the MVP
 
 - An automatic check against BEST's member database instead of approval by hand.
-- Real emails: welcome, renewal reminder before the end date, a monthly digest to the board of who joined and who left.
+- More real emails (the outbox ones are sent since R22): renewal reminder before the end date, a monthly digest to the board of who joined and who left.
 - Syncing the Google Groups automatically.
 - Inviting new BEST alumni to join as soon as they become alumni, only with their consent.
 - A free guest level, events and event registration, a LinkedIn sync.
