@@ -403,7 +403,7 @@ Split in three parts:
 - A free guest level, events and event registration, a LinkedIn sync.
 - Visual design and logo: the board has a mock-up. Until then the UI stays plain.
 - Going live: BAN's Stripe account, domain and hosting. The sign-in fix (M7) is built.
-- The decisions to settle before go-live, and the proposals for the board: [docs/go-live-decisions.md](docs/go-live-decisions.md).
+- A note for the BAN board on where the platform stands and what it must decide: [docs/go-live-decisions.md](docs/go-live-decisions.md). The technical steps to go live are in [docs/deploy.md](docs/deploy.md), "Going live".
 
 ## What needs other people (later)
 
