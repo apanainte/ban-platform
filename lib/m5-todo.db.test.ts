@@ -3,7 +3,14 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { loadMembers } from "./admin-members";
 import { loadPerson, reactivateMember, suspendMember } from "./admin-membership";
 import { buildTodo, loadPendingRemovals, type PendingRemoval } from "./admin-todo";
-import { anonClient, execute, loadLocalEnv, secretClient, signIn } from "./db-test-helpers";
+import {
+  anonClient,
+  deleteSessionAuthUsersSql,
+  execute,
+  loadLocalEnv,
+  secretClient,
+  signIn,
+} from "./db-test-helpers";
 import type { SubscriptionClient } from "./stripe";
 
 // M5 part 2: suspend and reactivate (R19), the ticks and what a deleted
@@ -34,6 +41,7 @@ function cleanUp(): void {
     delete from public.pending_removals where contact like 'synthetic.m5t.%';
     delete from public.list_subscriptions where person_id in (${ids}) or ticked_by in (${ids});
     delete from public.whatsapp where person_id in (${ids}) or ticked_by in (${ids});
+    ${deleteSessionAuthUsersSql(ids)}
     delete from public.people where id in (${ids});
     delete from auth.users where email like 'synthetic.m5t.%@example.com';
   `);

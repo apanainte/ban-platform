@@ -13,6 +13,7 @@ import {
   rejectedEmail,
   renewedEmail,
   signInLink,
+  signInLinkEmail,
   signInMessage,
   welcomeEmail,
 } from "./messages";
@@ -204,6 +205,21 @@ describe("email texts", () => {
 
   it("answers every sign-in request with the same sentence", () => {
     expect(signInMessage).toBe("If this email can sign in, a link is on its way.");
+  });
+
+  it("writes the sign-in link email to the real link, not an internal address", () => {
+    const magic = "http://127.0.0.1:3000/auth/confirm?token_hash=abc&type=magiclink";
+    expect(signInLinkEmail(name, magic)).toEqual({
+      subject: "BEST Alumni Network - Your sign-in link",
+      body: [
+        `Dear ${name},`,
+        "Use this link to sign in. It can be used once, and then it expires.",
+        magic,
+        "If you did not ask for this link, you can ignore this email.",
+        signOff,
+      ].join("\n\n"),
+    });
+    expect(signInLinkEmail(name, magic).body).not.toContain("@users.invalid");
   });
 
   it("stores welcome, renewed and membership_ended as written in docs/emails.md", () => {

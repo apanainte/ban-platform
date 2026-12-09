@@ -1,6 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { anonClient, execute, loadLocalEnv, secretClient, signIn } from "./db-test-helpers";
+import {
+  anonClient,
+  deleteSessionAuthUsersSql,
+  execute,
+  loadLocalEnv,
+  secretClient,
+  signIn,
+} from "./db-test-helpers";
 import { verificationStripe } from "./stripe";
 import { handleStripeWebhook } from "./stripe-webhook";
 
@@ -30,6 +37,7 @@ function cleanUp(): void {
     delete from public.audit_log where target_person_id in (${people}) or actor_id in (${people});
     delete from public.pending_removals
     where contact like 'synthetic.m4d.%' or contact = '${leaverNumber}';
+    ${deleteSessionAuthUsersSql(`${people}, '${unknown}'`)}
     delete from public.people where id in (${people}, '${unknown}');
     delete from auth.users where email like 'synthetic.m4d.%@example.com';
   `);

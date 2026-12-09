@@ -37,11 +37,7 @@ export const maxPendingAgeMs = 60 * 60 * 1000;
 
 const batchSize = 20;
 
-// Sending is off unless SEND_EMAILS is "true" and the SMTP settings are there.
-export function readMailConfig(env: Record<string, string | undefined>): MailConfig | null {
-  if (env.SEND_EMAILS !== "true") {
-    return null;
-  }
+function readSmtpSettings(env: Record<string, string | undefined>): MailConfig | null {
   const host = env.SMTP_HOST?.trim();
   const port = Number(env.SMTP_PORT);
   const from = env.EMAIL_FROM?.trim();
@@ -56,6 +52,20 @@ export function readMailConfig(env: Record<string, string | undefined>): MailCon
     password: env.SMTP_PASSWORD?.trim() || null,
     from,
   };
+}
+
+// Sending is off unless SEND_EMAILS is "true" and the SMTP settings are there.
+export function readMailConfig(env: Record<string, string | undefined>): MailConfig | null {
+  if (env.SEND_EMAILS !== "true") {
+    return null;
+  }
+  return readSmtpSettings(env);
+}
+
+// Sign-in links are not gated by SEND_EMAILS. Each one goes only to the
+// address that just asked for it.
+export function readSignInMailConfig(env: Record<string, string | undefined>): MailConfig | null {
+  return readSmtpSettings(env);
 }
 
 // Synthetic people use reserved domains (RFC 2606, RFC 6761). Mail to them

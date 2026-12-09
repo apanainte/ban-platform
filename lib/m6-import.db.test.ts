@@ -129,8 +129,18 @@ function cleanUp(): void {
       (select max(member_number) from public.people)
     );
     delete from public.person_auth_users
-    where user_id in (select id from auth.users where email = '${memberEmail}');
-    delete from auth.users where email = '${memberEmail}';
+    where email_id in (
+      select id from public.emails
+      where address = 'synthetic.person.02@bestalumni.net'
+    )
+    or user_id in (select id from auth.users where email = '${memberEmail}');
+    delete from auth.users
+    where lower(email) in (
+      select lower(id::text || '@users.invalid')
+      from public.emails
+      where address = 'synthetic.person.02@bestalumni.net'
+    )
+    or email = '${memberEmail}';
   `);
 }
 
@@ -185,7 +195,9 @@ describe("import_member (M6 part 2)", () => {
   beforeAll(async () => {
     loadLocalEnv();
     cleanUp();
-    memberSession = (await signIn(secretClient(), memberEmail, member)).session;
+    memberSession = (
+      await signIn(secretClient(), "synthetic.person.02@bestalumni.net", member)
+    ).session;
   });
 
   afterAll(() => {

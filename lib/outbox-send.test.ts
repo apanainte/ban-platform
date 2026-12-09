@@ -5,6 +5,7 @@ import {
   isUndeliverable,
   maxPendingAgeMs,
   readMailConfig,
+  readSignInMailConfig,
   type Delivery,
   type OutboxStore,
   type PendingEmail,
@@ -70,6 +71,13 @@ describe("readMailConfig", () => {
     expect(readMailConfig({ ...full, SMTP_PASSWORD: " app-password\n" })?.password).toBe(
       "app-password",
     );
+  });
+
+  it("reads sign-in SMTP without SEND_EMAILS", () => {
+    const withoutFlag = { ...full, SEND_EMAILS: undefined };
+    expect(readSignInMailConfig(withoutFlag)).toEqual(readMailConfig(full));
+    expect(readSignInMailConfig({ ...full, SEND_EMAILS: "false" })).toEqual(readMailConfig(full));
+    expect(readSignInMailConfig({ ...withoutFlag, SMTP_HOST: "" })).toBeNull();
   });
 
   it("reads the settings, with a login optional for the local mail catcher", () => {

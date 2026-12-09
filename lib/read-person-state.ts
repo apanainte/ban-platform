@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { internalAuthEmail } from "./auth-address";
 import {
   personState,
   type GateState,
@@ -27,46 +28,56 @@ export async function readPersonState(
 ): Promise<PersonSession> {
   const { data, error } = await userClient.auth.getUser();
   const user = data.user;
-  const email = user?.email?.trim().toLowerCase();
-  if (error || !user || !email) {
+  if (error || !user) {
+    return { signedIn: false };
+  }
+
+  const { data: link, error: linkError } = await secret
+    .from("person_auth_users")
+    .select("person_id, email_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (linkError) {
+    throw linkError;
+  }
+  if (!link?.email_id || !link.person_id) {
+    return { signedIn: false };
+  }
+  // The Auth user address is internal. The real address is the email row.
+  if (user.email?.trim().toLowerCase() !== internalAuthEmail(link.email_id)) {
     return { signedIn: false };
   }
 
   const { data: emailRow, error: emailError } = await secret
     .from("emails")
-    .select("person_id")
-    .eq("address", email)
+    .select("address")
+    .eq("id", link.email_id)
+    .eq("person_id", link.person_id)
     .maybeSingle();
-
   if (emailError) {
     throw emailError;
   }
-  if (!emailRow) {
+  if (!emailRow?.address) {
     return { signedIn: false };
   }
 
-  const { error: linkError } = await secret.rpc("link_auth_user", {
-    p_person_id: emailRow.person_id,
-    p_user_id: user.id,
-  });
-  if (linkError) {
-    throw linkError;
-  }
+  const personId = link.person_id;
+  const email = emailRow.address;
 
   const [{ data: person, error: personError }, membershipResult, applicationResult, adminResult] =
     await Promise.all([
-      secret.from("people").select("full_name").eq("id", emailRow.person_id).single(),
+      secret.from("people").select("full_name").eq("id", personId).single(),
       secret
         .from("memberships")
         .select("status, ends_at")
-        .eq("person_id", emailRow.person_id)
+        .eq("person_id", personId)
         .order("started_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
       secret
         .from("applications")
         .select("status")
-        .eq("person_id", emailRow.person_id)
+        .eq("person_id", personId)
         .maybeSingle(),
       userClient.rpc("is_admin"),
     ]);
@@ -108,7 +119,7 @@ export async function readPersonState(
   return {
     signedIn: true,
     userId: user.id,
-    personId: emailRow.person_id,
+    personId,
     fullName: person.full_name,
     email,
     isAdmin: adminResult.data === true,

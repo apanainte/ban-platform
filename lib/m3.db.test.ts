@@ -7,6 +7,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { personalEmailError } from "./application";
 import { addMember, recordPayment, setEndDate } from "./admin-membership";
+import { clearSignInSends, signIn as openSession, useLocalMailpit } from "./db-test-helpers";
 import { readPersonState } from "./read-person-state";
 import { requestSignInLink } from "./sign-in";
 import { membershipEndedEmail, renewedEmail, welcomeEmail } from "./messages";
@@ -119,22 +120,11 @@ async function mailRecipients(): Promise<string[]> {
 }
 
 async function sessionFor(secret: SupabaseClient, email: string): Promise<SupabaseClient> {
-  const { data: link, error: linkError } = await secret.auth.admin.generateLink({
-    type: "magiclink",
-    email,
-  });
-  if (linkError || !link.properties?.hashed_token) {
-    throw linkError ?? new Error(`no link for ${email}`);
+  const { data, error } = await secret.from("emails").select("person_id").eq("address", email).single();
+  if (error || !data) {
+    throw error ?? new Error("email missing");
   }
-  const client = publishableClient();
-  const { error } = await client.auth.verifyOtp({
-    token_hash: link.properties.hashed_token,
-    type: link.properties.verification_type,
-  });
-  if (error) {
-    throw error;
-  }
-  return client;
+  return (await openSession(secret, email, data.person_id)).session;
 }
 
 function unix(iso: string): number {
@@ -178,8 +168,10 @@ describe("sign-in and the person state", () => {
 
   beforeAll(async () => {
     loadLocalEnv();
+    useLocalMailpit();
     process.env.NEXT_PUBLIC_SITE_URL = "http://127.0.0.1:3000";
     secret = secretClient();
+    clearSignInSends("synthetic.person.%");
     await clearMail();
   });
 
@@ -680,8 +672,10 @@ describe("manual add and extend", () => {
 
   beforeAll(async () => {
     loadLocalEnv();
+    useLocalMailpit();
     process.env.NEXT_PUBLIC_SITE_URL = "http://127.0.0.1:3000";
     secret = secretClient();
+    clearSignInSends("synthetic.person.01@example.com");
     expect(await requestSignInLink(secret, emailOf(1))).toEqual({ sent: true });
     admin = await sessionFor(secret, emailOf(1));
     member = await sessionFor(secret, emailOf(2));
@@ -962,6 +956,7 @@ describe("new database functions", () => {
     const linkCall = await anon.rpc("link_auth_user", {
       p_person_id: pid(2),
       p_user_id: "40000000-0000-4000-8000-000000000099",
+      p_email_id: "40000000-0000-4000-8000-000000000099",
     });
     const addCall = await anon.rpc("admin_add_member", {
       p_full_name: "Should Not Exist",

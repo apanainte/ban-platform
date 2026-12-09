@@ -1,7 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadMembers, type MemberRow } from "./admin-members";
-import { anonClient, execute, loadLocalEnv, secretClient, signIn } from "./db-test-helpers";
+import {
+  anonClient,
+  deleteSessionAuthUsersSql,
+  execute,
+  loadLocalEnv,
+  secretClient,
+  signIn,
+} from "./db-test-helpers";
 
 // M5 part 1: the members loader (R17). Synthetic people 961 to 966.
 // 967 to 969 stay free. The seed admin (person 1) is only a reviewer.
@@ -37,6 +44,7 @@ function cleanUp(): void {
   execute(`
     delete from public.audit_log where actor_id in (${ids}) or target_person_id in (${ids});
     delete from public.payments where person_id in (${ids}) or id in (${sqlList(paymentIds)});
+    ${deleteSessionAuthUsersSql(ids)}
     delete from public.people where id in (${ids});
     delete from auth.users where email like 'synthetic.m5.%@example.com';
   `);
