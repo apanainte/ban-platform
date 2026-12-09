@@ -1,12 +1,16 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import { isActiveMember } from "./membership";
 import {
   formatImportReport,
+  formatWriteReport,
+  isLocalSupabaseUrl,
   parseCsv,
   readMembersList,
+  writeImportPlan,
   type ImportPerson,
   type ImportPlan,
 } from "./member-import";
@@ -279,5 +283,132 @@ describe("formatImportReport", () => {
     expect(report).not.toContain("+34");
     expect(report).not.toContain("Test ");
     expect(report).not.toContain("/20");
+  });
+});
+
+describe("isLocalSupabaseUrl", () => {
+  it("accepts localhost and 127.0.0.1 on http or https, with or without a port", () => {
+    expect(isLocalSupabaseUrl("http://localhost")).toBe(true);
+    expect(isLocalSupabaseUrl("https://localhost")).toBe(true);
+    expect(isLocalSupabaseUrl("http://localhost:54321")).toBe(true);
+    expect(isLocalSupabaseUrl("https://localhost:54321")).toBe(true);
+    expect(isLocalSupabaseUrl("http://127.0.0.1")).toBe(true);
+    expect(isLocalSupabaseUrl("https://127.0.0.1")).toBe(true);
+    expect(isLocalSupabaseUrl("http://127.0.0.1:54321")).toBe(true);
+    expect(isLocalSupabaseUrl("https://127.0.0.1:54321")).toBe(true);
+    expect(isLocalSupabaseUrl("http://127.0.0.1:54321/")).toBe(true);
+  });
+
+  it("refuses a hosted project, a lookalike host and an empty string", () => {
+    expect(isLocalSupabaseUrl("https://abcdefghijklmnopqrst.supabase.co")).toBe(false);
+    expect(isLocalSupabaseUrl("http://localhost.example.com")).toBe(false);
+    expect(isLocalSupabaseUrl("https://localhost.example.com:443")).toBe(false);
+    expect(isLocalSupabaseUrl("")).toBe(false);
+  });
+});
+
+describe("formatWriteReport", () => {
+  it("counts rows and prints no name, email or phone", () => {
+    const report = formatWriteReport({
+      created: [2, 3, 4],
+      alreadyThere: [6, 10],
+      numberTaken: [20],
+    });
+
+    expect(report).toBe(
+      [
+        "Created: 3",
+        "Already there: 2",
+        "Member number already in the database: 1",
+        "row 6: already there",
+        "row 10: already there",
+        "row 20: member number already in the database",
+        "",
+      ].join("\n"),
+    );
+    expect(report).not.toContain("@");
+    expect(report).not.toContain("+34");
+    expect(report).not.toContain("Test ");
+  });
+});
+
+function personToWrite(line: number, memberNumber: number): ImportPerson {
+  return {
+    line,
+    memberNumber,
+    fullName: `Test Person ${memberNumber}`,
+    whatsappNumber: "+34600000999",
+    emails: [
+      {
+        address: `member.${memberNumber}@example.com`,
+        kind: "personal",
+        isPrimary: true,
+      },
+    ],
+    status: "member",
+    startedAt: new Date("2019-01-28T00:00:00.000Z"),
+    endsAt: new Date("2030-02-05T00:00:00.000Z"),
+    note: null,
+  };
+}
+
+describe("writeImportPlan", () => {
+  it("keeps each row under the word import_member returns, in file order", async () => {
+    const args: unknown[] = [];
+    const outcomes = ["created", "already_there", "number_taken"];
+    const client = {
+      rpc: async (_name: string, received: unknown) => {
+        args.push(received);
+        return { data: outcomes[args.length - 1], error: null };
+      },
+    };
+    const plan: ImportPlan = {
+      people: [personToWrite(2, 901), personToWrite(5, 902), personToWrite(8, 903)],
+      notImported: [],
+      warnings: [],
+      emptyRows: 0,
+    };
+
+    const result = await writeImportPlan(client as unknown as SupabaseClient, plan);
+
+    expect(result).toEqual({ created: [2], alreadyThere: [5], numberTaken: [8] });
+    expect(args[0]).toEqual({
+      p_member_number: 901,
+      p_full_name: "Test Person 901",
+      p_whatsapp_number: "+34600000999",
+      p_emails: [{ address: "member.901@example.com", kind: "personal", is_primary: true }],
+      p_status: "member",
+      p_started_at: "2019-01-28T00:00:00.000Z",
+      p_ends_at: "2030-02-05T00:00:00.000Z",
+      p_note: null,
+    });
+  });
+
+  it("stops on an rpc error and names the row and the Postgres code only", async () => {
+    let calls = 0;
+    const client = {
+      rpc: async () => {
+        calls += 1;
+        return {
+          data: null,
+          error: {
+            code: "23505",
+            message:
+              "duplicate key value violates unique constraint emails_address_lower_key for member.901@example.com Test Person +34600000999",
+          },
+        };
+      },
+    };
+    const plan: ImportPlan = {
+      people: [personToWrite(4, 901), personToWrite(5, 902)],
+      notImported: [],
+      warnings: [],
+      emptyRows: 0,
+    };
+
+    await expect(writeImportPlan(client as unknown as SupabaseClient, plan)).rejects.toThrow(
+      /^import failed on row 4 \(23505\)$/,
+    );
+    expect(calls).toBe(1);
   });
 });

@@ -1,6 +1,7 @@
-// Read and check a members-list CSV (R23). Pure functions: nothing here
-// writes to the database. Part 2 is the --write path.
+// Read, check and write a members-list CSV (R23). The read functions stay
+// pure. writeImportPlan calls import_member once per person.
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { isBanEmail, normaliseEmail, normaliseWhatsApp } from "./application.ts";
 import { isActiveMember } from "./membership.ts";
 
@@ -310,6 +311,81 @@ export function formatImportReport(plan: ImportPlan, today: Date): string {
     "",
     "Warnings:",
     ...plan.warnings.map((row) => `row ${row.line}: ${row.warning}`),
+    "",
+  ];
+  return lines.join("\n");
+}
+
+export type ImportWriteResult = {
+  created: number[];
+  alreadyThere: number[];
+  numberTaken: number[];
+};
+
+// True only for the local stack. A hosted project, including one whose host
+// merely starts with localhost, is refused.
+export function isLocalSupabaseUrl(url: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return false;
+  }
+  return parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+}
+
+export async function writeImportPlan(
+  supabase: SupabaseClient,
+  plan: ImportPlan,
+): Promise<ImportWriteResult> {
+  const created: number[] = [];
+  const alreadyThere: number[] = [];
+  const numberTaken: number[] = [];
+
+  for (const person of plan.people) {
+    const { data, error } = await supabase.rpc("import_member", {
+      p_member_number: person.memberNumber,
+      p_full_name: person.fullName,
+      p_whatsapp_number: person.whatsappNumber,
+      p_emails: person.emails.map((email) => ({
+        address: email.address,
+        kind: email.kind,
+        is_primary: email.isPrimary,
+      })),
+      p_status: person.status,
+      p_started_at: person.startedAt.toISOString(),
+      p_ends_at: person.endsAt.toISOString(),
+      p_note: person.note,
+    });
+
+    if (error) {
+      const code = error.code ? error.code : "unknown";
+      throw new Error(`import failed on row ${person.line} (${code})`);
+    }
+    if (data === "created") {
+      created.push(person.line);
+    } else if (data === "already_there") {
+      alreadyThere.push(person.line);
+    } else if (data === "number_taken") {
+      numberTaken.push(person.line);
+    } else {
+      throw new Error(`import failed on row ${person.line} (unexpected)`);
+    }
+  }
+
+  return { created, alreadyThere, numberTaken };
+}
+
+export function formatWriteReport(result: ImportWriteResult): string {
+  const lines = [
+    `Created: ${result.created.length}`,
+    `Already there: ${result.alreadyThere.length}`,
+    `Member number already in the database: ${result.numberTaken.length}`,
+    ...result.alreadyThere.map((line) => `row ${line}: already there`),
+    ...result.numberTaken.map((line) => `row ${line}: member number already in the database`),
     "",
   ];
   return lines.join("\n");
