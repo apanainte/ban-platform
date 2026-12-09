@@ -1,6 +1,6 @@
 # Decisions before go-live
 
-The MVP is complete. These are the decisions that are cheap now and expensive once real members use the platform. Each one keeps a later idea possible (see "What the later ideas need" below). Raised in a review on 2026-12-09; Andrei agreed they are all valid the same day. None of them is decided yet: each one is settled in its own pull request before go-live. Four of them (1, 3, 4 and 5) are proposals for the BAN board, outside the MVP: see "Proposals for the board" below.
+The MVP is complete. These are the decisions that are cheap now and expensive once real members use the platform. Each one keeps a later idea possible (see "What the later ideas need" below). Raised in a review on 2026-12-09; Andrei agreed they are all valid the same day. None of them is decided yet: each one is settled in its own pull request before go-live. Five of them (1, 3, 4, 5 and 6) are proposals for the BAN board, outside the MVP: see "Proposals for the board" below.
 
 ## The decisions
 
@@ -11,12 +11,6 @@ The MVP is complete. These are the decisions that are cheap now and expensive on
 **Why now:** the fix changes how Auth users are created. Done before go-live it touches synthetic users only; done after, it means migrating every member's Auth user. Until then the public Auth API tells anyone whether an email belongs to a member, which is personal data.
 
 **Status:** agreed by Andrei on 2026-12-09. Specified as M7 in the README (#46), to be built next.
-
-### 6. Each membership records its plan
-
-**Decide:** a membership row says which plan it was paid on (today only `ban_yearly`).
-
-**Why now:** reduced fees, two-year memberships or a supporter level are likely. Without the plan on each row, old and new memberships can't be told apart or counted correctly later.
 
 ## Raised after the review, not yet agreed
 
@@ -140,6 +134,30 @@ The spreadsheet's old statuses also had **Disputed** (redundant, not verified, o
 - It replaces the demo Gmail at go-live. The mailbox belongs to BAN, like the accounts in decision 1.
 
 **Questions for the board:** who manages the `bestalumni.net` DNS and the Workspace admin? Is `members.bestalumni.net` fine, and who creates the sending mailbox?
+
+### 6. Each membership records its plan
+
+**Decide:** a membership row says which plan it was paid on (today only `ban_yearly`).
+
+**Why now:** reduced fees, two-year memberships or a supporter level are likely. Without the plan on each row, old and new memberships can't be told apart or counted correctly later.
+
+**What the platform has now (MVP):**
+
+- One fee: €10 a year, as a Stripe subscription that renews by itself (R5). Checkout finds the price by its lookup key `ban_yearly`, never by a hard-coded ID.
+- The year runs from the payment: the end date is the end of the paid Stripe period. A renewal moves it on by a year; an expired member can renew at any time without applying again (R8).
+- Payments outside Stripe (bank transfer, manual) are recorded by an admin with the method, amount, date and bank reference (R6).
+- Each payment row keeps its amount and currency. A membership row has no plan: while there is only one fee, every membership is `ban_yearly`.
+- To check: one Checkout on the demo showed $11.30 instead of €10, so the currency of the Stripe price should be confirmed before go-live.
+
+**What the board's documents say:** the old form says "Membership fee is 10 € per year, payable via bank transfer", and the spreadsheet says a member "becomes a member starting with the day the membership fee arrived on the bank account". Nothing mentions other fee levels.
+
+**Proposal:** the board decides whether BAN wants more than one fee. If it does, each fee becomes a plan with its own Stripe price (a lookup key like `ban_yearly`), every membership row records its plan, and an admin picks the plan when recording a payment by hand. While there is only one fee, nothing needs to change: the plan column can be added the day a second fee arrives, with `ban_yearly` for every existing row.
+
+**Questions for the board:**
+
+- One fee for everyone, or also a reduced fee (for example for recent graduates), a two- or three-year membership, or a supporter level that pays more?
+- Does a membership run 12 months from the payment, as in the MVP, or by calendar year?
+- Do the statutes or the general assembly have to approve a new fee?
 
 ## What the later ideas need
 
