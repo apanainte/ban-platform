@@ -25,6 +25,7 @@ async function AdminNav() {
 
   return (
     <nav>
+      <Link href="/admin/dashboard">Dashboard</Link>
       <Link href="/admin">Review queue</Link>
       <Link href="/admin/people">People</Link>
       <Link href="/admin/members">Members</Link>

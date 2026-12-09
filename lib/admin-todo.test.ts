@@ -31,6 +31,7 @@ function member(
     localGroups: [],
     state,
     endsAt: null,
+    joinedAt: null,
     lastPayment: null,
     lists: [
       { id: "list-events", name: "Events", wantsIt: events?.wants ?? false, inGroup: events?.inGroup ?? false },
