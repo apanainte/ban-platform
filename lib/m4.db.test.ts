@@ -38,11 +38,11 @@ describe("member functions (M4 part 1)", () => {
     loadLocalEnv();
     cleanUp();
     execute(`
-      insert into public.people (id, full_name, whatsapp_number, best_alumnus, admin_note, member_number)
+      insert into public.people (id, full_name, whatsapp_number, best_alumnus, member_number)
       values
-        ('${member}', 'Synthetic M4 Member', '+34600000041', true, 'admin only', 941),
-        ('${other}', 'Synthetic M4 Other', '+34600000043', true, null, 942),
-        ('${expired}', 'Synthetic M4 Expired', '+34600000044', true, null, 943);
+        ('${member}', 'Synthetic M4 Member', '+34600000041', true, 941),
+        ('${other}', 'Synthetic M4 Other', '+34600000043', true, 942),
+        ('${expired}', 'Synthetic M4 Expired', '+34600000044', true, 943);
       insert into public.emails (person_id, address, kind, is_primary)
       values
         ('${member}', '${one}', 'personal', true),
@@ -77,7 +77,7 @@ describe("member functions (M4 part 1)", () => {
   async function person(id: string) {
     const { data } = await secret
       .from("people")
-      .select("full_name, whatsapp_number, admin_note, member_number")
+      .select("full_name, whatsapp_number, best_alumnus, member_number")
       .eq("id", id)
       .single();
     return data;
@@ -111,7 +111,7 @@ describe("member functions (M4 part 1)", () => {
     expect(await person(member)).toMatchObject({
       full_name: "Synthetic M4 Renamed",
       whatsapp_number: "+34600000042",
-      admin_note: "admin only",
+      best_alumnus: true,
       member_number: 941,
     });
     expect(await groupNames(member)).toEqual(["Lisbon", "Madrid"]);
@@ -156,7 +156,7 @@ describe("member functions (M4 part 1)", () => {
       .eq("person_id", member)
       .single();
     const writes = await Promise.all([
-      session.from("people").update({ admin_note: "changed", member_number: 1 }).eq("id", member),
+      session.from("people").update({ best_alumnus: false, member_number: 1 }).eq("id", member),
       session.from("emails").update({ is_primary: true }).eq("address", two),
       session.from("memberships").update({ ends_at: "2099-01-01T00:00:00Z", status: "member" }).eq("person_id", member),
       session.from("list_subscriptions").insert({
@@ -174,7 +174,7 @@ describe("member functions (M4 part 1)", () => {
     for (const write of writes) {
       expect(write.error?.code).toBe("42501");
     }
-    expect(await person(member)).toMatchObject({ admin_note: "admin only", member_number: 941 });
+    expect(await person(member)).toMatchObject({ best_alumnus: true, member_number: 941 });
     const membershipAfter = await secret
       .from("memberships")
       .select("status, ends_at")

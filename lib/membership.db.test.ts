@@ -434,6 +434,9 @@ language plpgsql
 as $$
 declare
   result json;
+  own_person uuid := (
+    select person_id from public.person_auth_users where user_id = uid limit 1
+  );
 begin
   perform set_config('request.jwt.claim.sub', coalesce(uid::text, ''), true);
   perform set_config(
@@ -445,7 +448,7 @@ begin
 
   select json_build_object(
     'people', (select count(*) from public.people),
-    'own_people', (select count(*) from public.people where user_id is not distinct from uid),
+    'own_people', (select count(*) from public.people where id = own_person),
     'whatsapp', (select count(*) from public.whatsapp),
     'local_groups', (select count(*) from public.local_groups),
     'audit_log', (select count(*) from public.audit_log)

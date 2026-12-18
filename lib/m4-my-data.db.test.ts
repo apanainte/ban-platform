@@ -78,15 +78,15 @@ describe("my data and account deletion (M4 part 2)", () => {
     execute(`
       insert into public.people (
         id, full_name, whatsapp_number, linkedin_url, private_area_url, best_alumnus,
-        connection_note, admin_note, member_number, stripe_customer_id, comments
+        connection_note, member_number, stripe_customer_id, comments
       ) values
         ('${leaver}', 'Synthetic M4D Leaver', '${leaverNumber}',
           'https://www.linkedin.com/in/synthetic-m4d', 'https://example.com/private/m4d', false,
-          'Synthetic friend of BEST', 'admin only', 951, 'cus_m4d_person', 'Synthetic comment'),
-        ('${other}', 'Synthetic M4D Other', '+34600000052', null, null, true, null, null, 952, null, null),
-        ('${expired}', 'Synthetic M4D Expired', '+34600000053', null, null, true, null, null, 953, null, null),
-        ('${admin}', 'Synthetic M4D Admin', '+34600000054', null, null, true, null, null, 954, null, null),
-        ('${bare}', 'Synthetic M4D Bare', null, null, null, true, null, null, 955, null, null);
+          'Synthetic friend of BEST', 951, 'cus_m4d_person', 'Synthetic comment'),
+        ('${other}', 'Synthetic M4D Other', '+34600000052', null, null, true, null, 952, null, null),
+        ('${expired}', 'Synthetic M4D Expired', '+34600000053', null, null, true, null, 953, null, null),
+        ('${admin}', 'Synthetic M4D Admin', '+34600000054', null, null, true, null, 954, null, null),
+        ('${bare}', 'Synthetic M4D Bare', null, null, null, true, null, 955, null, null);
       insert into public.roles (person_id, role) values ('${admin}', 'admin');
       insert into public.emails (person_id, address, kind, is_primary) values
         ('${leaver}', '${one}', 'personal', true),
@@ -226,7 +226,7 @@ describe("my data and account deletion (M4 part 2)", () => {
     expect(error).toBeNull();
     expect(data.person).toMatchObject({
       full_name: "Synthetic M4D Leaver",
-      admin_note: "admin only",
+      comments: "Synthetic comment",
       member_number: 951,
     });
     expect(data.person).not.toHaveProperty("user_id");
@@ -291,8 +291,6 @@ describe("my data and account deletion (M4 part 2)", () => {
       private_area_url: null,
       connection_note: "Account deleted",
       comments: null,
-      admin_note: null,
-      user_id: null,
       stripe_customer_id: null,
     });
 
