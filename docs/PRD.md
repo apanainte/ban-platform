@@ -48,7 +48,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R30 | Members list with pages and a page per member | Built | Phase 1, PR 60 | R17, R29 | |
 | R31 | Member page and payments page | Built | Phase 1, PR 59 | R30 | |
 | R32 | My Account | Built | Phase 1, PR 61 | R10 | |
-| R33 | Add an email | Agreed | Phase 1 | R32 | |
+| R33 | Add an email | Built | Phase 1, PR 62 | R32 | |
 | R34 | Events for admins | Proposed | Phase 2 | R29 | |
 | R35 | Events for members | Proposed | Phase 2 | R34 | |
 | R36 | My Events | Proposed | Phase 2 | R35 | |
@@ -179,7 +179,7 @@ How BAN's current statuses map, for the import (R23):
 
 ### Member area
 
-- **R10. Profile** (R32 and R33 change this). The member edits their name, WhatsApp number and local groups; picks a primary email and removes others (never the last one, or the one they are signed in with; a removed email can no longer sign in); sees their end date and payments; and changes their card or cancels the renewal in the Stripe Customer Portal. BEST alumnus, member number, status and end date are set by admins. Adding an email is not possible: the page says to write to the board (Andrei, 2026-12-06).
+- **R10. Profile** (R32 and R33 change this). The member edits their name, WhatsApp number and local groups; picks a primary email and removes others (never the last one, or the one they are signed in with; a removed email can no longer sign in); sees their end date and payments; and changes their card or cancels the renewal in the Stripe Customer Portal. BEST alumnus, member number, status and end date are set by admins. Adding an email: see R33 (until Phase 1 the page said to write to the board).
 - **R11. Mailing lists.** The member sees BAN's mailing lists (name, address, description) and turns each on or off. The platform records the choice; admins add and remove people in Google Groups (R18).
 - **R12. WhatsApp community.** Only active members see the invite link. Opening it records "invite opened" with the date.
 - **R13. My data (GDPR).** The member can:

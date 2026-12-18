@@ -58,6 +58,24 @@ export function signInLinkEmail(name: string, magicLink: string): EmailMessage {
   };
 }
 
+// R33. Sent straight by SMTP, like a sign-in link (ADR-018).
+export function addEmailEmail(name: string, link: string): EmailMessage {
+  return {
+    subject: "BEST Alumni Network - Confirm your new email",
+    body: withSignOff([
+      `Dear ${name},`,
+      "You asked to add this address to your BEST Alumni Network account. Open this link within 24 hours to add it. It can be used once.",
+      link,
+      "If you did not ask for this, you can ignore this email. The address is not added.",
+    ]),
+  };
+}
+
+// The same answer whether or not the address is free, so the page never
+// says that an address belongs to someone else.
+export const addEmailRequestedMessage =
+  "If this address can be added, we sent a link to it. Open the link within 24 hours to add the address.";
+
 export function applicationReceivedEmail(name: string): EmailMessage {
   return {
     subject: "BEST Alumni Network - We received your application",

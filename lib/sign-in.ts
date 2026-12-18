@@ -272,7 +272,9 @@ async function releaseSend(secret: SupabaseClient, sendId: string): Promise<void
   }
 }
 
-class SignInMailError extends Error {
+// Sign-in links and add-email links (R33) go straight to SMTP, not through
+// the outbox (ADR-011, ADR-018).
+export class SignInMailError extends Error {
   detail: string;
 
   constructor(detail: string) {
@@ -282,7 +284,7 @@ class SignInMailError extends Error {
   }
 }
 
-async function sendSignInMail(mail: { to: string; subject: string; text: string }): Promise<void> {
+export async function sendSignInMail(mail: { to: string; subject: string; text: string }): Promise<void> {
   const config = readSignInMailConfig(process.env);
   if (!config) {
     throw new SignInMailError("not configured");

@@ -16,10 +16,11 @@ Before go-live, the board can change the wording here. The code then follows.
 
 | Placeholder | Value |
 |---|---|
-| `{{name}}` | The person's full name, as they typed it |
+| `{{name}}` | The person's first name, as they typed it (R26) |
 | `{{end_date}}` | The membership end date, written like `5 December 2027` (UTC) |
 | `{{sign_in_link}}` | `NEXT_PUBLIC_SITE_URL` + `/sign-in`. It is also the way to pay (R5) and to renew (R8): the person signs in and sees the right page |
 | `{{magic_link}}` | The one-time confirm link: `NEXT_PUBLIC_SITE_URL` + `/auth/confirm?token_hash=…&type=magiclink`. It is the link in the sign-in email, not the sign-in page |
+| `{{add_email_link}}` | The one-use link in the add-email message: `NEXT_PUBLIC_SITE_URL` + `/add-email?token=…`, valid for 24 hours (R33) |
 | `{{contact_email}}` | One constant in the code: `contactus@bestalumni.net`, the address on the old Google Form |
 
 Every email ends with the same sign-off:
@@ -156,3 +157,15 @@ Use this link to sign in. It can be used once, and then it expires.
 {{magic_link}}
 
 If you did not ask for this link, you can ignore this email.
+
+## 9. Add an email (sent at once, not stored in the outbox, R33)
+
+**Subject:** BEST Alumni Network - Confirm your new email
+
+Dear {{name}},
+
+You asked to add this address to your BEST Alumni Network account. Open this link within 24 hours to add it. It can be used once.
+
+{{add_email_link}}
+
+If you did not ask for this, you can ignore this email. The address is not added.

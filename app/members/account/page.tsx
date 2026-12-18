@@ -7,9 +7,10 @@ import { localGroupsHint } from "@/lib/application";
 import { requireStates } from "@/lib/guard";
 import { loadProfile, type MemberProfile } from "@/lib/member-area";
 import { emailRemoval } from "@/lib/member-profile";
-import { contactEmail } from "@/lib/messages";
+import { addEmailRequestedMessage } from "@/lib/messages";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import {
+  addEmailAction,
   removeEmailAction,
   setPrimaryEmailAction,
   updateProfileAction,
@@ -29,12 +30,16 @@ const errors: Record<string, string> = {
   place: "Enter the city and country you live in, and the day and month of your birthday.",
   linkedin: "Enter a LinkedIn profile URL (linkedin.com/in/…), or leave it empty.",
   private_area: "Enter a link starting with http:// or https://, or leave it empty.",
+  add_email: "Something went wrong. Try again in a moment.",
+  add_email_invalid: "Enter an email address, for example name@example.com.",
+  add_email_too_many: "You asked for 5 links today. Try again tomorrow.",
 };
 
 const saved: Record<string, string> = {
   profile: "Your account is saved.",
   primary: "Your primary email is changed.",
   removed: "The email is removed. It can no longer sign in.",
+  add_email: addEmailRequestedMessage,
 };
 
 export default function AccountPage({ searchParams }: { searchParams: Promise<Params> }) {
@@ -112,7 +117,16 @@ async function Account({ searchParams }: { searchParams: Promise<Params> }) {
 
       <h2>Emails</h2>
       <Emails profile={profile} signedInAddress={session.email} />
-      <p>To add an address, write to {contactEmail}.</p>
+      <form action={addEmailAction}>
+        <label>
+          Add an email
+          <input name="address" type="email" required autoComplete="email" />
+        </label>
+        <p>We send a link to it. The address can sign in once you open the link.</p>
+        <p>
+          <button type="submit">Send the link</button>
+        </p>
+      </form>
 
       <p>
         Your membership, its end date and your payments are on the{" "}

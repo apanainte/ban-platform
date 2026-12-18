@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   acceptedEmail,
+  addEmailEmail,
   alreadyAppliedEmail,
   applicationReceivedEmail,
   applicationReceivedText,
@@ -208,12 +209,22 @@ describe("email texts", () => {
   it("writes the sign-in link email as written in docs/emails.md", () => {
     const magic = "http://127.0.0.1:3000/auth/confirm?token_hash=abc&type=magiclink";
     expect(signInLinkEmail(name, magic)).toEqual(
-      emailFromDoc("## 8. Sign-in link", "\n", {
+      emailFromDoc("## 8. Sign-in link", "## 9.", {
         "{{name}}": name,
         "{{magic_link}}": magic,
       }),
     );
     expect(signInLinkEmail(name, magic).body).not.toContain("@users.invalid");
+  });
+
+  it("writes the add-email message as written in docs/emails.md", () => {
+    const addLink = "http://127.0.0.1:3000/add-email?token=abc";
+    expect(addEmailEmail(name, addLink)).toEqual(
+      emailFromDoc("## 9. Add an email", "\n", {
+        "{{name}}": name,
+        "{{add_email_link}}": addLink,
+      }),
+    );
   });
 
   it("stores welcome, renewed and membership_ended as written in docs/emails.md", () => {
