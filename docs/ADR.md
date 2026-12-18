@@ -30,6 +30,7 @@ The decisions behind the platform, MVP and production. The stack, the environmen
 | ADR-016 | Names stored as first name and surname | Accepted | R26 |
 | ADR-017 | Admin pages find a person by ID, not email | Accepted | R31 |
 | ADR-018 | A new email is proved by our own link | Accepted | R33 |
+| ADR-024 | Dependabot keeps dependencies up to date | Accepted | all |
 | ADR-019 | Event images in Supabase Storage | Proposed | R34 |
 | ADR-020 | Privacy enforced in the database | Proposed | R37, R38 |
 | ADR-021 | Hosting and backups for production | Proposed | go-live |
@@ -146,6 +147,13 @@ Accepted, Andrei, 2026-12-18. Demo only.
 - **Why:** the Supabase free plan pauses a project after 7 days without activity; the demo paused on 2026-12-18 and stayed down until restored by hand.
 - **Decision:** a GitHub Actions workflow (`demo-keep-alive.yml`) reads one public row (a local group) every 3 days with the publishable key. It can also be run by hand.
 - **Trade-off:** no cost and nothing to run, but GitHub turns scheduled workflows off after 60 days without a commit, and it keeps a demo awake that nobody may be using. Production is decided in ADR-021.
+
+### ADR-024. Dependabot keeps dependencies up to date
+
+Accepted, Andrei, 2026-12-18. For all requirements.
+- **Why:** nobody watches the npm packages and GitHub Actions for new versions or security fixes.
+- **Decision:** GitHub's Dependabot (`.github/dependabot.yml`) opens update pull requests every Monday: npm minor and patch updates in one group, npm major updates in another, GitHub Actions in a third, with at most two npm and one Actions pull request open. Dependabot alerts and security updates are switched on in the repo settings. Its pull requests go through the same checks and are merged by Andrei like any other (AGENTS.md, Git).
+- **Trade-off:** no cost and nothing to run, but someone has to review and merge the pull requests; a major update may need code changes on its own branch.
 
 ## Production decisions
 
