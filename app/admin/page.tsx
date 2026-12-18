@@ -50,6 +50,8 @@ function ApplicationCard({ application }: { application: ReviewApplication }) {
       <h2>{application.fullName}</h2>
       <p>Applied {formatUtcDateTime(new Date(application.appliedAt))}</p>
       <p>Email: {application.email}</p>
+      <p>Lives in: {application.location}</p>
+      <p>Birthday: {application.birthday}</p>
       <p>WhatsApp: {application.whatsapp ?? "—"}</p>
       <p>BEST alumnus: {application.bestAlumnus ? "Yes" : "No"}</p>
       {application.connectionNote ? (

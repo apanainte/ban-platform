@@ -32,6 +32,10 @@ export async function submitApplication(
   const { data, error } = await secret.rpc("submit_application", {
     p_first_name: value.firstName,
     p_surname: value.surname,
+    p_city: value.city,
+    p_country: value.country,
+    p_birth_day: value.birthDay,
+    p_birth_month: value.birthMonth,
     p_email: value.email,
     p_whatsapp: value.whatsapp,
     p_best_alumnus: value.bestAlumnus,

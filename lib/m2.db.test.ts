@@ -122,6 +122,10 @@ function banDraft(email: string): ApplicationDraft {
   return {
     firstName: "Synthetic",
     surname: "Applicant M2",
+    city: "Synthetic City",
+    country: "Synthetic Country",
+    birthDay: "7",
+    birthMonth: "3",
     email,
     whatsapp: "+34 600 000 099",
     bestAlumnus: "yes",
@@ -150,6 +154,10 @@ function application(email: string, group: string, overrides: Partial<ValidAppli
   return {
     firstName: "Synthetic",
     surname: "Applicant M2",
+    city: "Synthetic City",
+    country: "Synthetic Country",
+    birthDay: 7,
+    birthMonth: 3,
     email,
     whatsapp: "+34600000099",
     bestAlumnus: true,
@@ -467,10 +475,18 @@ describe("apply, review and admin sign-in", () => {
     expect(item?.fullName).toBe("Synthetic Applicant M2");
     const { data: stored } = await secret
       .from("emails")
-      .select("people (first_name, surname)")
+      .select("people (first_name, surname, location_city, location_country, birth_day, birth_month)")
       .eq("address", applicantEmail)
       .single();
-    expect(stored?.people).toEqual({ first_name: "Synthetic", surname: "Applicant M2" });
+    expect(stored?.people).toEqual({
+      first_name: "Synthetic",
+      surname: "Applicant M2",
+      location_city: "Synthetic City",
+      location_country: "Synthetic Country",
+      birth_day: 7,
+      birth_month: 3,
+    });
+    expect(item).toMatchObject({ location: "Synthetic City, Synthetic Country", birthday: "7 March" });
     expect(item?.linkedinUrl).toBe("https://www.linkedin.com/in/synthetic-applicant-m2");
     expect(item?.bestAlumnus).toBe(true);
 

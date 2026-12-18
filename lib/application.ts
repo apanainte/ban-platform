@@ -1,6 +1,8 @@
 // Rules for the public application form (R1). The database checks the same
 // shape again in submit_application.
 
+import { validateLocationBirthday, type LocationBirthday } from "./location-birthday";
+
 const emailPattern = /^[^@\s]+@[^@\s]+$/;
 const linkedInPattern = /^https:\/\/(www\.)?linkedin\.com\/in\/[^/\s]+\/?$/;
 const e164Pattern = /^\+[1-9]\d{7,14}$/;
@@ -9,6 +11,9 @@ const privateAreaPattern = /^https?:\/\/\S+$/;
 export const applicationFields = [
   "firstName",
   "surname",
+  "city",
+  "country",
+  "birthday",
   "email",
   "whatsapp",
   "bestAlumnus",
@@ -28,6 +33,10 @@ export type ApplicationErrors = Partial<Record<ApplicationField | "form", string
 export type ApplicationDraft = {
   firstName: string;
   surname: string;
+  city: string;
+  country: string;
+  birthDay: string;
+  birthMonth: string;
   email: string;
   whatsapp: string;
   bestAlumnus: "yes" | "no" | "";
@@ -40,7 +49,7 @@ export type ApplicationDraft = {
   agreement: boolean;
 };
 
-export type ValidApplication = {
+export type ValidApplication = LocationBirthday & {
   firstName: string;
   surname: string;
   email: string;
@@ -171,6 +180,11 @@ export function validateApplication(
     errors.surname = surnameError;
   }
 
+  const place = validateLocationBirthday(draft);
+  if (!place.ok) {
+    Object.assign(errors, place.errors);
+  }
+
   const email = normaliseEmail(draft.email);
   if (!email) {
     errors.email = "Enter a valid email address.";
@@ -228,6 +242,7 @@ export function validateApplication(
   if (
     firstNameError ||
     surnameError ||
+    !place.ok ||
     !email ||
     isBanEmail(email) ||
     !whatsapp ||
@@ -250,6 +265,7 @@ export function validateApplication(
     value: {
       firstName,
       surname,
+      ...place.value,
       email,
       whatsapp,
       bestAlumnus: draft.bestAlumnus === "yes",
@@ -266,6 +282,10 @@ export function draftFromForm(formData: FormData): ApplicationDraft {
   return {
     firstName: stringField(formData, "firstName"),
     surname: stringField(formData, "surname"),
+    city: stringField(formData, "city"),
+    country: stringField(formData, "country"),
+    birthDay: stringField(formData, "birthDay"),
+    birthMonth: stringField(formData, "birthMonth"),
     email: stringField(formData, "email"),
     whatsapp: stringField(formData, "whatsapp"),
     bestAlumnus: alumnusField(stringField(formData, "bestAlumnus")),

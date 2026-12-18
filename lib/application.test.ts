@@ -12,6 +12,10 @@ function draft(overrides: Partial<ApplicationDraft> = {}): ApplicationDraft {
   return {
     firstName: "Synthetic",
     surname: "Applicant",
+    city: "Synthetic City",
+    country: "Synthetic Country",
+    birthDay: "29",
+    birthMonth: "2",
     email: "Synthetic.Applicant@example.com",
     whatsapp: "+34 600 000 099",
     bestAlumnus: "yes",

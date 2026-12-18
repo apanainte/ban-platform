@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { localGroupsHint } from "@/lib/application";
+import { LocationBirthdayFields } from "@/app/location-birthday-fields";
 import { consentStatement, membershipAgreement, statutesUrl } from "@/lib/messages";
 import { submitApplicationAction, type ApplyState } from "./actions";
 
@@ -25,6 +26,8 @@ export function ApplyForm() {
         <input name="surname" autoComplete="family-name" required />
       </label>
       {state.errors.surname ? <p className="error">{state.errors.surname}</p> : null}
+
+      <LocationBirthdayFields errors={state.errors} />
 
       <label>
         Email
