@@ -669,11 +669,45 @@ describe("manual add and extend", () => {
     execute(`delete from public.people where full_name in ('Synthetic Added M3', 'Synthetic Bank M3')`);
   });
 
+  const addedPlace = { city: " Synthetic  City ", country: "Synthetic Country", birthDay: "29", birthMonth: "2" };
+
+  it("requires a location and a valid birthday on Add member (R27)", async () => {
+    await expect(
+      addMember(admin, {
+        firstName: "Synthetic",
+        surname: "Added M3",
+        place: { ...addedPlace, birthDay: "31", birthMonth: "4" },
+        email: addedEmail,
+        bestAlumnus: true,
+        connectionNote: "",
+        endsAt: new Date(firstPeriod),
+        note: "Synthetic note.",
+      }),
+    ).rejects.toThrow(/invalid location or birthday/i);
+    const refused = await admin.rpc("admin_add_member", {
+      p_first_name: "Synthetic",
+      p_surname: "Added M3",
+      p_city: "Synthetic City",
+      p_country: " ",
+      p_birth_day: 1,
+      p_birth_month: 1,
+      p_email: addedEmail,
+      p_best_alumnus: true,
+      p_connection_note: null,
+      p_ends_at: firstPeriod,
+      p_note: "Synthetic note.",
+      p_welcome_subject: "Synthetic",
+      p_welcome_body: "Synthetic",
+    });
+    expect(refused.error?.message).toBe("invalid location or birthday");
+  });
+
   it("requires a note, records the payment fields, and writes the audit log and the right email", async () => {
     await expect(
       addMember(member, {
         firstName: "Synthetic",
         surname: "Added M3",
+      place: addedPlace,
         email: addedEmail,
         bestAlumnus: true,
         connectionNote: "",
@@ -686,6 +720,7 @@ describe("manual add and extend", () => {
       addMember(admin, {
         firstName: "Synthetic",
         surname: "Added M3",
+      place: addedPlace,
         email: addedEmail,
         bestAlumnus: false,
         connectionNote: "   ",
@@ -698,6 +733,7 @@ describe("manual add and extend", () => {
       addMember(admin, {
         firstName: "Synthetic",
         surname: "Added M3",
+      place: addedPlace,
         email: "synthetic.m3.added@bestalumni.net",
         bestAlumnus: true,
         connectionNote: "",
@@ -710,6 +746,7 @@ describe("manual add and extend", () => {
       addMember(admin, {
         firstName: "Synthetic",
         surname: "Added M3",
+      place: addedPlace,
         email: addedEmail,
         bestAlumnus: true,
         connectionNote: "",
@@ -721,6 +758,7 @@ describe("manual add and extend", () => {
     const personId = await addMember(admin, {
       firstName: "Synthetic",
       surname: "Added M3",
+      place: addedPlace,
       email: addedEmail,
       bestAlumnus: false,
       connectionNote: "A guest of a local group during a project week.",
@@ -749,13 +787,19 @@ describe("manual add and extend", () => {
     });
     const { data: numbered, error: numberError } = await secret
       .from("people")
-      .select("member_number")
+      .select("member_number, location_city, location_country, birth_day, birth_month")
       .eq("id", personId)
       .single();
     if (numberError) {
       throw numberError;
     }
     expect(numbered?.member_number).toBeGreaterThan(0);
+    expect(numbered).toMatchObject({
+      location_city: "Synthetic City",
+      location_country: "Synthetic Country",
+      birth_day: 29,
+      birth_month: 2,
+    });
     expect(new Date(membership?.ends_at ?? "").toISOString()).toBe(firstPeriod);
 
     const welcome = welcomeEmail("Synthetic", new Date(firstPeriod));
@@ -947,6 +991,10 @@ describe("new database functions", () => {
     const addCall = await anon.rpc("admin_add_member", {
       p_first_name: "Should Not",
       p_surname: "Exist",
+      p_city: "Synthetic City",
+      p_country: "Synthetic Country",
+      p_birth_day: 1,
+      p_birth_month: 1,
       p_email: "synthetic.m3.denied@example.com",
       p_best_alumnus: true,
       p_connection_note: null,

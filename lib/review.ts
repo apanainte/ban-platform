@@ -1,10 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { formatBirthday, formatLocation } from "./location-birthday";
 import { acceptedEmail, rejectedEmail } from "./messages";
 
 export type ReviewApplication = {
   id: string;
   appliedAt: string;
   fullName: string;
+  location: string;
+  birthday: string;
   email: string;
   whatsapp: string | null;
   bestAlumnus: boolean;
@@ -31,6 +34,10 @@ type QueueRow = {
   applied_at: string;
   people: {
     full_name: string;
+    location_city: string | null;
+    location_country: string | null;
+    birth_day: number | null;
+    birth_month: number | null;
     whatsapp_number: string | null;
     best_alumnus: boolean;
     connection_note: string | null;
@@ -51,6 +58,10 @@ export async function loadReviewQueue(supabase: SupabaseClient): Promise<ReviewA
       applied_at,
       people!applications_person_id_fkey (
         full_name,
+        location_city,
+        location_country,
+        birth_day,
+        birth_month,
         whatsapp_number,
         best_alumnus,
         connection_note,
@@ -80,6 +91,8 @@ export async function loadReviewQueue(supabase: SupabaseClient): Promise<ReviewA
         id: row.id,
         appliedAt: row.applied_at,
         fullName: person.full_name,
+        location: formatLocation(person.location_city, person.location_country),
+        birthday: formatBirthday(person.birth_day, person.birth_month),
         email: primary?.address ?? "",
         whatsapp: person.whatsapp_number,
         bestAlumnus: person.best_alumnus,

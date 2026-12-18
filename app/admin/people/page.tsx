@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { LocationBirthdayFields } from "@/app/location-birthday-fields";
 import { findPersonByEmail, type AdminPerson } from "@/lib/admin-membership";
 import { loadPersonGroups, type PersonGroups } from "@/lib/admin-todo";
 import { formatUtcDate } from "@/lib/messages";
@@ -352,6 +353,7 @@ function AddMemberForm() {
           Surname
           <input name="surname" type="text" required />
         </label>
+        <LocationBirthdayFields />
         <label>
           Email
           <input name="email" type="email" required />

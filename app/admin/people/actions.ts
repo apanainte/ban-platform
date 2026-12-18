@@ -102,6 +102,12 @@ export async function addMemberAction(formData: FormData) {
     await addMember(await createSupabaseServerClient(), {
       firstName,
       surname,
+      place: {
+        city: String(formData.get("city") ?? ""),
+        country: String(formData.get("country") ?? ""),
+        birthDay: String(formData.get("birthDay") ?? ""),
+        birthMonth: String(formData.get("birthMonth") ?? ""),
+      },
       email,
       bestAlumnus: bestAlumnus === "yes",
       connectionNote,

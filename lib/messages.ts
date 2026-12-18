@@ -3,10 +3,11 @@ import { requireSiteUrl } from "./site";
 
 export type { KnownPlace };
 
-export const consentVersion = "2026-12-09";
+export const consentVersion = "2026-12-18";
 
+// R27: the reasons for location and birthday are still to be confirmed by the board.
 export const consentStatement =
-  "I agree that BAN keeps my name, email, WhatsApp number, local groups and my other answers on this form (LinkedIn profile, BEST Private Area link, how I am connected to BEST, comments) so an admin can review my membership application. Admins of BAN can see this. The platform does not fetch my LinkedIn or Private Area profile.";
+  "I agree that BAN keeps my name, email, WhatsApp number, local groups and my other answers on this form (LinkedIn profile, BEST Private Area link, how I am connected to BEST, comments) so an admin can review my membership application. BAN also keeps my city and country, so members can find BAN members near them, and my birthday (day and month, no year), to send me a birthday greeting. Admins of BAN can see this. The platform does not fetch my LinkedIn or Private Area profile.";
 
 export const statutesUrl = "https://www.bestalumni.net/about-us";
 

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cleanName, isBanEmail, nameError, normaliseEmail, personalEmailError } from "./application";
+import { validateLocationBirthday, type LocationBirthdayDraft } from "./location-birthday";
 import { loadStripeCustomerIds } from "./member-area";
 import { renewedEmail, welcomeEmail } from "./messages";
 import { personState, type KnownPlace, type PersonView } from "./person-state";
@@ -274,6 +275,7 @@ export async function addMember(
   input: {
     firstName: string;
     surname: string;
+    place: LocationBirthdayDraft;
     email: string;
     bestAlumnus: boolean;
     connectionNote: string;
@@ -295,6 +297,10 @@ export async function addMember(
   if (nameError(firstName, "first name") || nameError(surname, "surname")) {
     throw new Error("invalid name");
   }
+  const place = validateLocationBirthday(input.place);
+  if (!place.ok) {
+    throw new Error("invalid location or birthday");
+  }
   if (!input.bestAlumnus && input.connectionNote.trim().length === 0) {
     throw new Error("connection note required");
   }
@@ -302,6 +308,10 @@ export async function addMember(
   const { data, error } = await supabase.rpc("admin_add_member", {
     p_first_name: firstName,
     p_surname: surname,
+    p_city: place.value.city,
+    p_country: place.value.country,
+    p_birth_day: place.value.birthDay,
+    p_birth_month: place.value.birthMonth,
     p_email: email,
     p_best_alumnus: input.bestAlumnus,
     p_connection_note: input.bestAlumnus ? null : input.connectionNote.trim(),

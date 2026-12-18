@@ -87,6 +87,9 @@ describe("my data and account deletion (M4 part 2)", () => {
         ('${expired}', 'Synthetic', 'M4D Expired', '+34600000053', null, null, true, null, 953, null, null),
         ('${admin}', 'Synthetic', 'M4D Admin', '+34600000054', null, null, true, null, 954, null, null),
         ('${bare}', 'Synthetic', 'M4D Bare', null, null, null, true, null, 955, null, null);
+      update public.people
+      set location_city = 'Synthetic City', location_country = 'Synthetic Country', birth_day = 7, birth_month = 3
+      where id = '${leaver}';
       insert into public.roles (person_id, role) values ('${admin}', 'admin');
       insert into public.emails (person_id, address, kind, is_primary) values
         ('${leaver}', '${one}', 'personal', true),
@@ -227,6 +230,9 @@ describe("my data and account deletion (M4 part 2)", () => {
     expect(data.person).toMatchObject({
       full_name: "Synthetic M4D Leaver",
       comments: "Synthetic comment",
+      location_city: "Synthetic City",
+      birth_day: 7,
+      birth_month: 3,
       member_number: 951,
     });
     expect(data.person).not.toHaveProperty("user_id");
@@ -287,6 +293,10 @@ describe("my data and account deletion (M4 part 2)", () => {
       full_name: "Deleted member",
       member_number: null,
       whatsapp_number: null,
+      location_city: null,
+      location_country: null,
+      birth_day: null,
+      birth_month: null,
       linkedin_url: null,
       private_area_url: null,
       connection_note: "Account deleted",
