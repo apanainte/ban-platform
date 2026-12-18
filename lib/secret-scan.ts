@@ -3,7 +3,7 @@ export type SecretFinding = {
   kind: string;
 };
 
-// A prefix on its own is not a key. The README names these prefixes, and
+// A prefix on its own is not a key. docs/PRD.md (M0) names these prefixes, and
 // .env.example keeps the values empty. A hit needs key material after the prefix.
 const patterns: { kind: string; regex: RegExp }[] = [
   { kind: "sk_live_", regex: /sk_live_[A-Za-z0-9]/ },
