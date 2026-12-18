@@ -24,7 +24,7 @@ The MVP is complete: milestones M0 to M7 are merged (the last on 2026-12-09). Th
 
 ## Stack
 
-Next.js on Vercel, Supabase (Postgres and Auth) in Frankfurt, Stripe in test mode, Vitest, GitHub Actions. Why, and the details: [ADR-006](docs/ADR.md#adr-006-the-stack) and "System reference" in [docs/ADR.md](docs/ADR.md).
+Next.js on Vercel (the demo only; production moves to Google Cloud Run, ADR-021), Supabase (Postgres and Auth) in Frankfurt, Stripe in test mode, Vitest, GitHub Actions. Why, and the details: [ADR-006](docs/ADR.md#adr-006-the-stack) and "System reference" in [docs/ADR.md](docs/ADR.md).
 
 ## Running it locally
 
