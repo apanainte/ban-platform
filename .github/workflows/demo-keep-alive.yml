@@ -8,6 +8,10 @@ on:
   schedule:
     - cron: "17 6 */3 * *"
   workflow_dispatch:
+  # TEMPORARY: lets the ping run on this pull request before the merge. Remove before merging.
+  pull_request:
+    paths:
+      - .github/workflows/demo-keep-alive.yml
 
 permissions: {}
 
