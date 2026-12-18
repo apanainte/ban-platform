@@ -74,7 +74,7 @@ Accepted, Andrei, 2026-12-05. For R11, R12, R18.
 
 Accepted, Andrei, 2026-12-05. Details under "System reference".
 - **Why:** a hobby project of about 2 hours a week, which a future board can take over.
-- **Decision:** Next.js on Vercel, Supabase (Postgres and Auth) in Frankfurt, Stripe, Vitest, GitHub Actions. A new framework, database, service or heavy dependency needs Andrei's OK.
+- **Decision:** Next.js on Vercel, Supabase (Postgres and Auth) in Frankfurt, Stripe, Vitest, GitHub Actions. Changing it needs Andrei's OK (AGENTS.md).
 - **Trade-off:** free plans, EU data, little to run; hosting for go-live is open (ADR-021).
 
 ### ADR-007. Where the database runs, and which checks run where
