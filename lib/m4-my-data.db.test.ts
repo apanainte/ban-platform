@@ -228,6 +228,8 @@ describe("my data and account deletion (M4 part 2)", () => {
     const { data, error } = await session.rpc("member_export_data");
     expect(error).toBeNull();
     expect(data.person).toMatchObject({
+      first_name: "Synthetic",
+      surname: "M4D Leaver",
       full_name: "Synthetic M4D Leaver",
       comments: "Synthetic comment",
       location_city: "Synthetic City",
@@ -290,6 +292,8 @@ describe("my data and account deletion (M4 part 2)", () => {
     }
 
     expect((await rows("people", "id", leaver))[0]).toMatchObject({
+      first_name: "Deleted",
+      surname: "member",
       full_name: "Deleted member",
       member_number: null,
       whatsapp_number: null,
