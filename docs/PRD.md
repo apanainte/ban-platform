@@ -7,54 +7,55 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 ## Rules for this file
 
 - **What, not how.** This file says what the platform does. How it is built, and why, is in [ADR.md](ADR.md). Neither repeats the other; they point to each other by number.
-- **Numbers are never reused.** Statuses: Built, Agreed, Proposed, Removed. Only Andrei moves a requirement to Agreed, and only Agreed ones are built.
+- **Numbers are never reused.** Statuses: Built, Agreed, Proposed, Deferred (agreed in principle, postponed; the index says why and until when), Removed. Only Andrei moves a requirement to Agreed, and only Agreed ones are built.
+- **Depends on** names the requirements that must be built first, or an outside need such as an account.
 - **Change with care.** A new requirement says which existing one it changes, and the index shows it under "Changed by". A removed one keeps its number with one line: date, reason, pull request. A pull request lists the numbers it adds, changes or removes.
 
 ## Requirements index
 
-| Number | Requirement | Status | Milestone | Changed by |
-|---|---|---|---|---|
-| R1 | Application form | Built | M2, PR 50 | R26, R27 (proposed) |
-| R2 | After sending | Built | M2 | |
-| R3 | Applying twice | Built | M2 | |
-| R4 | Review queue | Built | M2 | R27, R29 (proposed) |
-| R5 | Payment | Built | M3 | |
-| R6 | Add or extend by hand | Built | M3 | R26, R27, R28, R31 (proposed) |
-| R7 | Sign-in | Built | M3 | |
-| R8 | Not active | Built | M3 | |
-| R9 | Admins | Built | M2 | |
-| R9a | Who gets a sign-in link | Built | M7 | |
-| R10 | Profile | Built | M4 | R26, R32, R33 (proposed) |
-| R11 | Mailing lists | Built | M4 | R39 (proposed) |
-| R12 | WhatsApp community | Built | M4 | |
-| R13 | My data (GDPR) | Built | M4, M5 | R27, R32, R37 (proposed) |
-| R14 | Yearly renewal | Built | M3 | |
-| R15 | Payment events are safe to repeat | Built | M3 | |
-| R16 | Dashboard | Built | M5 | R29, R34 (proposed) |
-| R17 | Members table | Built | M5 | R26, R30, R40 (proposed) |
-| R18 | Lists and WhatsApp to-do | Built | M5 | R31 (proposed) |
-| R19 | Suspend and reactivate | Built | M5 | R31 (proposed) |
-| R20 | Export of active members | Built | M5 | R26 (proposed) |
-| R21 | Audit | Built | M5 | |
-| R22 | Emails | Built | M2, PR 42 | R26 (proposed) |
-| R23 | Import | Built | M6 | |
-| R24 | Link Stripe customers to people | Removed | | Removed on 2026-12-09 (PR 49), to come back after the testers' feedback; the text is in PR 48 |
-| R25 | Past payments from Stripe | Removed | | As R24 |
-| R26 | First name and surname | Proposed | Phase 1 | |
-| R27 | Location and birthday | Proposed | Phase 1 | |
-| R28 | Consent on Add member | Proposed | Phase 1 | |
-| R29 | Admin side menu | Proposed | Phase 1 | |
-| R30 | Members list with pages and a page per member | Proposed | Phase 1 | |
-| R31 | Member page and payments page | Proposed | Phase 1 | |
-| R32 | My Account | Proposed | Phase 1 | |
-| R33 | Add an email | Proposed | Phase 1 | |
-| R34 | Events for admins | Proposed | Phase 2 | |
-| R35 | Events for members | Proposed | Phase 2 | |
-| R36 | My Events | Proposed | Phase 2 | |
-| R37 | Privacy settings | Proposed | Phase 3 | |
-| R38 | Members directory | Proposed | Phase 3 | |
-| R39 | Interest groups | Proposed | Phase 3 | |
-| R40 | Channels overview for admins | Proposed | Phase 3 | |
+| Number | Requirement | Status | Milestone | Depends on | Changed by |
+|---|---|---|---|---|---|
+| R1 | Application form | Built | M2, PR 50 | none | R26, R27 (proposed) |
+| R2 | After sending | Built | M2 | R1, R22 | |
+| R3 | Applying twice | Built | M2 | R1, R2 | |
+| R4 | Review queue | Built | M2 | R1, R9, R22 | R27, R29 (proposed) |
+| R5 | Payment | Built | M3 | R4, R7 | |
+| R6 | Add or extend by hand | Built | M3 | R9, R21 | R26, R27, R28, R31 (proposed) |
+| R7 | Sign-in | Built | M3 | none | |
+| R8 | Not active | Built | M3 | R7 | |
+| R9 | Admins | Built | M2 | none | |
+| R9a | Who gets a sign-in link | Built | M7 | R7 | |
+| R10 | Profile | Built | M4 | R7 | R26, R32, R33 (proposed) |
+| R11 | Mailing lists | Built | M4 | R7 | R39 (proposed) |
+| R12 | WhatsApp community | Built | M4 | R7 | |
+| R13 | My data (GDPR) | Built | M4, M5 | R7 | R27, R32, R37 (proposed) |
+| R14 | Yearly renewal | Built | M3 | R5 | |
+| R15 | Payment events are safe to repeat | Built | M3 | R5 | |
+| R16 | Dashboard | Built | M5 | R9 | R29, R34 (proposed) |
+| R17 | Members table | Built | M5 | R9 | R26, R30, R40 (proposed) |
+| R18 | Lists and WhatsApp to-do | Built | M5 | R11, R12, R17 | R31 (proposed) |
+| R19 | Suspend and reactivate | Built | M5 | R9, R21 | R31 (proposed) |
+| R20 | Export of active members | Built | M5 | R17, R21 | R26 (proposed) |
+| R21 | Audit | Built | M5 | R9 | |
+| R22 | Emails | Built | M2, PR 42 | none | R26 (proposed) |
+| R23 | Import | Built | M6 | R6 | |
+| R24 | Link Stripe customers to people | Deferred | Later | R5, R23, BAN's Stripe account | Removed on 2026-12-09 (PR 49), now Deferred: waits for the switch to BAN's Stripe account and the real database. The text is in PR 48 |
+| R25 | Past payments from Stripe | Deferred | Later | R24 | As R24 |
+| R26 | First name and surname | Proposed | Phase 1 | none | |
+| R27 | Location and birthday | Proposed | Phase 1 | none | |
+| R28 | Consent on Add member | Proposed | Phase 1 | R6 | |
+| R29 | Admin side menu | Proposed | Phase 1 | none | |
+| R30 | Members list with pages and a page per member | Proposed | Phase 1 | R17, R29 | |
+| R31 | Member page and payments page | Proposed | Phase 1 | R30 | |
+| R32 | My Account | Proposed | Phase 1 | R10 | |
+| R33 | Add an email | Proposed | Phase 1 | R32 | |
+| R34 | Events for admins | Proposed | Phase 2 | R29 | |
+| R35 | Events for members | Proposed | Phase 2 | R34 | |
+| R36 | My Events | Proposed | Phase 2 | R35 | |
+| R37 | Privacy settings | Proposed | Phase 3 | R32 | |
+| R38 | Members directory | Proposed | Phase 3 | R27, R37 | |
+| R39 | Interest groups | Proposed | Phase 3 | R37, R35 | |
+| R40 | Channels overview for admins | Proposed | Phase 3 | R30, R39 | |
 
 
 ## The problem
@@ -303,7 +304,7 @@ Not numbered until they are specified.
 
 - **Sign-in with LinkedIn or Facebook.** Needs developer apps owned by BAN, and a design that keeps R9a: sign-in accounts never hold a real address. See ADR-013.
 - **New statuses** such as paused or fees due: after the board answers on a grace period ([go-live-decisions.md](go-live-decisions.md), question 1) and says what "paused" means.
-- **BAN's Stripe account, linking Stripe customers and past payments** (R24 and R25, text in PR 48), with the move to the real database. Paid events follow.
+- **BAN's Stripe account, linking Stripe customers and past payments** (R24 and R25, Deferred; text in PR 48), with the move to the real database. Paid events follow.
 - **Connecting the BEST Private Area:** BEST has no known API. Until it has one, the optional link (R1) stays.
 - **Vouching by three members:** each named member gets a link to confirm. Low priority (Andrei, 2026-12-18); needs the directory (R38). WhatsApp messages need the WhatsApp Business API, so email first.
 - **Dropped: a "Needs you" ticket box** on the dashboard (Andrei, 2026-12-18): hard to build robustly and to extend as automations grow. R40 and the to-do lists (R18) cover it.

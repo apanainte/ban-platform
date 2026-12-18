@@ -75,6 +75,7 @@ Accepted, Andrei, 2026-12-05. For R11, R12, R18.
 Accepted, Andrei, 2026-12-05. Details under "System reference".
 - **Why:** a hobby project of about 2 hours a week, which a future board can take over.
 - **Decision:** Next.js on Vercel, Supabase (Postgres and Auth) in Frankfurt, Stripe, Vitest, GitHub Actions. Changing it needs Andrei's OK (AGENTS.md).
+- **Vercel is for the demo only** (Andrei, 2026-12-18). Production moves to Google Cloud Run in BAN's Google Workspace; that move still has to be planned (ADR-021).
 - **Trade-off:** free plans, EU data, little to run; hosting for go-live is open (ADR-021).
 
 ### ADR-007. Where the database runs, and which checks run where
@@ -116,7 +117,7 @@ Accepted, 2026-12-05 (M3). For R5, R14, R15.
   - `invoice.paid` moves the end date; the person comes from the subscription's `person_id` metadata. A payment is identified by its invoice ID (API `2026-11-18` puts no payment intent on it). Member numbers come from `member_number_seq`.
   - The webhook checks the signature (400 if wrong) and makes every change, with the event's ID in `stripe_events`, in one transaction. Tests sign events locally with `generateTestHeaderString`.
   - Test keys only (`sk_test_`) until go-live; every Stripe call refuses any other key.
-- **Trade-off:** renewals need no board action; subscriptions made outside our Checkout, such as BAN's existing ones, don't reach the right person until they are linked (R24, removed for now).
+- **Trade-off:** renewals need no board action; subscriptions made outside our Checkout, such as BAN's existing ones, don't reach the right person until they are linked (R24, deferred).
 
 ### ADR-013. Magic link only; sign-in accounts never hold a real address
 
@@ -172,7 +173,7 @@ Proposed, 2026-12-18. For R37, R38.
 ### ADR-021. Hosting and backups for production
 
 Proposed to the board, 2026-12-09. Options and costs: [go-live-decisions.md](go-live-decisions.md), questions 3 and 4.
-- **Proposal:** free hosting on BAN's Google Workspace at members.bestalumni.net, Supabase's free plan and a nightly copy of the data on BAN's Google Drive; the paid database (about €280 a year) is the fallback. The code runs on either by configuration only.
+- **Proposal:** free hosting on Google Cloud Run in BAN's Google Workspace at members.bestalumni.net (the steps are in [deploy.md](deploy.md), "Going live"), Supabase's free plan and a nightly copy of the data on BAN's Google Drive; the paid database (about €280 a year) is the fallback. The code runs on either by configuration only.
 - **Risk of the free database:** it pauses after 7 days without activity until someone restores it; the demo did (2026-12-18). Production on Free needs a small daily job that keeps it active, or the paid plan.
 
 ## System reference
@@ -181,7 +182,7 @@ What is built today, for anyone changing it. The decisions above explain why.
 
 ### Stack (confirmed by Andrei, 2026-12-05)
 
-- **Next.js** (App Router, TypeScript), hosted on **Vercel** (free plan, `*.vercel.app` address). The free plan is for personal, non-commercial use: it fits the demo, and hosting for going live is decided then (ADR-021).
+- **Next.js** (App Router, TypeScript), hosted on **Vercel** (free plan, `*.vercel.app` address). The free plan is for personal, non-commercial use: it fits the demo only. Production hosting: ADR-021.
 - **Supabase**: Postgres and Auth (magic link), project in the **EU (Frankfurt)** region. Row-level security on every table.
 - **Stripe** in test mode: Checkout in subscription mode, the Customer Portal, a webhook.
 - **Vitest** for tests.
