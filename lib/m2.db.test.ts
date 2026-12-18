@@ -258,12 +258,6 @@ begin
   auth_admin := public.is_admin();
   perform set_config('role', 'postgres', true);
 
-  update public.people
-  set user_id = '40000000-0000-4000-8000-000000000004'
-  where id = (
-    select person_id from public.emails where address = 'synthetic.person.04@example.com'
-  );
-
   insert into public.person_auth_users (user_id, person_id)
   select '40000000-0000-4000-8000-000000000004', person_id
   from public.emails
@@ -284,12 +278,6 @@ begin
     select person_id from public.emails where address = 'synthetic.person.04@example.com'
   );
   perform set_config('role', 'postgres', true);
-
-  update public.people
-  set user_id = null
-  where id = (
-    select person_id from public.emails where address = 'synthetic.person.04@example.com'
-  );
 
   delete from public.person_auth_users
   where user_id = '40000000-0000-4000-8000-000000000004';
@@ -442,10 +430,6 @@ describe("apply, review and admin sign-in", () => {
     }
     await secret.from("local_groups").delete().eq("name", newGroup);
     await secret.from("outbox").delete().in("to_address", createdEmails);
-    await secret
-      .from("people")
-      .update({ user_id: "10000000-0000-4000-8000-000000000001" })
-      .eq("id", "20000000-0000-4000-8000-000000000001");
   });
 
   it("puts a new application in the queue and the received email in the outbox", async () => {

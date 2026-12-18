@@ -205,15 +205,6 @@ describe("sign-in and the person state", () => {
     const personId = pid(2);
     const personal = emailOf(2);
     const ban = "synthetic.person.02@bestalumni.net";
-    const { data: before, error: beforeError } = await secret
-      .from("people")
-      .select("user_id")
-      .eq("id", personId)
-      .single();
-    if (beforeError) {
-      throw beforeError;
-    }
-
     expect(await requestSignInLink(secret, ban)).toEqual({ sent: true });
     const first = await sessionFor(secret, personal);
     const second = await sessionFor(secret, ban);
@@ -229,16 +220,6 @@ describe("sign-in and the person state", () => {
     expect(await own(first)).toEqual([personId]);
     expect(await own(second)).toEqual([personId]);
     expect(await own(first)).toEqual([personId]);
-
-    const { data: after, error: afterError } = await secret
-      .from("people")
-      .select("user_id")
-      .eq("id", personId)
-      .single();
-    if (afterError) {
-      throw afterError;
-    }
-    expect(after?.user_id).toBe(before?.user_id);
 
     const { count, error: linkError } = await secret
       .from("person_auth_users")

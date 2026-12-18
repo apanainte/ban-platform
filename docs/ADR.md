@@ -33,6 +33,7 @@ The decisions behind the platform, MVP and production. The stack, the environmen
 | ADR-019 | Event images in Supabase Storage | Proposed | R34 |
 | ADR-020 | Privacy enforced in the database | Proposed | R37, R38 |
 | ADR-021 | Hosting and backups for production | Proposed | go-live |
+| ADR-023 | A daily database job deletes what is kept too long | Proposed | R41 |
 
 ## Accepted decisions
 
@@ -184,6 +185,13 @@ Proposed to the board, 2026-12-09. Options and costs: [go-live-decisions.md](go-
 - **Proposal:** free hosting on Google Cloud Run in BAN's Google Workspace at members.bestalumni.net (the steps are in [deploy.md](deploy.md), "Going live"), Supabase's free plan and a nightly copy of the data on BAN's Google Drive; the paid database (about €280 a year) is the fallback. The code runs on either by configuration only.
 - **Risk of the free database:** it pauses after 7 days without activity until someone restores it; the demo did (2026-12-18). Production on Free needs a small daily job that keeps it active, or the paid plan.
 
+### ADR-023. A daily database job deletes what is kept too long
+
+Proposed, 2026-12-18. For R41.
+- **Options:** a daily job inside the database (Supabase's `pg_cron`); a scheduled GitHub Actions workflow calling a function, as in ADR-022; an admin button.
+- **Proposal:** `pg_cron` runs one `security definer` function each night, which reuses the account deletion code (ADR-014) and the periods R41 sets. It needs no secret outside the database and runs wherever the database runs.
+- **Trade-off:** `pg_cron` must be turned on in each Supabase project, and the job is tested only on the local stack; an admin button would forget to run.
+
 ## System reference
 
 What is built today, for anyone changing it. The decisions above explain why.
@@ -229,7 +237,7 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 
 | Table | What it holds |
 |---|---|
-| `people` | One row per person: member number (sequential, kept from BAN's list on import), name, WhatsApp number (E.164), LinkedIn URL, BEST Private Area link, BEST alumnus (yes or no), how they are connected (anyone may answer, R1), comments from the form, admin note, the Stripe customer ID (stored at the first Pay click) |
+| `people` | One row per person: member number (sequential, kept from BAN's list on import), name, WhatsApp number (E.164), LinkedIn URL, BEST Private Area link, BEST alumnus (yes or no), how they are connected (anyone may answer, R1), comments from the form, the Stripe customer ID (stored at the first Pay click). The unused admin note and the old login column were dropped on 2026-12-18 (R13); sign-ins are in `person_auth_users` |
 | `person_auth_users` | Which Supabase Auth user belongs to which person and which of their emails (`email_id`): one Auth user per email row, at an internal `@users.invalid` address (since M7, ADR-013) |
 | `sign_in_link_sends` | When a sign-in link was sent to each email row, for the limit of one a minute and five an hour (since M7) |
 | `applications` | The application: date, status, which admin reviewed it and when. The rejection reason is only in `audit_log`, which only admins read |

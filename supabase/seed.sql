@@ -65,24 +65,16 @@ values
 -- 20 is an imported membership. Everyone else is an active member.
 insert into public.people (
   id,
-  user_id,
   member_number,
   full_name,
   whatsapp_number,
   linkedin_url,
   private_area_url,
   best_alumnus,
-  connection_note,
-  admin_note
+  connection_note
 )
 select
   pg_temp.pid(i),
-  case
-    when i = 1 then '10000000-0000-4000-8000-000000000001'::uuid
-    when i = 2 then '10000000-0000-4000-8000-000000000002'::uuid
-    when i = 8 then '10000000-0000-4000-8000-000000000008'::uuid
-    else null
-  end,
   case
     when i <= 2 then i
     when i >= 6 then i - 3
@@ -110,19 +102,16 @@ select
   case
     when i = 15 then 'A guest of a local group during a project week.'
     else null
-  end,
-  case
-    when i = 6 then 'Suspended after a board decision. Synthetic note.'
-    else null
   end
 from generate_series(1, 50) as i;
 
 -- Login ids for the row-level checks. Sign-in adds further rows and does not
 -- replace these.
 insert into public.person_auth_users (user_id, person_id)
-select user_id, id
-from public.people
-where user_id is not null;
+values
+  ('10000000-0000-4000-8000-000000000001', pg_temp.pid(1)),
+  ('10000000-0000-4000-8000-000000000002', pg_temp.pid(2)),
+  ('10000000-0000-4000-8000-000000000008', pg_temp.pid(8));
 
 insert into public.emails (person_id, address, kind, is_primary)
 select

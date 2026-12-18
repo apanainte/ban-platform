@@ -28,7 +28,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R10 | Profile | Built | M4 | R7 | R26, R32, R33 (proposed) |
 | R11 | Mailing lists | Built | M4 | R7 | R39 (proposed) |
 | R12 | WhatsApp community | Built | M4 | R7 | |
-| R13 | My data (GDPR) | Built | M4, M5 | R7 | R27, R32, R37 (proposed) |
+| R13 | My data (GDPR) | Built | M4, M5 | R7 | R27, R32, R37, R41 (proposed); admin note dropped, 2026-12-18 |
 | R14 | Yearly renewal | Built | M3 | R5 | |
 | R15 | Payment events are safe to repeat | Built | M3 | R5 | |
 | R16 | Dashboard | Built | M5 | R9 | R29, R34 (proposed) |
@@ -56,6 +56,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R38 | Members directory | Proposed | Phase 3 | R27, R37 | |
 | R39 | Interest groups | Proposed | Phase 3 | R37, R35 | |
 | R40 | Channels overview for admins | Proposed | Phase 3 | R30, R39 | |
+| R41 | Keep personal data only as long as needed | Proposed | Phase 1 | R13; the board sets the periods | |
 
 
 ## The problem
@@ -182,7 +183,7 @@ How BAN's current statuses map, for the import (R23):
 - **R11. Mailing lists.** The member sees BAN's mailing lists (name, address, description) and turns each on or off. The platform records the choice; admins add and remove people in Google Groups (R18).
 - **R12. WhatsApp community.** Only active members see the invite link. Opening it records "invite opened" with the date.
 - **R13. My data (GDPR).** The member can:
-  - download everything stored about them as a JSON file, admin notes and emails written to them included, but not the audit log or the payment events;
+  - download everything stored about them as a JSON file, emails written to them included, but not the audit log or the payment events;
   - turn off every mailing list with one click;
   - delete their account (Andrei's decisions, 2026-12-06 and 2026-12-07):
     - **Stripe first.** Every live subscription is cancelled at once, with no refund. If Stripe fails, nothing changes and the page asks them to try again later.
@@ -261,7 +262,7 @@ Every requirement that adds personal data also covers the data download and acco
 - **R26. First name and surname.** The apply form (R1), Add member (R6), the profile (R10), the admin pages, the CSV exports (R20) and the emails (R22) use a first name and a surname in place of one full name. Existing people are split once by the migration, the last word becoming the surname, and an admin can correct it (Andrei, 2026-12-18). Emails greet by first name. The import (R23) already reads "First names" and "Surname" separately. Replaces the line in R1 that leaves the split out.
   - Done when: an application with first name and surname stores both, admins and the CSV exports show "First Surname", my-data has both, and an empty first name or surname is refused.
   - Open: is a surname required for everyone? Some people have one name.
-- **R27. Current location and birthday.** Asked on the apply form and on Add member, shown in the review queue, editable by the member (R32). The import (R23) leaves them empty. Both are required (Andrei, 2026-12-18). Location is a city and a country. The birthday is a day and a month; no year is asked or stored. Nationality is not asked: BAN has no use for it (BAN president, via Andrei, 2026-12-18). The consent text (R1) says why each is kept; for the birthday: "to send you a birthday greeting". Adds to the fields of R1. The greeting email itself is not a requirement yet.
+- **R27. Current location and birthday.** Asked on the apply form and on Add member, shown in the review queue, editable by the member (R32). The import (R23) leaves them empty. Both are required (Andrei, 2026-12-18). Location is a city and a country. The birthday is a day and a month; no year is asked or stored. Nationality is not asked: BAN has no use for it (BAN president, via Andrei, 2026-12-18). The consent text (R1) says why each is kept; for the birthday: "to send you a birthday greeting"; for the location: "so members can find BAN members near them" (wording to confirm with the board). Adds to the fields of R1. The greeting email itself is not a requirement yet.
   - Done when: an application without location, day or month is refused, and an impossible date (31 April) too; 29 February is accepted; no year is stored; the fields are shown to admins, in my-data, and cleared when the account is deleted (R13).
 - **R28. Consent on Add member.** Add member (R6) has a required checkbox: "I have this person's written consent to add them." Ticking it writes a consent row naming the admin, and the audit log (R21).
   - Done when: Add member is refused without the tick; with it, the consent row and the audit row exist.
@@ -272,10 +273,19 @@ Every requirement that adds personal data also covers the data download and acco
   - "Paused" and other new statuses wait for the board (see Later; Andrei, 2026-12-18).
 - **R31. Member page and payments page.** Each person has a page at `/admin/members/<id>`, opened from the members list: details, emails, local groups, the group and community ticks (R18), suspend and reactivate (R19). Recording a payment and setting the end date (R6) move to `/admin/members/<id>/payments`. The search by email on `/admin/people` is replaced by these pages.
   - Done when: a payment recorded on the payments page shows on the member page and in the audit log; the member page has no payment form; an email address never appears in an admin URL.
-- **R32. My Account.** A button at the top right, with the member's first name, opens My Account. It replaces the Profile page (R10) and adds: location and birthday (R27), a LinkedIn profile URL, an Instagram profile URL and the BEST Private Area link, all editable. The membership, its end date and the payments stay on the Membership page.
+- **R32. My Account.** A button at the top right, with the member's first name, opens My Account. It replaces the Profile page (R10) and adds: location and birthday (R27), a LinkedIn profile URL and the BEST Private Area link, all editable. No Instagram URL: no requirement uses it (data minimisation, Andrei, 2026-12-18). The membership, its end date and the payments stay on the Membership page.
   - Done when: each field saves and shows after a reload, and appears in my-data (R13).
 - **R33. Add an email.** A member adds an email in My Account. It can sign in only after the member opens a link sent to that address, valid for 24 hours. Replaces the R10 rule that a member can't add an email, which held only because the platform sent no email then.
   - Done when: a new email can't sign in before its link is opened, can after, and an expired or reused link is refused; an address that belongs to another person is refused with the same answer as a new one, so it reveals nothing.
+
+- **R41. Keep personal data only as long as needed** (GDPR data minimisation, Andrei, 2026-12-18). Changes R13, which today only lets an active member delete themselves.
+  - **People who never became or stopped being members** are emptied, as account deletion does it (R13, without the Stripe step when nothing is live), after a period in that state: rejected, applied and never reviewed, accepted and never paid, expired, cancelled. Each emptying is in the audit log, without details. Suspended people are kept until an admin decides.
+  - **Emails in the outbox** are deleted 12 months after they were sent, failed or skipped.
+  - **Sign-in link times** are deleted once they no longer count for the limit (R9a).
+  - **Local groups** that no person uses and that have no other spellings are deleted.
+  - **Payments** keep amount, date and invoice, without personal data (R13), for the period the board sets for accounting.
+  - Open, for the board: the period for each state (proposed: 12 months after rejection, expiry or the last unanswered step) and for payments. The board's GDPR person signs these off before real data goes in.
+  - Done when: a synthetic person past the period in each state above is emptied and one before it is not; an active or suspended member is never touched; outbox rows and sign-in times past their period are gone; payments stay.
 
 ### Phase 2: events
 
