@@ -1,7 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import type Stripe from "stripe";
+import { requestAddEmail, type AddEmailRequest } from "@/lib/add-email";
 import { requireStates } from "@/lib/guard";
 import {
   loadMemberEmails,
@@ -12,6 +14,7 @@ import {
 import { emailRemoval, validateProfile } from "@/lib/member-profile";
 import { deleteAccount } from "@/lib/my-data";
 import { openCustomerPortal, type PortalClient, type PortalResult } from "@/lib/portal";
+import { sendSignInMail, signInMailShouldSend } from "@/lib/sign-in";
 import { requireSiteUrl } from "@/lib/site";
 import { createStripe, subscriptionClient } from "@/lib/stripe";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
@@ -104,6 +107,36 @@ export async function removeEmailAction(formData: FormData) {
   redirect(`${profilePath}?saved=removed`);
 }
 
+// R33. The address waits until the link sent to it is opened.
+export async function addEmailAction(formData: FormData) {
+  const session = await requireStates(["active"]);
+  const supabase = await createSupabaseServerClient();
+  let result: AddEmailRequest;
+  try {
+    result = await requestAddEmail({
+      member: supabase,
+      rawAddress: text(formData, "address"),
+      firstName: session.firstName,
+      siteUrl: requireSiteUrl(),
+      shouldSend: (address) => signInMailShouldSend(address, process.env.SMTP_HOST),
+      // After the answer, like a sign-in link, so a free address is not
+      // slower than a taken one.
+      send: async (mail) => {
+        after(() => sendAddEmailMail(mail));
+      },
+    });
+  } catch (error) {
+    fail("add email", error instanceof Error ? error.name : "error", `${profilePath}?error=add_email`);
+  }
+  if (result === "invalid") {
+    redirect(`${profilePath}?error=add_email_invalid`);
+  }
+  if (result === "too_many") {
+    redirect(`${profilePath}?error=add_email_too_many`);
+  }
+  redirect(`${profilePath}?saved=add_email`);
+}
+
 export async function openPortalAction() {
   const session = await requireStates(["active"]);
   const supabase = await createSupabaseServerClient();
@@ -185,6 +218,14 @@ export async function openWhatsAppAction() {
     fail("whatsapp", error.message, `${whatsappPath}?error=save`);
   }
   redirect(url);
+}
+
+async function sendAddEmailMail(mail: { to: string; subject: string; text: string }) {
+  try {
+    await sendSignInMail(mail);
+  } catch (error) {
+    console.error("add email link not sent", error instanceof Error ? error.name : "error");
+  }
 }
 
 function text(formData: FormData, name: string): string {

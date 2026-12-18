@@ -168,6 +168,7 @@ Accepted, 2026-12-18, with Phase 1 (Andrei). For R33.
 - **Options:** Supabase Auth's change-of-email flow; our own one-use token, stored hashed, sent by our SMTP.
 - **Decision:** our own token: Supabase's flow puts the real address on the Auth user, which ADR-013 rules out.
 - **Trade-off:** one more table and flow to test.
+- **Built as:** `email_confirmations` keeps the waiting address with the sha-256 hash of a random token, for 24 hours. The link opens a page with a button, so a mail scanner that only opens links does not use it up. The page answers the same whether or not the address is free, and the link is sent after the answer, as for sign-in (ADR-013). At most 5 waiting links per member per day.
 
 ### ADR-019. Event images in Supabase Storage
 
@@ -240,6 +241,7 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 |---|---|
 | `people` | One row per person: member number (sequential, kept from BAN's list on import), first name and surname (ADR-016), city and country, birthday as day and month with no year (R27), WhatsApp number (E.164), LinkedIn URL, BEST Private Area link, BEST alumnus (yes or no), how they are connected (anyone may answer, R1), comments from the form, the Stripe customer ID (stored at the first Pay click). The unused admin note and the old login column were dropped on 2026-12-18 (R13); sign-ins are in `person_auth_users` |
 | `person_auth_users` | Which Supabase Auth user belongs to which person and which of their emails (`email_id`): one Auth user per email row, at an internal `@users.invalid` address (since M7, ADR-013) |
+| `email_confirmations` | An address a member asked to add, waiting for its link to be opened: the hash of the link token and when it expires (R33, ADR-018). Deleted when used or past its 24 hours |
 | `sign_in_link_sends` | When a sign-in link was sent to each email row, for the limit of one a minute and five an hour (since M7) |
 | `applications` | The application: date, status, which admin reviewed it and when. The rejection reason is only in `audit_log`, which only admins read |
 | `emails` | Several per person, one primary; the sign-in identity. Each has a kind: `personal` or `ban` (an @bestalumni.net address) |
