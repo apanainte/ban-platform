@@ -20,7 +20,8 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 // through the member_ database functions, which find the person from the
 // session again and take no person id from the form.
 
-const profilePath = "/members/profile";
+const profilePath = "/members/account";
+const membershipPath = "/members";
 const listsPath = "/members/lists";
 const whatsappPath = "/members/whatsapp";
 const myDataPath = "/members/my-data";
@@ -40,6 +41,12 @@ export async function updateProfileAction(formData: FormData) {
     {
       firstName: text(formData, "firstName"),
       surname: text(formData, "surname"),
+      city: text(formData, "city"),
+      country: text(formData, "country"),
+      birthDay: text(formData, "birthDay"),
+      birthMonth: text(formData, "birthMonth"),
+      linkedinUrl: text(formData, "linkedinUrl"),
+      privateAreaUrl: text(formData, "privateAreaUrl"),
       whatsapp: text(formData, "whatsapp"),
       localGroups: text(formData, "localGroups"),
     },
@@ -53,6 +60,12 @@ export async function updateProfileAction(formData: FormData) {
     p_surname: parsed.value.surname,
     p_whatsapp: parsed.value.whatsapp,
     p_local_group_names: parsed.value.localGroupNames,
+    p_city: parsed.value.city,
+    p_country: parsed.value.country,
+    p_birth_day: parsed.value.birthDay,
+    p_birth_month: parsed.value.birthMonth,
+    p_linkedin_url: parsed.value.linkedinUrl,
+    p_private_area_url: parsed.value.privateAreaUrl,
   });
   if (saveError) {
     fail("profile", saveError.message, `${profilePath}?error=save`);
@@ -102,10 +115,10 @@ export async function openPortalAction() {
       siteUrl: requireSiteUrl(),
     });
   } catch (error) {
-    fail("portal", error instanceof Error ? error.message : "error", `${profilePath}?error=portal`);
+    fail("portal", error instanceof Error ? error.message : "error", `${membershipPath}?error=portal`);
   }
   if (!result.ok) {
-    fail("portal", result.reason, `${profilePath}?error=portal`);
+    fail("portal", result.reason, `${membershipPath}?error=portal`);
   }
   redirect(result.url);
 }

@@ -11,6 +11,7 @@ export type SignedInPerson = PersonView & {
   signedIn: true;
   userId: string;
   personId: string;
+  firstName: string;
   fullName: string;
   email: string;
   isAdmin: boolean;
@@ -66,7 +67,7 @@ export async function readPersonState(
 
   const [{ data: person, error: personError }, membershipResult, applicationResult, adminResult] =
     await Promise.all([
-      secret.from("people").select("full_name").eq("id", personId).single(),
+      secret.from("people").select("first_name, full_name").eq("id", personId).single(),
       secret
         .from("memberships")
         .select("status, ends_at")
@@ -120,6 +121,7 @@ export async function readPersonState(
     signedIn: true,
     userId: user.id,
     personId,
+    firstName: person.first_name,
     fullName: person.full_name,
     email,
     isAdmin: adminResult.data === true,

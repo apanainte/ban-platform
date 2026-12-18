@@ -3,11 +3,19 @@ import { whatsappInviteUrl } from "./member-area";
 import { emailRemoval, validateProfile } from "./member-profile";
 import { openCustomerPortal, portalConfiguration, type PortalClient } from "./portal";
 
-describe("validateProfile (R10)", () => {
+describe("validateProfile (My Account, R32)", () => {
   const draft = {
     firstName: " Synthetic ",
     surname: "Member  Two",
-    whatsapp: "0034 600 000 041", localGroups: "Synthetic Group" };
+    whatsapp: "0034 600 000 041",
+    localGroups: "Synthetic Group",
+    city: "Synthetic City",
+    country: "Synthetic Country",
+    birthDay: "29",
+    birthMonth: "2",
+    linkedinUrl: "",
+    privateAreaUrl: " https://private-area.example.com/u/synthetic ",
+  };
 
   it("trims both name parts and stores the phone in E.164, as the application form does", () => {
     expect(validateProfile(draft, true)).toEqual({
@@ -15,7 +23,31 @@ describe("validateProfile (R10)", () => {
       value: {
         firstName: "Synthetic",
         surname: "Member Two",
-        whatsapp: "+34600000041", localGroupNames: ["Synthetic Group"] },
+        whatsapp: "+34600000041",
+        localGroupNames: ["Synthetic Group"],
+        city: "Synthetic City",
+        country: "Synthetic Country",
+        birthDay: 29,
+        birthMonth: 2,
+        linkedinUrl: null,
+        privateAreaUrl: "https://private-area.example.com/u/synthetic",
+      },
+    });
+  });
+
+  it("requires the location and birthday, and checks the two links (R32)", () => {
+    expect(validateProfile({ ...draft, city: " " }, true)).toEqual({ ok: false, problem: "place" });
+    expect(validateProfile({ ...draft, birthDay: "31", birthMonth: "6" }, true)).toEqual({
+      ok: false,
+      problem: "place",
+    });
+    expect(validateProfile({ ...draft, linkedinUrl: "https://example.com/me" }, true)).toEqual({
+      ok: false,
+      problem: "linkedin",
+    });
+    expect(validateProfile({ ...draft, privateAreaUrl: "not a link" }, true)).toEqual({
+      ok: false,
+      problem: "private_area",
     });
   });
 
@@ -106,7 +138,7 @@ describe("openCustomerPortal (R10)", () => {
     expect(create).toHaveBeenCalledWith({
       customer: "cus_m4",
       configuration: "bpc_ban",
-      return_url: "https://site.example.com/members/profile",
+      return_url: "https://site.example.com/members",
     });
   });
 

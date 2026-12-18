@@ -81,3 +81,15 @@ body:has(.admin-shell) {
   flex: 1;
   min-width: 0;
 }
+
+/* My Account: the first name at the top right (R32). */
+.account-button {
+  float: right;
+  display: flex;
+  gap: 0.8rem;
+  align-items: baseline;
+}
+
+.account-button form {
+  display: inline;
+}

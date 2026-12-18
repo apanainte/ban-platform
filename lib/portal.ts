@@ -59,7 +59,7 @@ export async function openCustomerPortal(input: {
   const session = await input.stripe.billingPortal.sessions.create({
     customer: input.customerId,
     configuration,
-    return_url: `${input.siteUrl}/members/profile`,
+    return_url: `${input.siteUrl}/members`,
   });
   return { ok: true, url: session.url };
 }

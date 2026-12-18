@@ -1,18 +1,41 @@
-import { cleanName, nameError, normaliseWhatsApp, parseLocalGroups } from "./application";
+import {
+  cleanName,
+  nameError,
+  normaliseLinkedIn,
+  normalisePrivateArea,
+  normaliseWhatsApp,
+  parseLocalGroups,
+} from "./application";
+import {
+  validateLocationBirthday,
+  type LocationBirthday,
+  type LocationBirthdayDraft,
+} from "./location-birthday";
 
-// Rules for the member profile (R10). The database checks them again in
-// member_update_profile and member_remove_email.
+// Rules for My Account (R32, which replaced the profile of R10). The
+// database checks them again in member_update_profile and member_remove_email.
 
-export type ProfileDraft = {
+export type ProfileDraft = LocationBirthdayDraft & {
+  linkedinUrl: string;
+  privateAreaUrl: string;
   firstName: string;
   surname: string;
   whatsapp: string;
   localGroups: string;
 };
 
-export type ProfileProblem = "name" | "whatsapp" | "groups" | "group_list";
+export type ProfileProblem =
+  | "name"
+  | "whatsapp"
+  | "groups"
+  | "group_list"
+  | "place"
+  | "linkedin"
+  | "private_area";
 
-export type ValidProfile = {
+export type ValidProfile = LocationBirthday & {
+  linkedinUrl: string | null;
+  privateAreaUrl: string | null;
   firstName: string;
   surname: string;
   whatsapp: string;
@@ -39,7 +62,22 @@ export function validateProfile(
   if (bestAlumnus && localGroupNames.length === 0) {
     return { ok: false, problem: "groups" };
   }
-  return { ok: true, value: { firstName, surname, whatsapp, localGroupNames } };
+  const place = validateLocationBirthday(draft);
+  if (!place.ok) {
+    return { ok: false, problem: "place" };
+  }
+  const linkedinUrl = normaliseLinkedIn(draft.linkedinUrl);
+  if (linkedinUrl === undefined) {
+    return { ok: false, problem: "linkedin" };
+  }
+  const privateAreaUrl = normalisePrivateArea(draft.privateAreaUrl);
+  if (privateAreaUrl === undefined) {
+    return { ok: false, problem: "private_area" };
+  }
+  return {
+    ok: true,
+    value: { firstName, surname, whatsapp, localGroupNames, ...place.value, linkedinUrl, privateAreaUrl },
+  };
 }
 
 export type MemberEmail = {

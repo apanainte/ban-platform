@@ -11,6 +11,7 @@ function session(state: GateState): PersonSession {
     signedIn: true,
     userId: "user-1",
     personId,
+    firstName: "Synthetic",
     fullName: "Synthetic Person 05",
     email: "synthetic.person.05@example.com",
     isAdmin: false,
