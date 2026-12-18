@@ -9,6 +9,10 @@ export const consentVersion = "2026-12-18";
 export const consentStatement =
   "I agree that BAN keeps my name, email, WhatsApp number, local groups and my other answers on this form (LinkedIn profile, BEST Private Area link, how I am connected to BEST, comments) so an admin can review my membership application. BAN also keeps my city and country, so members can find BAN members near them, and my birthday (day and month, no year), to send me a birthday greeting. Admins of BAN can see this. The platform does not fetch my LinkedIn or Private Area profile.";
 
+// R28: the box an admin ticks on Add member.
+export const addMemberConsentStatement = "I have this person's written consent to add them.";
+export const addMemberConsentVersion = "2026-12-18";
+
 export const statutesUrl = "https://www.bestalumni.net/about-us";
 
 // The second box on the form, as on the old Google Form: the statutes and the fee.

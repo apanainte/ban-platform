@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { loadPayments } from "@/lib/admin-member-page";
+import { stateLabels } from "@/lib/admin-members";
 import { loadPerson } from "@/lib/admin-membership";
 import { formatUtcDate } from "@/lib/messages";
 import { requireAdminPage } from "@/lib/require-admin";
@@ -53,7 +54,7 @@ async function MemberPayments({ params, searchParams }: { params: Params; search
       <h1>Payments: {person.fullName}</h1>
       <Notice error={error} saved={saved} />
       <p>
-        State: {person.state === "accepted" ? "payment pending" : person.state}
+        State: {stateLabels[person.state]}
         {person.endsAt ? `, end date ${formatUtcDate(person.endsAt)}` : ""}
       </p>
       <PaymentsTable payments={payments} />

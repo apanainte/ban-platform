@@ -43,9 +43,9 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R25 | Past payments from Stripe | Deferred | Later | R24 | As R24 |
 | R26 | First name and surname | Built | Phase 1, PR 56, PR 59 | none | |
 | R27 | Location and birthday | Agreed | Phase 1 | none | |
-| R28 | Consent on Add member | Agreed | Phase 1 | R6 | |
+| R28 | Consent on Add member | Built | Phase 1, PR 60 | R6 | |
 | R29 | Admin side menu | Built | Phase 1, PR 58 | none | |
-| R30 | Members list with pages and a page per member | Agreed | Phase 1 | R17, R29 | |
+| R30 | Members list with pages and a page per member | Built | Phase 1, PR 60 | R17, R29 | |
 | R31 | Member page and payments page | Built | Phase 1, PR 59 | R30 | |
 | R32 | My Account | Agreed | Phase 1 | R10 | |
 | R33 | Add an email | Agreed | Phase 1 | R32 | |

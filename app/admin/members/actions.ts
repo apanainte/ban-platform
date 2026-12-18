@@ -88,7 +88,9 @@ export async function addMemberAction(formData: FormData) {
   const connectionNote = String(formData.get("connectionNote") ?? "");
   const endsAt = parseUtcDate(String(formData.get("endsAt") ?? ""));
   const note = String(formData.get("note") ?? "");
+  const consent = formData.get("consent") === "yes";
   if (
+    !consent ||
     firstName.trim().length === 0 ||
     surname.trim().length === 0 ||
     !email ||
@@ -114,6 +116,7 @@ export async function addMemberAction(formData: FormData) {
       connectionNote,
       endsAt,
       note,
+      consent,
     });
   } catch (error) {
     console.error("add member failed", error instanceof Error ? error.message : "error");

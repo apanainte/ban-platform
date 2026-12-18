@@ -10,7 +10,7 @@ import { addMember, recordPayment, setEndDate } from "./admin-membership";
 import { clearSignInSends, signIn as openSession, useLocalMailpit } from "./db-test-helpers";
 import { readPersonState } from "./read-person-state";
 import { requestSignInLink } from "./sign-in";
-import { membershipEndedEmail, renewedEmail, welcomeEmail } from "./messages";
+import { addMemberConsentVersion, membershipEndedEmail, renewedEmail, welcomeEmail } from "./messages";
 import { handleStripeWebhook, type SubscriptionCanceller } from "./stripe-webhook";
 import { verificationStripe } from "./stripe";
 
@@ -682,6 +682,7 @@ describe("manual add and extend", () => {
         connectionNote: "",
         endsAt: new Date(firstPeriod),
         note: "Synthetic note.",
+        consent: true,
       }),
     ).rejects.toThrow(/invalid location or birthday/i);
     const refused = await admin.rpc("admin_add_member", {
@@ -698,6 +699,8 @@ describe("manual add and extend", () => {
       p_note: "Synthetic note.",
       p_welcome_subject: "Synthetic",
       p_welcome_body: "Synthetic",
+      p_consent_statement: "Synthetic consent",
+      p_consent_version: "2026-12-18",
     });
     expect(refused.error?.message).toBe("invalid location or birthday");
   });
@@ -713,6 +716,7 @@ describe("manual add and extend", () => {
         connectionNote: "",
         endsAt: new Date(firstPeriod),
         note: "Synthetic note.",
+        consent: true,
       }),
     ).rejects.toThrow(/not admin/i);
 
@@ -726,6 +730,7 @@ describe("manual add and extend", () => {
         connectionNote: "   ",
         endsAt: new Date(firstPeriod),
         note: "Synthetic note.",
+        consent: true,
       }),
     ).rejects.toThrow(/connection note required/i);
 
@@ -739,6 +744,7 @@ describe("manual add and extend", () => {
         connectionNote: "",
         endsAt: new Date(firstPeriod),
         note: "Synthetic note.",
+        consent: true,
       }),
     ).rejects.toThrow(personalEmailError);
 
@@ -752,6 +758,7 @@ describe("manual add and extend", () => {
         connectionNote: "",
         endsAt: new Date(firstPeriod),
         note: "   ",
+        consent: true,
       }),
     ).rejects.toThrow(/note required/i);
 
@@ -764,6 +771,7 @@ describe("manual add and extend", () => {
       connectionNote: "A guest of a local group during a project week.",
       endsAt: new Date(firstPeriod),
       note: "Added by hand. Synthetic note.",
+      consent: true,
     });
 
     const { data: application } = await secret
@@ -914,11 +922,13 @@ describe("manual add and extend", () => {
     }
     expect(audit?.map((row) => row.action).sort()).toEqual([
       "add_member",
+      "record_consent",
       "record_payment",
       "record_payment",
       "set_end_date",
     ]);
     expect(audit?.map((row) => row.details).sort()).toEqual([
+      addMemberConsentVersion,
       "Added by hand. Synthetic note.",
       "Bank transfer. Synthetic note.",
       "Correct the date. Synthetic note.",
@@ -1002,6 +1012,8 @@ describe("new database functions", () => {
       p_note: "no",
       p_welcome_subject: "no",
       p_welcome_body: "no",
+      p_consent_statement: "no",
+      p_consent_version: "no",
     });
     expect(stripeCall.error).toBeTruthy();
     expect(linkCall.error).toBeTruthy();

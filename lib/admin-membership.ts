@@ -2,7 +2,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { cleanName, isBanEmail, nameError, normaliseEmail, personalEmailError } from "./application";
 import { validateLocationBirthday, type LocationBirthdayDraft } from "./location-birthday";
 import { loadStripeCustomerIds } from "./member-area";
-import { renewedEmail, welcomeEmail } from "./messages";
+import {
+  addMemberConsentStatement,
+  addMemberConsentVersion,
+  renewedEmail,
+  welcomeEmail,
+} from "./messages";
 import { personState, type KnownPlace, type PersonView } from "./person-state";
 import { cancelRenewalsThen, type SubscriptionClient } from "./stripe";
 
@@ -279,10 +284,14 @@ export async function addMember(
     connectionNote: string;
     endsAt: Date;
     note: string;
+    consent: boolean;
   },
 ): Promise<string> {
   await assertAdmin(supabase);
   requireNote(input.note);
+  if (!input.consent) {
+    throw new Error("consent required");
+  }
   const email = normaliseEmail(input.email);
   if (!email) {
     throw new Error("invalid email");
@@ -317,6 +326,8 @@ export async function addMember(
     p_note: input.note.trim(),
     p_welcome_subject: welcome.subject,
     p_welcome_body: welcome.body,
+    p_consent_statement: addMemberConsentStatement,
+    p_consent_version: addMemberConsentVersion,
   });
   if (error) {
     throw error;

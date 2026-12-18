@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { LocationBirthdayFields } from "@/app/location-birthday-fields";
+import { addMemberConsentStatement } from "@/lib/messages";
 import { requireAdminPage } from "@/lib/require-admin";
 import { addMemberAction } from "../actions";
 import { Notice } from "../notice";
@@ -62,6 +63,9 @@ async function AddMember({ searchParams }: { searchParams: Promise<{ error?: str
         <label>
           Note
           <textarea name="note" required rows={3} />
+        </label>
+        <label>
+          <input type="checkbox" name="consent" value="yes" required /> {addMemberConsentStatement}
         </label>
         <button type="submit">Add the member</button>
       </form>

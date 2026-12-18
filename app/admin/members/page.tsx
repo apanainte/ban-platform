@@ -4,7 +4,11 @@ import { Suspense } from "react";
 import {
   filterMembers,
   loadMembers,
+  memberStates,
+  pageOf,
   parseMemberQuery,
+  stateLabels,
+  type MemberQuery,
   type MemberRow,
 } from "@/lib/admin-members";
 import { formatUtcDate } from "@/lib/messages";
@@ -14,7 +18,7 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 export default function MembersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; state?: string; sort?: string }>;
+  searchParams: Promise<{ q?: string; state?: string; sort?: string; page?: string }>;
 }) {
   return (
     <main>
@@ -35,13 +39,14 @@ export default function MembersPage({
 async function Members({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; state?: string; sort?: string }>;
+  searchParams: Promise<{ q?: string; state?: string; sort?: string; page?: string }>;
 }) {
   await connection();
   await requireAdminPage();
   const query = parseMemberQuery(await searchParams);
   const members = await loadMembers(await createSupabaseServerClient(), new Date());
-  const shown = filterMembers(members, query);
+  const matching = filterMembers(members, query);
+  const { rows: shown, page, pages } = pageOf(matching, query.page);
   const listNames = members[0]?.lists.map((list) => list.name) ?? [];
 
   return (
@@ -55,13 +60,13 @@ async function Members({
           State
           <select name="state" defaultValue={query.state}>
             <option value="all">All</option>
-            <option value="applied">Applied</option>
-            <option value="accepted">Accepted</option>
-            <option value="rejected">Rejected</option>
-            <option value="active">Active</option>
-            <option value="expired">Expired</option>
-            <option value="suspended">Suspended</option>
-            <option value="cancelled">Cancelled</option>
+            {memberStates
+              .filter((state) => state !== "all")
+              .map((state) => (
+                <option key={state} value={state}>
+                  {stateLabels[state]}
+                </option>
+              ))}
           </select>
         </label>
         <label>
@@ -74,8 +79,10 @@ async function Members({
         <button type="submit">Show</button>
       </form>
       <p>
-        {shown.length} {shown.length === 1 ? "person" : "people"}
+        {matching.length} {matching.length === 1 ? "person" : "people"}
+        {pages > 1 ? `, page ${page} of ${pages}` : ""}
       </p>
+      <PageLinks query={query} page={page} pages={pages} />
       <div className="scroll">
         <table>
           <thead>
@@ -102,7 +109,7 @@ async function Members({
                 <td>{member.emails.join(", ")}</td>
                 <td>{member.whatsappNumber ?? ""}</td>
                 <td>{member.localGroups.join(", ")}</td>
-                <td>{member.state}</td>
+                <td>{stateLabels[member.state]}</td>
                 <td>{member.endsAt ? formatUtcDate(member.endsAt) : ""}</td>
                 <td>{paymentText(member)}</td>
                 {member.lists.map((list) => (
@@ -123,6 +130,20 @@ async function Members({
         </table>
       </div>
     </>
+  );
+}
+
+function PageLinks({ query, page, pages }: { query: MemberQuery; page: number; pages: number }) {
+  if (pages <= 1) {
+    return null;
+  }
+  const href = (to: number) =>
+    `/admin/members?${new URLSearchParams({ q: query.q, state: query.state, sort: query.sort, page: String(to) })}`;
+  return (
+    <nav>
+      {page > 1 ? <Link href={href(page - 1)}>Previous 50</Link> : null}
+      {page < pages ? <Link href={href(page + 1)}>Next 50</Link> : null}
+    </nav>
   );
 }
 
