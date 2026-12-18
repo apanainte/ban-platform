@@ -235,6 +235,25 @@ describe("readMembersList", () => {
   });
 });
 
+describe("names (R26)", () => {
+  it("keeps a surname-only row with the surname as first name, and refuses a part over 100 characters", () => {
+    const long = "L".repeat(101);
+    const text = [
+      header,
+      "31,thirtyone@bestalumni.net,thirtyone@example.com,Onlysurname,,+34600000031,Spain,01/01/2020,01/01/2030,Active,",
+      `32,thirtytwo@bestalumni.net,thirtytwo@example.com,Person,${long},+34600000032,Spain,01/01/2020,01/01/2030,Active,`,
+      `33,thirtythree@bestalumni.net,thirtythree@example.com,${long},Synthetic,+34600000033,Spain,01/01/2020,01/01/2030,Active,`,
+      `34,thirtyfour@bestalumni.net,thirtyfour@example.com,Person,${"L".repeat(100)},+34600000034,Spain,01/01/2020,01/01/2030,Active,`,
+    ].join("\n");
+    const plan = planOf(text);
+
+    expect(person(plan, 31)).toMatchObject({ firstName: "Onlysurname", surname: "" });
+    expect(reasonsFor(plan, 3)).toEqual(["name too long"]);
+    expect(reasonsFor(plan, 4)).toEqual(["name too long"]);
+    expect(person(plan, 34)).toMatchObject({ firstName: "L".repeat(100), surname: "Person" });
+  });
+});
+
 describe("formatImportReport", () => {
   it("counts the sample and prints no personal data", () => {
     const text = readFileSync(samplePath, "utf8");
