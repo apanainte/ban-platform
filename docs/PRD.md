@@ -41,7 +41,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R24 | Link Stripe customers to people | Removed | | Removed on 2026-12-09 (PR 49), to come back after the testers' feedback; the text is in PR 48 |
 | R25 | Past payments from Stripe | Removed | | As R24 |
 | R26 | First name and surname | Proposed | Phase 1 | |
-| R27 | Location and birth date | Proposed | Phase 1 | |
+| R27 | Location and birthday | Proposed | Phase 1 | |
 | R28 | Consent on Add member | Proposed | Phase 1 | |
 | R29 | Admin side menu | Proposed | Phase 1 | |
 | R30 | Members list with pages and a page per member | Proposed | Phase 1 | |
@@ -260,9 +260,8 @@ Every requirement that adds personal data also covers the data download and acco
 - **R26. First name and surname.** The apply form (R1), Add member (R6), the profile (R10), the admin pages, the CSV exports (R20) and the emails (R22) use a first name and a surname in place of one full name. Existing people are split once by the migration, the last word becoming the surname, and an admin can correct it (Andrei, 2026-12-18). Emails greet by first name. The import (R23) already reads "First names" and "Surname" separately. Replaces the line in R1 that leaves the split out.
   - Done when: an application with first name and surname stores both, admins and the CSV exports show "First Surname", my-data has both, and an empty first name or surname is refused.
   - Open: is a surname required for everyone? Some people have one name.
-- **R27. Current location and birth date.** Asked on the apply form and on Add member, shown in the review queue, editable by the member (R32). The import (R23) leaves them empty. Both are required (Andrei, 2026-12-18). Location is a city and a country. For the birth date the year and month are required and the day is optional. Nationality is not asked: BAN has no use for it (BAN president, via Andrei, 2026-12-18). The consent text (R1) says why each is kept; for the birth date: "to send you a birthday greeting". Adds to the fields of R1.
-  - Done when: an application without location, or without birth year and month, is refused; one without a day is accepted; the fields are shown to admins, in my-data, and cleared when the account is deleted (R13).
-  - Open: a birthday greeting needs the day and month, but only the year and month are required. Which should be required? The greeting email itself is not a requirement yet.
+- **R27. Current location and birthday.** Asked on the apply form and on Add member, shown in the review queue, editable by the member (R32). The import (R23) leaves them empty. Both are required (Andrei, 2026-12-18). Location is a city and a country. The birthday is a day and a month; no year is asked or stored. Nationality is not asked: BAN has no use for it (BAN president, via Andrei, 2026-12-18). The consent text (R1) says why each is kept; for the birthday: "to send you a birthday greeting". Adds to the fields of R1. The greeting email itself is not a requirement yet.
+  - Done when: an application without location, day or month is refused, and an impossible date (31 April) too; 29 February is accepted; no year is stored; the fields are shown to admins, in my-data, and cleared when the account is deleted (R13).
 - **R28. Consent on Add member.** Add member (R6) has a required checkbox: "I have this person's written consent to add them." Ticking it writes a consent row naming the admin, and the audit log (R21).
   - Done when: Add member is refused without the tick; with it, the consent row and the audit row exist.
 - **R29. Admin side menu.** The admin pages share one menu on the left: Dashboard, Applications (the review queue, R4), Members, To do, Outbox, Audit. Events joins it in Phase 2.
@@ -272,7 +271,7 @@ Every requirement that adds personal data also covers the data download and acco
   - "Paused" and other new statuses wait for the board (see Later; Andrei, 2026-12-18).
 - **R31. Member page and payments page.** Each person has a page at `/admin/members/<id>`, opened from the members list: details, emails, local groups, the group and community ticks (R18), suspend and reactivate (R19). Recording a payment and setting the end date (R6) move to `/admin/members/<id>/payments`. The search by email on `/admin/people` is replaced by these pages.
   - Done when: a payment recorded on the payments page shows on the member page and in the audit log; the member page has no payment form; an email address never appears in an admin URL.
-- **R32. My Account.** A button at the top right, with the member's first name, opens My Account. It replaces the Profile page (R10) and adds: location and birth date (R27), a LinkedIn profile URL, an Instagram profile URL and the BEST Private Area link, all editable. The membership, its end date and the payments stay on the Membership page.
+- **R32. My Account.** A button at the top right, with the member's first name, opens My Account. It replaces the Profile page (R10) and adds: location and birthday (R27), a LinkedIn profile URL, an Instagram profile URL and the BEST Private Area link, all editable. The membership, its end date and the payments stay on the Membership page.
   - Done when: each field saves and shows after a reload, and appears in my-data (R13).
 - **R33. Add an email.** A member adds an email in My Account. It can sign in only after the member opens a link sent to that address, valid for 24 hours. Replaces the R10 rule that a member can't add an email, which held only because the platform sent no email then.
   - Done when: a new email can't sign in before its link is opened, can after, and an expired or reused link is refused; an address that belongs to another person is refused with the same answer as a new one, so it reveals nothing.
