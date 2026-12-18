@@ -1,6 +1,6 @@
 # Online demo
 
-What was set up for step D and since, how to keep it running, and the result of each browser test. No keys and no personal addresses belong in this file.
+What was set up for step D ([PRD.md](PRD.md), milestones) and since, how to keep it running, and the result of each browser test. No keys and no personal addresses belong in this file.
 
 ## Supabase
 
@@ -39,7 +39,7 @@ These variables are in the Production environment only, not Preview and not Deve
 - `STRIPE_SECRET_KEY`
 - `STRIPE_WEBHOOK_SECRET`
 - `WHATSAPP_INVITE_URL` (since M4): a made-up link, `https://example.com/ban-whatsapp-invite`, never the real community invite.
-- Sending outbox emails (README, R22), to be added by Andrei after the merge and the `db push`: `SEND_EMAILS` (`true`), `SMTP_HOST` (`smtp.gmail.com`), `SMTP_PORT` (`587`), `SMTP_USER` (the demo Gmail address), `SMTP_PASSWORD` (the same app password as in the Supabase Auth SMTP form) and `EMAIL_FROM` (`BAN members (test) <the demo Gmail address>`). A redeploy picks them up. Sign-in mail uses these same `SMTP_*` and `EMAIL_FROM` settings, and is not gated by `SEND_EMAILS`. Both share the Gmail limit of 30 emails an hour.
+- Sending outbox emails ([PRD.md](PRD.md), R22), to be added by Andrei after the merge and the `db push`: `SEND_EMAILS` (`true`), `SMTP_HOST` (`smtp.gmail.com`), `SMTP_PORT` (`587`), `SMTP_USER` (the demo Gmail address), `SMTP_PASSWORD` (the same app password as in the Supabase Auth SMTP form) and `EMAIL_FROM` (`BAN members (test) <the demo Gmail address>`). A redeploy picks them up. Sign-in mail uses these same `SMTP_*` and `EMAIL_FROM` settings, and is not gated by `SEND_EMAILS`. Both share the Gmail limit of 30 emails an hour.
 
 Preview deployments are public too. They get no environment variables, so they cannot reach the database or Stripe. The webhook of the D branch's preview answered 500. Production, which has the variables, answers 400 ("Invalid signature") for the same unsigned call.
 

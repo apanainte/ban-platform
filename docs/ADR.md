@@ -1,0 +1,242 @@
+# BAN members platform: architecture decisions (ADR)
+
+The decisions behind the platform, MVP and production. The stack, the environment variables and the data model as built are at the end, under "System reference".
+
+## Rules for this file
+
+- **How and why, not what.** What the platform does is in [PRD.md](PRD.md). Neither repeats the other; they point to each other by number.
+- **Short entries:** why, decision, trade-off. Numbers are never reused; an Accepted decision is not rewritten but superseded by a new one.
+
+## Index
+
+| Number | Decision | Status | Requirements |
+|---|---|---|---|
+| ADR-001 | Approval first, then payment | Accepted | R4, R5 |
+| ADR-002 | Only active members sign in; no guest level | Accepted | R7, R8 |
+| ADR-003 | A Stripe subscription, not a one-off payment | Accepted | R5, R14 |
+| ADR-004 | Expiry is computed from the end date; no grace period | Accepted | R7, R8 |
+| ADR-005 | Mailing lists and WhatsApp reconciled by hand | Accepted | R11, R12, R18 |
+| ADR-006 | The stack | Accepted | all |
+| ADR-007 | Where the database runs, and which checks run where | Accepted | all |
+| ADR-008 | Access control in the database | Accepted | all |
+| ADR-009 | One "is active" rule, written twice and tested alike | Accepted | R7 |
+| ADR-010 | People matched by a stable ID, never by name | Accepted | R1, R3, R23 |
+| ADR-011 | Every email goes through the outbox | Accepted | R22 |
+| ADR-012 | Stripe is the source of truth for payments | Accepted | R5, R14, R15 |
+| ADR-013 | Magic link only; sign-in accounts never hold a real address | Accepted | R7, R9a |
+| ADR-014 | Account deletion empties the person and keeps payments | Accepted | R13, R19 |
+| ADR-015 | The import takes only what the platform needs and contacts nobody | Accepted | R23 |
+| ADR-016 | Names stored as first name and surname | Proposed | R26 |
+| ADR-017 | Admin pages find a person by ID, not email | Proposed | R31 |
+| ADR-018 | A new email is proved by our own link | Proposed | R33 |
+| ADR-019 | Event images in Supabase Storage | Proposed | R34 |
+| ADR-020 | Privacy enforced in the database | Proposed | R37, R38 |
+| ADR-021 | Hosting and backups for production | Proposed | go-live |
+
+## Accepted decisions
+
+### ADR-001. Approval first, then payment
+
+Accepted, Andrei, 2026-12-05. For R4, R5.
+- **Why:** today people pay first and BAN checks them afterwards, which can mean refunds.
+- **Decision:** nobody pays before an admin accepts them.
+- **Trade-off:** no refunds and no money from people not accepted; one more step, and some accepted people never pay.
+
+### ADR-002. Only active members sign in; no guest level
+
+Accepted, Andrei, 2026-12-05. For R7, R8.
+- **Why:** the MVP has to make membership clear: paid and current, or not.
+- **Decision:** members only; a free guest level can come later.
+- **Trade-off:** simple rules and nothing to leak; nothing yet for alumni who haven't paid.
+
+### ADR-003. A Stripe subscription, not a one-off payment
+
+Accepted, Andrei, 2026-12-05. For R5, R14.
+- **Why:** renewals and failed cards should follow without the board.
+- **Decision:** a yearly Stripe subscription; bank transfers are recorded by hand (R6).
+- **Trade-off:** renewals run themselves; members stop by cancelling in the Customer Portal.
+
+### ADR-004. Expiry is computed from the end date; no grace period
+
+Accepted, Andrei, 2026-12-05. For R7, R8.
+- **Why:** today expiry is handled by hand, a week, then three months, then a new application.
+- **Decision:** "expired" is never stored; it follows from the end date on every request ("The one rule" in the PRD). No grace period; an expired member renews any time without applying again.
+- **Trade-off:** no nightly job to fail; access stops on the day a card fails. A grace period would be one setting; the board note recommends 30 days ([go-live-decisions.md](go-live-decisions.md), question 1), undecided.
+
+### ADR-005. Mailing lists and WhatsApp reconciled by hand
+
+Accepted, Andrei, 2026-12-05. For R11, R12, R18.
+- **Why:** syncing Google Groups needs BAN's Google admin rights; WhatsApp has no API for it.
+- **Decision:** the platform records choices and ticks; admins add and remove people by hand from the to-do lists.
+- **Trade-off:** works with no outside access; manual work for admins until Groups are synced.
+
+### ADR-006. The stack
+
+Accepted, Andrei, 2026-12-05. Details under "System reference".
+- **Why:** a hobby project of about 2 hours a week, which a future board can take over.
+- **Decision:** Next.js on Vercel, Supabase (Postgres and Auth) in Frankfurt, Stripe, Vitest, GitHub Actions. Changing it needs Andrei's OK (AGENTS.md).
+- **Trade-off:** free plans, EU data, little to run; hosting for go-live is open (ADR-021).
+
+### ADR-007. Where the database runs, and which checks run where
+
+Accepted, Andrei, 2026-12-05.
+- **Decision:** the Supabase local stack in Docker while building, with a seed of about 50 synthetic people that reproduces the mess of BAN's files; a hosted Supabase project for the demo. GitHub Actions runs on every pull request, with no secrets and no services: lint, types, unit tests, the build, and a secret scan that fails on key material after `sk_live_`, `sk_test_`, `rk_live_`, `rk_test_`, `whsec_` or `sb_secret_`. Database tests (`npm run test:db`) run on the local stack before a merge.
+- **Trade-off:** CI needs no secrets; database tests depend on someone running them locally, which the pull request reports. A migration reaches the demo only with `db push --remote` after the merge ([deploy.md](deploy.md)).
+
+### ADR-008. Access control in the database
+
+Accepted, 2026-12-05 (M1 to M3). Details under "Table privileges" and "Database functions".
+- **Decision:** row-level security on every table; minimal table privileges; every write that touches several tables goes through one database function that checks the caller itself. Every admin page and action checks the admin role on the server, on every request; there is no test login, bypass or dev mode.
+- **Trade-off:** a bug in a page can't expose another member's row; more SQL, and each new write needs its policy and grant.
+
+### ADR-009. One "is active" rule, written twice and tested alike
+
+Accepted, 2026-12-05 (M1). For R7.
+- **Decision:** the rule is a SQL function (used by row-level security) and one shared TypeScript function (used by every page and action), both tested against the same cases: every status, the day the end date passes, an end date exactly now.
+- **Trade-off:** two copies to keep identical, in exchange for the rule holding in the database and on every request.
+
+### ADR-010. People matched by a stable ID, never by name
+
+Accepted, 2026-12-05. For R1, R3, R23.
+- **Why:** payer emails and names differ from the registrant's in 5 of 17 registrations; members have personal and @bestalumni.net addresses.
+- **Decision:** a person has an internal ID and several emails (one primary, each personal or BAN); names never match anyone. Phones are stored in E.164; local groups are matched by name or a known other spelling.
+- **Trade-off:** reliable matching; someone who applies with a new address is a new person until an admin notices.
+
+### ADR-011. Every email goes through the outbox
+
+Accepted: outbox 2026-12-05; real sending, Andrei, 2026-12-09. For R22.
+- **Decision:** every email is a row in `outbox` first. When `SEND_EMAILS` is `true` and the `SMTP_*` settings are set, the server sends it by SMTP right after the action (Mailpit locally, the demo Gmail on the demo). Rows written before sending existed, rows pending for over an hour, and reserved domains (`example.com`, `.invalid`, `.test`) are skipped. Sign-in links are the exception (R9a).
+- **Trade-off:** a full record of what was sent; no retries, so a failed send needs a person.
+
+### ADR-012. Stripe is the source of truth for payments
+
+Accepted, 2026-12-05 (M3). For R5, R14, R15.
+- **Decision:**
+  - The price is found by its lookup key `ban_yearly`, never a hard-coded ID. The first Pay click creates the Stripe customer and stores it on the person; a later click reopens an open Checkout session, or stops on a subscription that is `active`, `trialing` or `incomplete`. Who may reach Checkout is checked in the server action.
+  - `invoice.paid` moves the end date; the person comes from the subscription's `person_id` metadata. A payment is identified by its invoice ID (API `2026-11-18` puts no payment intent on it). Member numbers come from `member_number_seq`.
+  - The webhook checks the signature (400 if wrong) and makes every change, with the event's ID in `stripe_events`, in one transaction. Tests sign events locally with `generateTestHeaderString`.
+  - Test keys only (`sk_test_`) until go-live; every Stripe call refuses any other key.
+- **Trade-off:** renewals need no board action; subscriptions made outside our Checkout, such as BAN's existing ones, don't reach the right person until they are linked (R24, removed for now).
+
+### ADR-013. Magic link only; sign-in accounts never hold a real address
+
+Accepted, Andrei, 2026-12-09 (M7). For R7, R9a.
+- **Why:** Supabase's own sign-in API answered differently for known and unknown addresses.
+- **Decision:** each email row that signs in gets its own Supabase Auth user at `<emails.id>@users.invalid`, linked by `person_auth_users.email_id`. The server finds the person, creates the link with `auth.admin.generateLink` and sends it by the app's SMTP, after answering the page (`after()`), so timing shows nothing. Sends are counted in `sign_in_link_sends` for the limit. Supabase's mailer and magic-link template are not used.
+- **Trade-off:** nothing reveals who is a member; more code of our own, and every sign-in depends on our SMTP. Sign-in with LinkedIn, Facebook or Google would put real addresses on Auth users, so it needs a new decision.
+
+### ADR-014. Account deletion empties the person and keeps payments
+
+Accepted, Andrei, 2026-12-06, amended 2026-12-07. For R13, R19.
+- **Decision:** Stripe subscriptions are cancelled first, by the same code that suspension uses; the Stripe customer stays (Stripe keeps its invoices) and we forget its ID. Then one transaction empties the person row, deletes their data and their Auth users, and keeps payments without personal data.
+- **Trade-off:** GDPR deletion and accounts that still add up; if Stripe fails, nothing changes and the member tries again later.
+
+### ADR-015. The import takes only what the platform needs and contacts nobody
+
+Accepted, Andrei, 2026-12-09 (M6). For R23.
+- **Decision:** read only the columns R23 names, write one person at a time, all or nothing, only to the local stack until go-live, and nothing to the outbox.
+- **Trade-off:** the board's sheet stays its archive and the fixes come from the board ([members-list-cleanup.md](members-list-cleanup.md)); the real import is the board's decision.
+
+## Proposed decisions (production)
+
+### ADR-016. Names stored as first name and surname
+
+Proposed, 2026-12-18. For R26.
+- **Options:** keep one full name; add two fields next to it; replace it with the two.
+- **Proposal:** replace it with the two and compute the full name for display: one source of truth.
+- **Trade-off:** sorting and greeting work; the one-time split is wrong for some names, so admins correct them.
+
+### ADR-017. Admin pages find a person by ID, not email
+
+Proposed, 2026-12-18. For R31.
+- **Proposal:** `/admin/members/<id>` instead of a search by email in the URL, which lands in browser history and server logs.
+
+### ADR-018. A new email is proved by our own link
+
+Proposed, 2026-12-18. For R33.
+- **Options:** Supabase Auth's change-of-email flow; our own one-use token, stored hashed, sent by our SMTP.
+- **Proposal:** our own token: Supabase's flow puts the real address on the Auth user, which ADR-013 rules out.
+- **Trade-off:** one more table and flow to test.
+
+### ADR-019. Event images in Supabase Storage
+
+Proposed, 2026-12-18. For R34.
+- **Proposal:** Supabase Storage, with a size limit and image types only: in the stack and free up to 1 GB. Links to images elsewhere break and can track readers.
+
+### ADR-020. Privacy enforced in the database
+
+Proposed, 2026-12-18. For R37, R38.
+- **Proposal:** a database function returns only the fields each member made visible, as in ADR-008, so a hidden number never reaches another member's browser whatever a page does.
+- **Trade-off:** a little more SQL; a much smaller risk of a leak.
+
+### ADR-021. Hosting and backups for production
+
+Proposed to the board, 2026-12-09. Options and costs: [go-live-decisions.md](go-live-decisions.md), questions 3 and 4.
+- **Proposal:** free hosting on BAN's Google Workspace at members.bestalumni.net, Supabase's free plan and a nightly copy of the data on BAN's Google Drive; the paid database (about €280 a year) is the fallback. The code runs on either by configuration only.
+- **Risk of the free database:** it pauses after 7 days without activity until someone restores it; the demo did (2026-12-18). Production on Free needs a small daily job that keeps it active, or the paid plan.
+
+## System reference
+
+What is built today, for anyone changing it. The decisions above explain why.
+
+### Stack (confirmed by Andrei, 2026-12-05)
+
+- **Next.js** (App Router, TypeScript), hosted on **Vercel** (free plan, `*.vercel.app` address). The free plan is for personal, non-commercial use: it fits the demo, and hosting for going live is decided then (ADR-021).
+- **Supabase**: Postgres and Auth (magic link), project in the **EU (Frankfurt)** region. Row-level security on every table.
+- **Stripe** in test mode: Checkout in subscription mode, the Customer Portal, a webhook.
+- **Vitest** for tests.
+- **GitHub Actions** for the checks on every pull request (free minutes of a private repo).
+
+#### Where the database runs
+
+- **While building (M1 onwards): the Supabase local stack** on Andrei's Mac. The Supabase CLI is an npm dev dependency (`npx supabase …`), and it runs in Docker. No Supabase account is needed for this.
+- **For the online demo: a hosted Supabase project** on the free plan, in Frankfurt, set up in step D ([deploy.md](deploy.md)). It sends sign-in emails through our own SMTP sender, not Supabase's built-in mail (see D).
+- The CI checks stay as they are: no database and no services. Tests that need the database run locally (ADR-007).
+- **Sign-in emails while building** land in the local stack's mail catcher (Mailpit, `local_smtp` in `supabase/config.jsonc`, at `http://127.0.0.1:54324`), not in a real inbox. Nothing is really sent.
+
+#### Environment variables
+
+`.env.example` lists every name below with an empty value. The values live only in `.env.local` (gitignored) and in Vercel's settings, in the Production environment only ([deploy.md](deploy.md)). For the local stack they come from `npx supabase status`. A secret is read only in server code and never gets a `NEXT_PUBLIC_` prefix.
+
+| Name | What it holds | Secret | First read in |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | The Supabase project URL | No | M0 |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The Supabase publishable key (`sb_publishable_…`). It replaces `NEXT_PUBLIC_SUPABASE_ANON_KEY` from M0. | No | M1 |
+| `SUPABASE_SECRET_KEY` | The Supabase secret key (`sb_secret_…`). It bypasses row-level security, so only trusted server code uses it. | Yes | M2 |
+| `NEXT_PUBLIC_SITE_URL` | The site's address (`http://127.0.0.1:3000` locally, the `vercel.app` address online). Required: every link in an email and every Stripe return page is built from it, never from the request's `Host` header, and the server fails if it is missing. | No | M2 |
+| `STRIPE_SECRET_KEY` | Stripe test secret key (`sk_test_…`, never `sk_live_`) | Yes | M3 |
+| `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret (`whsec_…`) | Yes | M3 |
+| `WHATSAPP_INVITE_URL` | The WhatsApp community invite link; a made-up one in the demo | Yes | M4 |
+| `SEND_EMAILS` | `true` turns on real sending of outbox emails (R22); anything else keeps them in the outbox only | No | R22 |
+| `SMTP_HOST`, `SMTP_PORT` | The SMTP server: `127.0.0.1` and `54325` for Mailpit locally, `smtp.gmail.com` and `587` on the demo | No | R22 |
+| `SMTP_USER`, `SMTP_PASSWORD` | The SMTP login; empty for Mailpit. On the demo, the demo Gmail address and its app password | Yes (password) | R22 |
+| `EMAIL_FROM` | The sender, such as `BAN members (test) <address>`. Gmail sends only from its own address | No | R22 |
+
+The Stripe price is found by its lookup key, `ban_yearly`, written in the code: it is not a secret. `npm run stripe:setup` (reads `.env.local`) creates the product "BAN membership" and that yearly €10 price if they are missing, and since M4 the Customer Portal configuration the profile page opens: card update, cancel at the end of the period and invoice history on, plan changes off. It finds that configuration by its metadata (`ban: member_portal`), so it is safe to run twice. Every Stripe call, the setup included, refuses a key that doesn't start with `sk_test_`. The build needs no Stripe variables.
+
+`npm run test:db` reads `.env.local` for the local stack's keys and `NEXT_PUBLIC_SITE_URL`; without that file every database test fails. They expect the data as `npm run db:reset` leaves it, on any later day too: run the reset again after using the local site by hand, because sign-ins and exports add rows the seed test counts.
+
+#### Data model
+
+| Table | What it holds |
+|---|---|
+| `people` | One row per person: member number (sequential, kept from BAN's list on import), name, WhatsApp number (E.164), LinkedIn URL, BEST Private Area link, BEST alumnus (yes or no), how they are connected (anyone may answer, R1), comments from the form, admin note, the Stripe customer ID (stored at the first Pay click) |
+| `person_auth_users` | Which Supabase Auth user belongs to which person and which of their emails (`email_id`): one Auth user per email row, at an internal `@users.invalid` address (since M7, ADR-013) |
+| `sign_in_link_sends` | When a sign-in link was sent to each email row, for the limit of one a minute and five an hour (since M7) |
+| `applications` | The application: date, status, which admin reviewed it and when. The rejection reason is only in `audit_log`, which only admins read |
+| `emails` | Several per person, one primary; the sign-in identity. Each has a kind: `personal` or `ban` (an @bestalumni.net address) |
+| `memberships` | Status (PRD, "Statuses"), start date, end date, source (`stripe`, `manual`, `import`), Stripe customer and subscription IDs, a replaced subscription still to cancel in Stripe |
+| `payments` | Method (`stripe`, `bank_transfer`, `manual`), amount (any, such as 9.79 or 20), currency, date, the Stripe invoice ID (required for `stripe`) or bank reference |
+| `local_groups`, `person_local_groups` | Local BEST groups, with their other spellings, several per person. A typed name the platform does not know is added (R1) |
+| `roles` | Who is an admin |
+| `consents` | What the person agreed to, the text version, when |
+| `mailing_lists`, `list_subscriptions` | The lists; per person and list: wants it, is in the group, dates |
+| `whatsapp` | Per person: invite opened (date), in the community (date, ticked by which admin) |
+| `pending_removals` | What a deleted account is still in (since M5): the mailing list (empty for the WhatsApp community) and the one email or number to remove. No link to the person. Admins read it; only the database functions write it |
+| `outbox` | Every email the platform writes: to, template, subject, body, date, and its delivery (pending, sent, failed or skipped) with the time it was sent (R22) |
+| `audit_log` | Every admin action |
+| `stripe_events` | IDs of processed webhook events, so a repeated event is ignored |
+
+**Table privileges (since M2).** `anon` may only read; row-level security decides which rows. `authenticated` gets only the writes a policy allows: in M2, update `applications` and insert into `outbox` and `audit_log`. A table created later gets only `select` for both. A migration that adds a policy for a new write also grants that write, or the write fails with "permission denied".
+
+**Database functions (since M3).** A write that touches several tables goes through one `security definer` function. The admin ones (set the end date, record a payment, add a member, and since M5 suspend, reactivate and the three ticks) check `is_admin()` themselves and write `audit_log`; `authenticated` may call them. The ones only server code calls (`apply_stripe_event`, `clear_pending_subscription_cancel`, `link_auth_user`, `remember_stripe_customer`) are for the service role only. A new function revokes `execute` from `public` and `anon`, since Supabase grants it by default.

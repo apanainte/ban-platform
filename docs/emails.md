@@ -1,6 +1,6 @@
 # Email texts
 
-The platform's emails (README, R22), word for word. The code uses these texts as they are. Only the `{{placeholders}}` change.
+The platform's emails ([PRD.md](PRD.md), R22), word for word. The code uses these texts as they are. Only the `{{placeholders}}` change.
 
 They follow the tone and content of BAN's own email templates (the "Email Templates" folder in BAN's shared drive, read on 2026-12-05). Left out on purpose:
 - **passwords:** sign-in is a magic link (R7);

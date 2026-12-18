@@ -1,4 +1,4 @@
-// Real sending of the outbox emails (README, R22). The outbox stays the record
+// Real sending of the outbox emails (docs/PRD.md, R22). The outbox stays the record
 // of every email; this only delivers the rows still marked pending.
 
 export type MailConfig = {
