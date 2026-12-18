@@ -1,0 +1,32 @@
+name: Demo keep-alive
+
+# The demo database is on the Supabase free plan, which pauses after
+# 7 days without activity. One small read every 3 days keeps it awake.
+# Demo only: see docs/ADR.md, ADR-022.
+
+on:
+  schedule:
+    - cron: "17 6 */3 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    name: Ping the demo database
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read one local group
+        env:
+          SUPABASE_URL: ${{ secrets.DEMO_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.DEMO_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then
+            echo "DEMO_SUPABASE_URL or DEMO_SUPABASE_PUBLISHABLE_KEY is not set in the repository secrets."
+            exit 1
+          fi
+          curl --fail --silent --show-error --max-time 30 \
+            -H "apikey: $SUPABASE_KEY" \
+            "$SUPABASE_URL/rest/v1/local_groups?select=id&limit=1" > /dev/null
+          echo "The demo database answered."

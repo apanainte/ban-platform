@@ -8,6 +8,7 @@ What was set up for step D ([PRD.md](PRD.md), milestones) and since, how to keep
 - Project: `ban-platform-demo`.
 - Region: Frankfurt (`eu-central-1`).
 - API URL: `https://yzdirlmknrfuerwhmwlj.supabase.co`.
+- Kept awake by `.github/workflows/demo-keep-alive.yml` (ADR-022), which needs two repository secrets in GitHub (Settings, Secrets and variables, Actions): `DEMO_SUPABASE_URL` (the API URL above) and `DEMO_SUPABASE_PUBLISHABLE_KEY` (the same value as `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in Vercel). If the project is paused anyway, restore it in the Supabase dashboard.
 - The migrations and `supabase/seed.sql` were pushed once (`npx supabase db push --include-seed`). The database holds the synthetic seed plus the two test addresses used in the browser test.
 
 Auth, matching `supabase/config.jsonc` for the hosted site:
