@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BAN platform diagrams</title>
+<meta name="claude:search" content="Five diagrams of the BEST Alumni Network members platform as built: system architecture, the member journey from application to renewal, the membership status lifecycle, the data model and the development flow. Clean boxes-and-arrows drawings with labelled sections, like a technical reference sheet.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--card:light-dark(#ffffff,#161a21);--ink:light-dark(#10131a,#e8eaee);--muted:light-dark(#4a5160,#a3aab6);--line:light-dark(#9db3cc,#3a4d63);--blue:light-dark(#0b4f8a,#7fb2e5);--red:light-dark(#c1121f,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,"Times New Roman",serif;overflow-x:clip}
+header,main,footer{max-width:1240px;margin:0 auto;padding:0 20px}
+header{padding-top:28px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 10px;font-weight:600}
+h2{font-size:clamp(22px,3vw,28px);line-height:1.15;margin:0 0 6px;font-weight:600}
+p{max-width:70ch;margin:0 0 12px}
+a{color:var(--blue)}
+nav{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 0 4px;border-bottom:1px solid var(--line);margin-bottom:8px}
+nav a{text-decoration:none;font-size:15px}
+section{padding:26px 0 18px;border-bottom:1px solid var(--line)}
+figure{margin:12px 0 0}
+svg{display:block;width:100%;height:auto;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.scroll{overflow-x:auto}
+.scroll svg{min-width:720px}
+figcaption{font-size:15px;color:var(--muted);max-width:80ch;margin-top:8px}
+.refs{font-size:14px;color:var(--muted)}
+.sec rect{fill:none;stroke:var(--line);stroke-width:1.2;stroke-dasharray:5 4}
+.sec text{fill:var(--blue);font-size:13px;font-weight:600}
+.memb rect{stroke:var(--ink);stroke-dasharray:none}
+.memb text{fill:var(--ink);font-size:14px}
+.box rect{fill:var(--card);stroke:var(--ink);stroke-width:1.2}
+.box .t{fill:var(--ink);font-size:13.5px;font-weight:600}
+.box .s{fill:var(--muted);font-size:11.5px}
+.box.key rect{stroke:var(--red);stroke-width:2}
+.box.calc rect{stroke-dasharray:6 3}
+.box.small .t{font-size:12.5px}
+.ar{fill:none;stroke:currentColor;stroke-width:1.3}
+.ar.dash{stroke-dasharray:5 4}
+.lb{fill:var(--muted);font-size:11.5px;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.dot{fill:currentColor}
+footer{padding:18px 20px 40px;font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+<h1>How the BAN members platform works</h1>
+<p>Five pictures of the platform as built on <code>main</code> (the MVP and Phase 1), on 18 December 2026. They show how the pieces fit. The rules are in the <a href="https://github.com/apanainte/ban-platform/blob/main/docs/PRD.md">PRD</a> (R numbers) and the <a href="https://github.com/apanainte/ban-platform/blob/main/docs/ADR.md">ADR</a> (ADR numbers); where a picture disagrees with them, they win. Red boxes mark the step or part that matters most in each picture.</p>
+<nav class="scroll"><a href="#architecture">Architecture</a><a href="#journey">Member journey</a><a href="#statuses">Statuses</a><a href="#data">Data model</a><a href="#development">Development flow</a></nav>
+</header>
+<main>
+<section id="architecture">
+<h2>One Next.js app sits between the browser, Supabase, Stripe and Gmail</h2>
+<figure><div class="scroll"><svg viewBox="0 0 1020 500" role="img" aria-label="Browsers use the Next.js app, which reads and writes Supabase, sends email by Gmail SMTP and takes payments through Stripe."><defs><marker id="d1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g class="sec"><rect x="20" y="40" width="200" height="300" rx="10"/><text x="32" y="60">People</text></g>
+<g class="box "><rect x="40" y="75" width="160" height="60" rx="6"/><text class="t" x="120.0" y="101.0" text-anchor="middle">Admin</text><text class="s" x="120.0" y="116.0" text-anchor="middle">browser</text></g>
+<g class="box "><rect x="40" y="200" width="160" height="60" rx="6"/><text class="t" x="120.0" y="226.0" text-anchor="middle">Applicant or member</text><text class="s" x="120.0" y="241.0" text-anchor="middle">browser</text></g>
+<g class="box key"><rect x="40" y="390" width="160" height="64" rx="6"/><text class="t" x="120.0" y="410.5" text-anchor="middle">Stripe</text><text class="s" x="120.0" y="425.5" text-anchor="middle">Checkout, Customer</text><text class="s" x="120.0" y="440.5" text-anchor="middle">Portal, test mode</text></g>
+<g class="sec"><rect x="260" y="40" width="310" height="440" rx="10"/><text x="272" y="60">Next.js app</text></g>
+<text class="lb" x="272" y="474" text-anchor="start">Vercel for the demo, Cloud Run later</text>
+<g class="box "><rect x="290" y="72" width="250" height="60" rx="6"/><text class="t" x="415.0" y="98.0" text-anchor="middle">Admin area</text><text class="s" x="415.0" y="113.0" text-anchor="middle">/admin, admin role checked</text></g>
+<g class="box "><rect x="290" y="172" width="250" height="60" rx="6"/><text class="t" x="415.0" y="198.0" text-anchor="middle">Public pages</text><text class="s" x="415.0" y="213.0" text-anchor="middle">apply, sign in</text></g>
+<g class="box "><rect x="290" y="272" width="250" height="60" rx="6"/><text class="t" x="415.0" y="298.0" text-anchor="middle">Member area</text><text class="s" x="415.0" y="313.0" text-anchor="middle">/members, active members only</text></g>
+<g class="box "><rect x="290" y="382" width="250" height="60" rx="6"/><text class="t" x="415.0" y="408.0" text-anchor="middle">Stripe webhook</text><text class="s" x="415.0" y="423.0" text-anchor="middle">/api/stripe/webhook</text></g>
+<path class="ar" d="M200 105 L290 102" marker-end="url(#d1a)"/>
+<text class="lb" x="245" y="96" text-anchor="middle">manages</text>
+<path class="ar" d="M200 222 L290 202" marker-end="url(#d1a)"/>
+<text class="lb" x="245" y="203" text-anchor="middle">applies</text>
+<path class="ar" d="M200 240 L290 302" marker-end="url(#d1a)"/>
+<text class="lb" x="240" y="280" text-anchor="middle">uses</text>
+<path class="ar" d="M120 260 L120 390" marker-end="url(#d1a)"/>
+<text class="lb" x="128" y="330" text-anchor="start">pays</text>
+<path class="ar" d="M200 422 L290 412" marker-end="url(#d1a)"/>
+<text class="lb" x="245" y="408" text-anchor="middle">payment events</text>
+<path class="ar" d="M540 102 L600 102"/>
+<path class="ar" d="M540 202 L600 202"/>
+<path class="ar" d="M540 302 L600 302"/>
+<path class="ar" d="M540 412 L600 412"/>
+<path class="ar" d="M600 102 L600 412"/>
+<g class="sec"><rect x="680" y="40" width="320" height="215" rx="10"/><text x="692" y="60">Supabase, Frankfurt</text></g>
+<g class="box key"><rect x="700" y="72" width="280" height="74" rx="6"/><text class="t" x="840.0" y="97.5" text-anchor="middle">Postgres</text><text class="s" x="840.0" y="112.5" text-anchor="middle">row-level security on every table,</text><text class="s" x="840.0" y="127.5" text-anchor="middle">database functions for every write</text></g>
+<g class="box "><rect x="700" y="170" width="280" height="64" rx="6"/><text class="t" x="840.0" y="190.5" text-anchor="middle">Auth</text><text class="s" x="840.0" y="205.5" text-anchor="middle">one sign-in user per email,</text><text class="s" x="840.0" y="220.5" text-anchor="middle">at an internal address</text></g>
+<path class="ar" d="M600 112 L700 112" marker-end="url(#d1a)"/>
+<text class="lb" x="650" y="104" text-anchor="middle">reads, writes</text>
+<path class="ar" d="M600 200 L700 200" marker-end="url(#d1a)"/>
+<text class="lb" x="650" y="192" text-anchor="middle">sign-in links</text>
+<g class="box "><rect x="700" y="295" width="280" height="64" rx="6"/><text class="t" x="840.0" y="315.5" text-anchor="middle">Gmail SMTP</text><text class="s" x="840.0" y="330.5" text-anchor="middle">outbox emails and</text><text class="s" x="840.0" y="345.5" text-anchor="middle">sign-in links</text></g>
+<path class="ar" d="M600 327 L700 327" marker-end="url(#d1a)"/>
+<text class="lb" x="650" y="319" text-anchor="middle">sends email</text>
+<g class="box "><rect x="700" y="400" width="280" height="64" rx="6"/><text class="t" x="840.0" y="420.5" text-anchor="middle">GitHub Actions</text><text class="s" x="840.0" y="435.5" text-anchor="middle">checks on every pull request,</text><text class="s" x="840.0" y="450.5" text-anchor="middle">demo keep-alive</text></g>
+<path class="ar dash" d="M980 432 L1005 432 L1005 125 L980 125" marker-end="url(#d1a)"/>
+<text class="lb" x="996" y="279" text-anchor="end">keep-alive read, every 3 days</text></svg></div>
+<figcaption>Every page and action checks access on the server, and the database checks it again with row-level security. Stripe tells the app about payments only through the signed webhook, never through the browser. The app runs on Vercel for the demo only; production moves to Google Cloud Run in BAN's Google Workspace. Locally the database is the Supabase stack in Docker and emails land in Mailpit.</figcaption></figure>
+<p class="refs">See ADR-006 (stack), ADR-008 (access control), ADR-011 (outbox), ADR-012 (Stripe), ADR-013 (sign-in), ADR-021 (production hosting), ADR-022 (keep-alive).</p>
+</section>
+<section id="journey">
+<h2>Nobody pays before an admin accepts them</h2>
+<figure><div class="scroll"><svg viewBox="0 0 1000 380" role="img" aria-label="An applicant applies, an admin accepts, the applicant pays and becomes a member; each year Stripe renews or the membership expires and can be renewed."><defs><marker id="d2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g class="sec"><rect x="20" y="40" width="175" height="320" rx="10"/><text x="32" y="60">1. Apply</text></g>
+<g class="sec"><rect x="210" y="40" width="175" height="320" rx="10"/><text x="222" y="60">2. Admin review</text></g>
+<g class="sec"><rect x="400" y="40" width="345" height="320" rx="10"/><text x="412" y="60">3. Pay</text></g>
+<g class="sec"><rect x="760" y="40" width="220" height="320" rx="10"/><text x="772" y="60">4. Member</text></g>
+<g class="box "><rect x="37" y="85" width="140" height="64" rx="6"/><text class="t" x="107.0" y="105.5" text-anchor="middle">Fills in the form</text><text class="s" x="107.0" y="120.5" text-anchor="middle">received email</text><text class="s" x="107.0" y="135.5" text-anchor="middle">R1, R2</text></g>
+<g class="box "><rect x="227" y="85" width="140" height="64" rx="6"/><text class="t" x="297.0" y="105.5" text-anchor="middle">Admin reviews</text><text class="s" x="297.0" y="120.5" text-anchor="middle">review queue</text><text class="s" x="297.0" y="135.5" text-anchor="middle">R4</text></g>
+<g class="box "><rect x="227" y="240" width="140" height="64" rx="6"/><text class="t" x="297.0" y="260.5" text-anchor="middle">Rejected</text><text class="s" x="297.0" y="275.5" text-anchor="middle">polite email,</text><text class="s" x="297.0" y="290.5" text-anchor="middle">no reason given</text></g>
+<g class="box "><rect x="415" y="85" width="145" height="64" rx="6"/><text class="t" x="487.5" y="105.5" text-anchor="middle">Accepted</text><text class="s" x="487.5" y="120.5" text-anchor="middle">email with link,</text><text class="s" x="487.5" y="135.5" text-anchor="middle">signs in, R5</text></g>
+<g class="box key"><rect x="585" y="85" width="145" height="64" rx="6"/><text class="t" x="657.5" y="105.5" text-anchor="middle">Pays in Checkout</text><text class="s" x="657.5" y="120.5" text-anchor="middle">10 EUR a year,</text><text class="s" x="657.5" y="135.5" text-anchor="middle">Stripe confirms</text></g>
+<g class="box key"><rect x="800" y="85" width="140" height="64" rx="6"/><text class="t" x="870.0" y="105.5" text-anchor="middle">Member</text><text class="s" x="870.0" y="120.5" text-anchor="middle">welcome email,</text><text class="s" x="870.0" y="135.5" text-anchor="middle">member number</text></g>
+<g class="box "><rect x="585" y="240" width="145" height="64" rx="6"/><text class="t" x="657.5" y="260.5" text-anchor="middle">Expired</text><text class="s" x="657.5" y="275.5" text-anchor="middle">end date passed,</text><text class="s" x="657.5" y="290.5" text-anchor="middle">Renew page, R8</text></g>
+<g class="box "><rect x="800" y="240" width="140" height="64" rx="6"/><text class="t" x="870.0" y="260.5" text-anchor="middle">Renewed</text><text class="s" x="870.0" y="275.5" text-anchor="middle">Stripe renews yearly,</text><text class="s" x="870.0" y="290.5" text-anchor="middle">end date moves, R14</text></g>
+<path class="ar" d="M177 117 L227 117" marker-end="url(#d2a)"/>
+<path class="ar" d="M367 117 L415 117" marker-end="url(#d2a)"/>
+<text class="lb" x="391" y="109" text-anchor="middle">accept</text>
+<path class="ar" d="M297 149 L297 240" marker-end="url(#d2a)"/>
+<text class="lb" x="305" y="200" text-anchor="start">reject</text>
+<path class="ar" d="M560 117 L585 117" marker-end="url(#d2a)"/>
+<path class="ar" d="M730 117 L800 117" marker-end="url(#d2a)"/>
+<text class="lb" x="765" y="109" text-anchor="middle">paid</text>
+<path class="ar" d="M845 149 L845 240" marker-end="url(#d2a)"/>
+<text class="lb" x="903" y="200" text-anchor="start">each year</text>
+<path class="ar" d="M895 240 L895 149" marker-end="url(#d2a)"/>
+<path class="ar" d="M800 140 L730 250" marker-end="url(#d2a)"/>
+<text class="lb" x="772" y="178" text-anchor="start">fails or</text>
+<text class="lb" x="772" y="192" text-anchor="start">cancelled</text>
+<path class="ar" d="M657 240 L657 149" marker-end="url(#d2a)"/>
+<text class="lb" x="665" y="200" text-anchor="start">Renew</text></svg></div>
+<figcaption>The four stages from the application to a membership that renews or ends. Every step writes its email to the outbox. An admin can also add or extend a member by hand, for example after a bank transfer, which joins the journey at "Member".</figcaption></figure>
+<p class="refs">See R1 to R8, R14 (renewal), R6 (by hand), R22 (emails); ADR-001 (approval first), ADR-003 (subscription).</p>
+</section>
+<section id="statuses">
+<h2>"Active" and "expired" are never stored: the end date decides</h2>
+<figure><div class="scroll"><svg viewBox="0 0 1000 330" role="img" aria-label="Statuses applied, accepted, member, rejected, suspended and cancelled; active and expired are computed inside member from the end date."><defs><marker id="d3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><circle class="dot" cx="40" cy="122" r="7"/>
+<path class="ar" d="M47 122 L80 122" marker-end="url(#d3a)"/>
+<g class="box "><rect x="80" y="92" width="130" height="60" rx="6"/><text class="t" x="145.0" y="118.0" text-anchor="middle">applied</text><text class="s" x="145.0" y="133.0" text-anchor="middle">waiting for review</text></g>
+<g class="box "><rect x="80" y="240" width="130" height="60" rx="6"/><text class="t" x="145.0" y="266.0" text-anchor="middle">rejected</text><text class="s" x="145.0" y="281.0" text-anchor="middle">by an admin</text></g>
+<g class="box "><rect x="290" y="92" width="130" height="60" rx="6"/><text class="t" x="355.0" y="118.0" text-anchor="middle">accepted</text><text class="s" x="355.0" y="133.0" text-anchor="middle">can only pay</text></g>
+<path class="ar" d="M210 122 L290 122" marker-end="url(#d3a)"/>
+<text class="lb" x="250" y="114" text-anchor="middle">accepts</text>
+<path class="ar" d="M145 152 L145 240" marker-end="url(#d3a)"/>
+<text class="lb" x="153" y="200" text-anchor="start">rejects</text>
+<g class="sec memb"><rect x="470" y="60" width="290" height="250" rx="10"/><text x="482" y="80">member</text></g>
+<g class="box calc key"><rect x="550" y="95" width="150" height="55" rx="6"/><text class="t" x="625.0" y="118.5" text-anchor="middle">active</text><text class="s" x="625.0" y="133.5" text-anchor="middle">end date in the future</text></g>
+<g class="box calc"><rect x="550" y="225" width="150" height="55" rx="6"/><text class="t" x="625.0" y="248.5" text-anchor="middle">expired</text><text class="s" x="625.0" y="263.5" text-anchor="middle">end date passed</text></g>
+<path class="ar" d="M420 122 L550 122" marker-end="url(#d3a)"/>
+<text class="lb" x="485" y="114" text-anchor="middle">pays</text>
+<path class="ar" d="M590 150 L590 225" marker-end="url(#d3a)"/>
+<text class="lb" x="582" y="192" text-anchor="end">end date passes</text>
+<path class="ar" d="M660 225 L660 150" marker-end="url(#d3a)"/>
+<text class="lb" x="668" y="192" text-anchor="start">renews</text>
+<circle class="dot" cx="625" cy="22" r="7"/>
+<path class="ar dash" d="M625 29 L625 95" marker-end="url(#d3a)"/>
+<text class="lb" x="635" y="48" text-anchor="start">added by hand or imported (R6, R23)</text>
+<g class="box "><rect x="840" y="95" width="140" height="55" rx="6"/><text class="t" x="910.0" y="118.5" text-anchor="middle">suspended</text><text class="s" x="910.0" y="133.5" text-anchor="middle">by an admin, R19</text></g>
+<g class="box "><rect x="840" y="225" width="140" height="55" rx="6"/><text class="t" x="910.0" y="248.5" text-anchor="middle">cancelled</text><text class="s" x="910.0" y="263.5" text-anchor="middle">account deleted, R13</text></g>
+<path class="ar" d="M760 112 L840 112" marker-end="url(#d3a)"/>
+<text class="lb" x="800" y="104" text-anchor="middle">suspends</text>
+<path class="ar" d="M840 135 L760 135" marker-end="url(#d3a)"/>
+<text class="lb" x="800" y="152" text-anchor="middle">reactivates</text>
+<path class="ar" d="M760 252 L840 252" marker-end="url(#d3a)"/>
+<text class="lb" x="800" y="244" text-anchor="middle">deletes</text>
+<path class="ar" d="M910 150 L910 225" marker-end="url(#d3a)"/>
+<text class="lb" x="918" y="192" text-anchor="start">deletes</text></svg></div>
+<figcaption>Six stored statuses. Inside "member", active and expired (dashed boxes) are computed from the end date on every request, so access ends by itself when the date passes. Only an active member signs in to the member area; everyone else sees one page that says why. An admin can't be suspended or delete their own account.</figcaption></figure>
+<p class="refs">See PRD "Statuses" and "The one rule behind everything", R8, R13, R19; ADR-004, ADR-009.</p>
+</section>
+<section id="data">
+<h2>Everything hangs off one person, never matched by name</h2>
+<figure><div class="scroll"><svg viewBox="0 0 1000 600" role="img" aria-label="The people table is at the centre: each person has emails, memberships, an application, consents, local groups, mailing list choices, a WhatsApp record and maybe the admin role."><defs><marker id="d4a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g class="box "><rect x="40" y="40" width="170" height="54" rx="6"/><text class="t" x="125.0" y="63.0" text-anchor="middle">person_auth_users</text><text class="s" x="125.0" y="78.0" text-anchor="middle">one sign-in user per email</text></g>
+<g class="box "><rect x="415" y="40" width="170" height="54" rx="6"/><text class="t" x="500.0" y="63.0" text-anchor="middle">emails</text><text class="s" x="500.0" y="78.0" text-anchor="middle">personal or BAN address</text></g>
+<g class="box "><rect x="790" y="40" width="170" height="54" rx="6"/><text class="t" x="875.0" y="63.0" text-anchor="middle">applications</text><text class="s" x="875.0" y="78.0" text-anchor="middle">status, reviewer</text></g>
+<g class="box "><rect x="40" y="170" width="170" height="54" rx="6"/><text class="t" x="125.0" y="193.0" text-anchor="middle">consents</text><text class="s" x="125.0" y="208.0" text-anchor="middle">what, text version, when</text></g>
+<g class="box "><rect x="40" y="280" width="170" height="54" rx="6"/><text class="t" x="125.0" y="303.0" text-anchor="middle">roles</text><text class="s" x="125.0" y="318.0" text-anchor="middle">who is an admin</text></g>
+<g class="box key"><rect x="415" y="215" width="170" height="70" rx="6"/><text class="t" x="500.0" y="238.5" text-anchor="middle">people</text><text class="s" x="500.0" y="253.5" text-anchor="middle">name, city, birthday,</text><text class="s" x="500.0" y="268.5" text-anchor="middle">WhatsApp, member number</text></g>
+<g class="box "><rect x="790" y="225" width="170" height="54" rx="6"/><text class="t" x="875.0" y="248.0" text-anchor="middle">memberships</text><text class="s" x="875.0" y="263.0" text-anchor="middle">status, start, end date</text></g>
+<g class="box "><rect x="40" y="410" width="170" height="54" rx="6"/><text class="t" x="125.0" y="433.0" text-anchor="middle">local_groups</text><text class="s" x="125.0" y="448.0" text-anchor="middle">via person_local_groups</text></g>
+<g class="box "><rect x="290" y="410" width="170" height="54" rx="6"/><text class="t" x="375.0" y="433.0" text-anchor="middle">mailing_lists</text><text class="s" x="375.0" y="448.0" text-anchor="middle">via list_subscriptions</text></g>
+<g class="box "><rect x="540" y="410" width="170" height="54" rx="6"/><text class="t" x="625.0" y="433.0" text-anchor="middle">whatsapp</text><text class="s" x="625.0" y="448.0" text-anchor="middle">invite opened, in community</text></g>
+<g class="box "><rect x="790" y="410" width="170" height="54" rx="6"/><text class="t" x="875.0" y="433.0" text-anchor="middle">payments</text><text class="s" x="875.0" y="448.0" text-anchor="middle">Stripe, bank or manual</text></g>
+<path class="ar" d="M500 215 L500 94"/>
+<text class="lb" x="508" y="160" text-anchor="start">several, one primary</text>
+<path class="ar" d="M415 67 L210 67"/>
+<text class="lb" x="312" y="60" text-anchor="middle">signs in as</text>
+<path class="ar" d="M570 215 L850 94"/>
+<text class="lb" x="715" y="148" text-anchor="middle">one</text>
+<path class="ar" d="M585 252 L790 252"/>
+<text class="lb" x="688" y="245" text-anchor="middle">many</text>
+<path class="ar" d="M415 240 L210 197"/>
+<text class="lb" x="312" y="212" text-anchor="middle">many</text>
+<path class="ar" d="M415 262 L210 307"/>
+<text class="lb" x="318" y="304" text-anchor="middle">0 or 1</text>
+<path class="ar" d="M450 285 L125 410"/>
+<text class="lb" x="270" y="352" text-anchor="middle">several</text>
+<path class="ar" d="M480 285 L375 410"/>
+<text class="lb" x="420" y="365" text-anchor="end">wants it, is in it</text>
+<path class="ar" d="M540 285 L625 410"/>
+<text class="lb" x="590" y="352" text-anchor="start">0 or 1</text>
+<path class="ar" d="M875 279 L875 410"/>
+<text class="lb" x="883" y="350" text-anchor="start">paid by</text>
+<g class="sec"><rect x="20" y="500" width="960" height="85" rx="10"/><text x="32" y="520">Logs and helpers, read by admins or server code</text></g>
+<g class="box small"><rect x="36" y="527" width="146" height="48" rx="6"/><text class="t" x="109.0" y="547.0" text-anchor="middle">outbox</text><text class="s" x="109.0" y="562.0" text-anchor="middle">every email, R22</text></g>
+<g class="box small"><rect x="194" y="527" width="146" height="48" rx="6"/><text class="t" x="267.0" y="547.0" text-anchor="middle">audit_log</text><text class="s" x="267.0" y="562.0" text-anchor="middle">admin actions, R21</text></g>
+<g class="box small"><rect x="352" y="527" width="146" height="48" rx="6"/><text class="t" x="425.0" y="547.0" text-anchor="middle">stripe_events</text><text class="s" x="425.0" y="562.0" text-anchor="middle">seen events, R15</text></g>
+<g class="box small"><rect x="510" y="527" width="146" height="48" rx="6"/><text class="t" x="583.0" y="547.0" text-anchor="middle">pending_removals</text><text class="s" x="583.0" y="562.0" text-anchor="middle">after deletion, R13</text></g>
+<g class="box small"><rect x="668" y="527" width="146" height="48" rx="6"/><text class="t" x="741.0" y="547.0" text-anchor="middle">email_confirmations</text><text class="s" x="741.0" y="562.0" text-anchor="middle">new email, R33</text></g>
+<g class="box small"><rect x="826" y="527" width="146" height="48" rx="6"/><text class="t" x="899.0" y="547.0" text-anchor="middle">sign_in_link_sends</text><text class="s" x="899.0" y="562.0" text-anchor="middle">link limit, R9a</text></g></svg></div>
+<figcaption>The main tables and how they link. A person has several emails, and each email that signs in has its own sign-in user. Payments belong to a membership. The bottom row holds logs and helpers with no link drawn. Every table, with what it holds, is in the ADR under "Data model".</figcaption></figure>
+<p class="refs">See ADR-010 (stable ID), ADR-013, ADR-016 (first name and surname), ADR-018 (adding an email), ADR.md "Data model".</p>
+</section>
+<section id="development">
+<h2>Only agreed requirements are built, and Andrei merges</h2>
+<figure><div class="scroll"><svg viewBox="0 0 1000 345" role="img" aria-label="Feedback becomes a PRD requirement; once Andrei agrees it, an agent builds it on a branch, checks and review run, Andrei merges, migrations go to the demo, and the demo brings new feedback."><defs><marker id="d5a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g class="sec"><rect x="20" y="40" width="160" height="260" rx="10"/><text x="32" y="60">Input</text></g>
+<g class="sec"><rect x="195" y="40" width="215" height="260" rx="10"/><text x="207" y="60">Requirements</text></g>
+<g class="sec"><rect x="425" y="40" width="300" height="260" rx="10"/><text x="437" y="60">Build</text></g>
+<g class="sec"><rect x="740" y="40" width="240" height="260" rx="10"/><text x="752" y="60">Ship</text></g>
+<g class="box "><rect x="32" y="110" width="136" height="64" rx="6"/><text class="t" x="100.0" y="130.5" text-anchor="middle">Feedback</text><text class="s" x="100.0" y="145.5" text-anchor="middle">testers, board</text><text class="s" x="100.0" y="160.5" text-anchor="middle">mock-up</text></g>
+<g class="box key"><rect x="212" y="80" width="180" height="64" rx="6"/><text class="t" x="302.0" y="100.5" text-anchor="middle">PRD requirement</text><text class="s" x="302.0" y="115.5" text-anchor="middle">Proposed, then Agreed</text><text class="s" x="302.0" y="130.5" text-anchor="middle">by Andrei</text></g>
+<g class="box "><rect x="212" y="195" width="180" height="64" rx="6"/><text class="t" x="302.0" y="223.0" text-anchor="middle">ADR decision</text><text class="s" x="302.0" y="238.0" text-anchor="middle">how and why</text></g>
+<g class="box "><rect x="440" y="80" width="130" height="64" rx="6"/><text class="t" x="505.0" y="100.5" text-anchor="middle">Branch and PR</text><text class="s" x="505.0" y="115.5" text-anchor="middle">one task,</text><text class="s" x="505.0" y="130.5" text-anchor="middle">one agent</text></g>
+<g class="box "><rect x="440" y="195" width="130" height="64" rx="6"/><text class="t" x="505.0" y="215.5" text-anchor="middle">Checks green</text><text class="s" x="505.0" y="230.5" text-anchor="middle">lint, types, tests,</text><text class="s" x="505.0" y="245.5" text-anchor="middle">build, secret scan</text></g>
+<g class="box "><rect x="585" y="195" width="128" height="64" rx="6"/><text class="t" x="649.0" y="223.0" text-anchor="middle">Database tests</text><text class="s" x="649.0" y="238.0" text-anchor="middle">on the local stack</text></g>
+<g class="box "><rect x="585" y="80" width="128" height="64" rx="6"/><text class="t" x="649.0" y="100.5" text-anchor="middle">Review</text><text class="s" x="649.0" y="115.5" text-anchor="middle">Claude reviews</text><text class="s" x="649.0" y="130.5" text-anchor="middle">other agents</text></g>
+<g class="box key"><rect x="760" y="65" width="200" height="56" rx="6"/><text class="t" x="860.0" y="89.0" text-anchor="middle">Andrei merges</text><text class="s" x="860.0" y="104.0" text-anchor="middle">squash and merge</text></g>
+<g class="box "><rect x="760" y="145" width="200" height="56" rx="6"/><text class="t" x="860.0" y="169.0" text-anchor="middle">Migrations to demo</text><text class="s" x="860.0" y="184.0" text-anchor="middle">db push after merge</text></g>
+<g class="box "><rect x="760" y="225" width="200" height="56" rx="6"/><text class="t" x="860.0" y="249.0" text-anchor="middle">Demo</text><text class="s" x="860.0" y="264.0" text-anchor="middle">testers and the board</text></g>
+<path class="ar" d="M168 135 L212 115" marker-end="url(#d5a)"/>
+<path class="ar" d="M302 144 L302 195" marker-end="url(#d5a)"/>
+<text class="lb" x="310" y="175" text-anchor="start">how</text>
+<path class="ar" d="M392 112 L440 112" marker-end="url(#d5a)"/>
+<text class="lb" x="416" y="104" text-anchor="middle">Agreed</text>
+<path class="ar" d="M505 144 L505 195" marker-end="url(#d5a)"/>
+<path class="ar" d="M570 227 L585 227" marker-end="url(#d5a)"/>
+<path class="ar" d="M649 195 L649 144" marker-end="url(#d5a)"/>
+<path class="ar" d="M713 105 L760 95" marker-end="url(#d5a)"/>
+<path class="ar" d="M860 121 L860 145" marker-end="url(#d5a)"/>
+<path class="ar" d="M860 201 L860 225" marker-end="url(#d5a)"/>
+<path class="ar dash" d="M760 253 L745 253 L745 322 L100 322 L100 174" marker-end="url(#d5a)"/>
+<text class="lb" x="420" y="316" text-anchor="middle">new feedback</text></svg></div>
+<figcaption>How a change goes from feedback to the demo. Every change is its own branch and pull request, and every check must be green. Claude may squash-merge its own pull requests when Andrei asked for the change. The demo holds synthetic people only.</figcaption></figure>
+<p class="refs">See <a href="https://github.com/apanainte/ban-platform/blob/main/AGENTS.md">AGENTS.md</a> (git rules), PRD "Rules for this file", ADR-007 (checks), <a href="https://github.com/apanainte/ban-platform/blob/main/docs/deploy.md">deploy.md</a>.</p>
+</section>
+</main>
+<footer>Kept in the repository as docs/diagrams.html. Change it in the same pull request as the code or decision it pictures.</footer>
+</body>
+</html>

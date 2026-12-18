@@ -16,6 +16,7 @@ The MVP is complete: milestones M0 to M7 are merged (the last on 2026-12-09). Th
 |---|---|
 | [docs/PRD.md](docs/PRD.md) | Every requirement, MVP and production, numbered R1 onwards, with its status and "Done when"; the findings from BAN's data; the milestones; the rules for changing requirements |
 | [docs/ADR.md](docs/ADR.md) | The architecture decisions: why, decision, trade-off; the stack, environment variables and data model |
+| [docs/diagrams.html](docs/diagrams.html) | Five diagrams of the platform as built: architecture, member journey, statuses, data model, development flow. Open the file in a browser |
 | [docs/emails.md](docs/emails.md) | The text of every email, word for word |
 | [docs/deploy.md](docs/deploy.md) | The online demo: what was set up, how to keep it running, the steps to go live |
 | [docs/go-live-decisions.md](docs/go-live-decisions.md) | A note for the BAN board: where the platform stands and what it must decide |
