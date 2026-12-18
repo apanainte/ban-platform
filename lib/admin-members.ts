@@ -57,6 +57,7 @@ export type MemberQuery = {
   q: string;
   state: MemberStateFilter;
   sort: MemberSort;
+  page: number;
 };
 
 export const activeMemberHeader = ["first name", "surname", "email", "WhatsApp", "local groups", "end date"];
@@ -111,19 +112,51 @@ type RawPerson = {
   whatsapp: WhatsappRow[] | WhatsappRow | null;
 };
 
-export function parseMemberQuery(params: { q?: string; state?: string; sort?: string }): MemberQuery {
+export function parseMemberQuery(params: {
+  q?: string;
+  state?: string;
+  sort?: string;
+  page?: string;
+}): MemberQuery {
   const state = memberStates.find((item) => item === params.state) ?? "all";
+  const page = /^[1-9]\d{0,5}$/.test(params.page ?? "") ? Number(params.page) : 1;
   return {
     q: params.q ?? "",
     state,
     sort: params.sort === "latest" ? "latest" : "soonest",
+    page,
   };
+}
+
+// R30: the platform's word, with the board's next to it, as in the PRD
+// ("Statuses", and accepted shown as payment pending, Andrei, 2026-12-18).
+export const stateLabels: Record<GateState, string> = {
+  applied: "applied (waiting for review)",
+  accepted: "accepted (payment pending)",
+  rejected: "rejected",
+  active: "active (BAN: Active)",
+  expired: "expired (BAN: Suspended, did not pay)",
+  suspended: "suspended (BAN: Excluded)",
+  cancelled: "cancelled (BAN: Resigned)",
+};
+
+export const membersPageSize = 50;
+
+// The list shows 50 people a page (R30). A page past the end shows the last.
+export function pageOf<T>(rows: readonly T[], page: number): { rows: T[]; page: number; pages: number } {
+  const pages = Math.max(1, Math.ceil(rows.length / membersPageSize));
+  const current = Math.min(Math.max(1, page), pages);
+  const start = (current - 1) * membersPageSize;
+  return { rows: rows.slice(start, start + membersPageSize), page: current, pages };
 }
 
 // Search is a case-insensitive substring of the name or any email.
 // End date sorts soonest or latest first. A person with no end date is last
 // either way. The same end date then sorts by name.
-export function filterMembers(members: readonly MemberRow[], query: MemberQuery): MemberRow[] {
+export function filterMembers(
+  members: readonly MemberRow[],
+  query: Pick<MemberQuery, "q" | "state" | "sort">,
+): MemberRow[] {
   const needle = query.q.trim().toLowerCase();
   return members
     .filter((member) => {

@@ -247,7 +247,7 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 | `payments` | Method (`stripe`, `bank_transfer`, `manual`), amount (any, such as 9.79 or 20), currency, date, the Stripe invoice ID (required for `stripe`) or bank reference |
 | `local_groups`, `person_local_groups` | Local BEST groups, with their other spellings, several per person. A typed name the platform does not know is added (R1) |
 | `roles` | Who is an admin |
-| `consents` | What the person agreed to, the text version, when |
+| `consents` | What the person agreed to, the text version, when; for a person added by hand, the admin who recorded their consent (R28) |
 | `mailing_lists`, `list_subscriptions` | The lists; per person and list: wants it, is in the group, dates |
 | `whatsapp` | Per person: invite opened (date), in the community (date, ticked by which admin) |
 | `pending_removals` | What a deleted account is still in (since M5): the mailing list (empty for the WhatsApp community) and the one email or number to remove. No link to the person. Admins read it; only the database functions write it |

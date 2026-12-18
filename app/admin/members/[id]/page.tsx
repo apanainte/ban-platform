@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { loadMemberDetails, loadPayments, type MemberDetails } from "@/lib/admin-member-page";
+import { stateLabels } from "@/lib/admin-members";
 import { loadPerson, type AdminPerson } from "@/lib/admin-membership";
 import { loadPersonGroups, type PersonGroups } from "@/lib/admin-todo";
 import { formatUtcDate } from "@/lib/messages";
@@ -66,7 +67,7 @@ function Details({ person, details }: { person: AdminPerson; details: MemberDeta
     <dl>
       <dt>State</dt>
       <dd>
-        {person.state === "accepted" ? "payment pending" : person.state}
+        {stateLabels[person.state]}
         {person.endsAt ? `, end date ${formatUtcDate(person.endsAt)}` : ""}
       </dd>
       <dt>Member number</dt>

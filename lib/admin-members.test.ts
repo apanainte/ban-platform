@@ -6,7 +6,9 @@ import {
   activeMembersFileName,
   filterMembers,
   loadMembers,
+  pageOf,
   parseMemberQuery,
+  stateLabels,
   type MemberRow,
 } from "./admin-members";
 
@@ -79,17 +81,44 @@ describe("filterMembers", () => {
 
 describe("parseMemberQuery", () => {
   it("defaults an unknown state and sort", () => {
-    expect(parseMemberQuery({})).toEqual({ q: "", state: "all", sort: "soonest" });
-    expect(parseMemberQuery({ q: "ana", state: "active", sort: "latest" })).toEqual({
+    expect(parseMemberQuery({})).toEqual({ q: "", state: "all", sort: "soonest", page: 1 });
+    expect(parseMemberQuery({ q: "ana", state: "active", sort: "latest", page: "3" })).toEqual({
       q: "ana",
       state: "active",
       sort: "latest",
+      page: 3,
     });
-    expect(parseMemberQuery({ state: "nope", sort: "sideways" })).toEqual({
+    expect(parseMemberQuery({ state: "nope", sort: "sideways", page: "-1" })).toEqual({
       q: "",
       state: "all",
       sort: "soonest",
+      page: 1,
     });
+    expect(parseMemberQuery({ page: "0" }).page).toBe(1);
+    expect(parseMemberQuery({ page: "2x" }).page).toBe(1);
+  });
+});
+
+describe("members list pages (R30)", () => {
+  const many = Array.from({ length: 500 }, (_, index) => index);
+
+  it("shows 50 people a page", () => {
+    expect(pageOf(many, 1)).toMatchObject({ page: 1, pages: 10 });
+    expect(pageOf(many, 1).rows).toHaveLength(50);
+    expect(pageOf(many, 2).rows[0]).toBe(50);
+    expect(pageOf(many, 10).rows.at(-1)).toBe(499);
+  });
+
+  it("shows the last page for a page past the end, and one empty page for nobody", () => {
+    expect(pageOf(many, 99)).toMatchObject({ page: 10, pages: 10 });
+    expect(pageOf([], 3)).toEqual({ rows: [], page: 1, pages: 1 });
+  });
+
+  it("names each state with the board word next to the platform word", () => {
+    expect(stateLabels.accepted).toBe("accepted (payment pending)");
+    expect(Object.keys(stateLabels).sort()).toEqual(
+      ["accepted", "active", "applied", "cancelled", "expired", "rejected", "suspended"],
+    );
   });
 });
 

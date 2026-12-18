@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadMemberDetails, loadPayments } from "./admin-member-page";
-import { loadPerson, recordPayment, setName } from "./admin-membership";
+import { addMember, loadPerson, recordPayment, setName } from "./admin-membership";
+import { addMemberConsentStatement, addMemberConsentVersion } from "./messages";
 import {
   deleteSessionAuthUsersSql,
   execute,
@@ -21,9 +22,17 @@ function pid(n: number): string {
   return `20000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 }
 
+const addedEmail = "synthetic.p1.added@example.com";
+
 function cleanUp(): void {
   const ids = people.map((id) => `'${id}'`).join(", ");
+  const added = `(select person_id from public.emails where address = '${addedEmail}')`;
   execute(`
+    delete from public.consents where person_id in ${added};
+    delete from public.audit_log where target_person_id in ${added};
+    delete from public.outbox where person_id in ${added};
+    delete from public.memberships where person_id in ${added};
+    delete from public.people where id in ${added};
     delete from public.audit_log where actor_id in (${ids}) or target_person_id in (${ids});
     delete from public.outbox where person_id in (${ids});
     delete from public.payments where person_id in (${ids});
@@ -119,5 +128,39 @@ describe("member page, payments page and name correction (Phase 1)", () => {
       .eq("target_person_id", member)
       .eq("action", "record_payment");
     expect(audit).toHaveLength(1);
+  });
+
+  it("adds a member only with the consent box, and records who ticked it (R28)", async () => {
+    const input = {
+      firstName: "Synthetic",
+      surname: "P1 Added",
+      place: { city: "Synthetic City", country: "Synthetic Country", birthDay: "1", birthMonth: "5" },
+      email: addedEmail,
+      bestAlumnus: true,
+      connectionNote: "",
+      endsAt: new Date("2027-12-01T00:00:00.000Z"),
+      note: "Synthetic note.",
+    };
+    await expect(addMember(adminSession, { ...input, consent: false })).rejects.toThrow(/consent required/);
+    const { data: none } = await secret.from("emails").select("id").eq("address", addedEmail);
+    expect(none).toEqual([]);
+
+    const added = await addMember(adminSession, { ...input, consent: true });
+    const { data: consent } = await secret
+      .from("consents")
+      .select("statement, text_version, recorded_by")
+      .eq("person_id", added);
+    expect(consent).toEqual([
+      { statement: addMemberConsentStatement, text_version: addMemberConsentVersion, recorded_by: admin },
+    ]);
+    const { data: audit } = await secret
+      .from("audit_log")
+      .select("actor_id, action")
+      .eq("target_person_id", added)
+      .order("action");
+    expect(audit).toEqual([
+      { actor_id: admin, action: "add_member" },
+      { actor_id: admin, action: "record_consent" },
+    ]);
   });
 });
