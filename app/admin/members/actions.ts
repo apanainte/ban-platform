@@ -5,12 +5,14 @@ import { after } from "next/server";
 import { sendPendingOutbox } from "@/lib/outbox-mailer";
 import {
   addMember,
+  isPersonId,
   parseAmount,
   parseCurrency,
   parseUtcDate,
   reactivateMember,
   recordPayment,
   setEndDate,
+  setName,
   suspendMember,
 } from "@/lib/admin-membership";
 import { normaliseEmail } from "@/lib/application";
@@ -20,28 +22,26 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 
 export async function setEndDateAction(formData: FormData) {
   await requireAdminPage();
-  const personId = String(formData.get("personId") ?? "");
-  const email = String(formData.get("email") ?? "");
+  const personId = personIdFrom(formData);
   const endsAt = parseUtcDate(String(formData.get("endsAt") ?? ""));
   const note = String(formData.get("note") ?? "");
-  const back = peoplePath(email);
+  const back = `${memberPath(personId)}/payments?`;
   if (!endsAt || note.trim().length === 0) {
-    redirect(`${back}&error=end`);
+    redirect(`${back}error=end`);
   }
   try {
     await setEndDate(await createSupabaseServerClient(), { personId, endsAt, note });
   } catch (error) {
     console.error("set end date failed", error instanceof Error ? error.message : "error");
-    redirect(`${back}&error=end`);
+    redirect(`${back}error=end`);
   }
-  redirect(`${back}&saved=end`);
+  redirect(`${back}saved=end`);
 }
 
 export async function recordPaymentAction(formData: FormData) {
   await requireAdminPage();
   after(sendPendingOutbox);
-  const personId = String(formData.get("personId") ?? "");
-  const email = String(formData.get("email") ?? "");
+  const personId = personIdFrom(formData);
   const method = String(formData.get("method") ?? "");
   const amount = parseAmount(String(formData.get("amount") ?? ""));
   const currency = parseCurrency(String(formData.get("currency") ?? "EUR"));
@@ -49,7 +49,7 @@ export async function recordPaymentAction(formData: FormData) {
   const endsAt = parseUtcDate(String(formData.get("endsAt") ?? ""));
   const bankReference = String(formData.get("bankReference") ?? "");
   const note = String(formData.get("note") ?? "");
-  const back = peoplePath(email);
+  const back = `${memberPath(personId)}/payments?`;
   if (
     (method !== "bank_transfer" && method !== "manual") ||
     amount === null ||
@@ -58,7 +58,7 @@ export async function recordPaymentAction(formData: FormData) {
     !endsAt ||
     note.trim().length === 0
   ) {
-    redirect(`${back}&error=payment`);
+    redirect(`${back}error=payment`);
   }
   try {
     await recordPayment(await createSupabaseServerClient(), {
@@ -73,9 +73,9 @@ export async function recordPaymentAction(formData: FormData) {
     });
   } catch (error) {
     console.error("record payment failed", error instanceof Error ? error.message : "error");
-    redirect(`${back}&error=payment`);
+    redirect(`${back}error=payment`);
   }
-  redirect(`${back}&saved=payment`);
+  redirect(`${back}saved=payment`);
 }
 
 export async function addMemberAction(formData: FormData) {
@@ -96,10 +96,11 @@ export async function addMemberAction(formData: FormData) {
     !endsAt ||
     note.trim().length === 0
   ) {
-    redirect("/admin/people?error=add");
+    redirect("/admin/members/new?error=add");
   }
+  let personId: string;
   try {
-    await addMember(await createSupabaseServerClient(), {
+    personId = await addMember(await createSupabaseServerClient(), {
       firstName,
       surname,
       place: {
@@ -116,20 +117,20 @@ export async function addMemberAction(formData: FormData) {
     });
   } catch (error) {
     console.error("add member failed", error instanceof Error ? error.message : "error");
-    redirect("/admin/people?error=add");
+    redirect("/admin/members/new?error=add");
   }
-  redirect(`/admin/people?email=${encodeURIComponent(email)}&saved=add`);
+  redirect(`${memberPath(personId)}?saved=add`);
 }
 
 // R19. Stripe first, then the database. A refusal or a Stripe failure
 // changes nothing.
 export async function suspendAction(formData: FormData) {
   await requireAdminPage();
-  const personId = String(formData.get("personId") ?? "");
+  const personId = personIdFrom(formData);
   const reason = String(formData.get("reason") ?? "");
-  const back = peoplePath(String(formData.get("email") ?? ""));
+  const back = `${memberPath(personId)}?`;
   if (reason.trim().length === 0) {
-    redirect(`${back}&error=reason`);
+    redirect(`${back}error=reason`);
   }
   let result: Awaited<ReturnType<typeof suspendMember>>;
   try {
@@ -140,13 +141,13 @@ export async function suspendAction(formData: FormData) {
     });
   } catch (error) {
     console.error("suspend failed", error instanceof Error ? error.message : "error");
-    redirect(`${back}&error=suspend_refused`);
+    redirect(`${back}error=suspend_refused`);
   }
   if (result === "suspended") {
-    redirect(`${back}&saved=suspend`);
+    redirect(`${back}saved=suspend`);
   }
   redirect(
-    `${back}&error=${
+    `${back}error=${
       result === "stripe_failed" ? "stripe" : result === "failed" ? "suspend_failed" : "suspend_refused"
     }`,
   );
@@ -154,21 +155,49 @@ export async function suspendAction(formData: FormData) {
 
 export async function reactivateAction(formData: FormData) {
   await requireAdminPage();
-  const personId = String(formData.get("personId") ?? "");
+  const personId = personIdFrom(formData);
   const reason = String(formData.get("reason") ?? "");
-  const back = peoplePath(String(formData.get("email") ?? ""));
+  const back = `${memberPath(personId)}?`;
   if (reason.trim().length === 0) {
-    redirect(`${back}&error=reason`);
+    redirect(`${back}error=reason`);
   }
   try {
     await reactivateMember(await createSupabaseServerClient(), { personId, reason });
   } catch (error) {
     console.error("reactivate failed", error instanceof Error ? error.message : "error");
-    redirect(`${back}&error=reactivate`);
+    redirect(`${back}error=reactivate`);
   }
-  redirect(`${back}&saved=reactivate`);
+  redirect(`${back}saved=reactivate`);
 }
 
-function peoplePath(email: string): string {
-  return `/admin/people?email=${encodeURIComponent(email)}`;
+// R26: an admin corrects a name.
+export async function setNameAction(formData: FormData) {
+  await requireAdminPage();
+  const personId = personIdFrom(formData);
+  const back = `${memberPath(personId)}?`;
+  try {
+    await setName(await createSupabaseServerClient(), {
+      personId,
+      firstName: String(formData.get("firstName") ?? ""),
+      surname: String(formData.get("surname") ?? ""),
+    });
+  } catch (error) {
+    console.error("set name failed", error instanceof Error ? error.message : "error");
+    redirect(`${back}error=name`);
+  }
+  redirect(`${back}saved=name`);
+}
+
+// A person is found by ID, never by email (ADR-017). A value that is not an
+// ID goes back to the list, so it never becomes part of a path.
+function personIdFrom(formData: FormData): string {
+  const personId = String(formData.get("personId") ?? "");
+  if (!isPersonId(personId)) {
+    redirect("/admin/members");
+  }
+  return personId;
+}
+
+function memberPath(personId: string): string {
+  return `/admin/members/${personId}`;
 }

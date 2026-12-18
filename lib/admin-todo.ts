@@ -19,8 +19,6 @@ export type TodoRow = {
   personId: string | null;
   pendingId: string | null;
   name: string;
-  // The primary email, for the link to the person. Empty for a deleted account.
-  email: string | null;
   // The email for a mailing list, the number for WhatsApp. Empty when unknown.
   contact: string;
   // Only on "to remove".
@@ -231,7 +229,6 @@ function personRow(member: MemberRow, contact: string, reason: string | null): T
     personId: member.id,
     pendingId: null,
     name: member.fullName,
-    email: member.emails[0] ?? null,
     contact,
     reason,
   };
@@ -245,7 +242,6 @@ function pendingRows(pending: readonly PendingRemoval[], listId: string | null):
       personId: null,
       pendingId: row.id,
       name: deletedName,
-      email: null,
       contact: row.contact,
       reason: deletedReason,
     }));

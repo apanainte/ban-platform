@@ -52,37 +52,14 @@ export function parseUtcDate(value: string): Date | null {
   return date;
 }
 
-export async function findPersonByEmail(
-  supabase: SupabaseClient,
-  rawEmail: string,
-  now = new Date(),
-): Promise<AdminPerson | null> {
-  const email = normaliseEmail(rawEmail);
-  if (!email) {
-    return null;
-  }
-
-  const { data, error } = await supabase
-    .from("emails")
-    .select("person_id")
-    .eq("address", email)
-    .maybeSingle();
-
-  if (error) {
-    throw error;
-  }
-  if (!data) {
-    return null;
-  }
-
-  return loadPerson(supabase, data.person_id, now);
-}
-
 export async function loadPerson(
   supabase: SupabaseClient,
   personId: string,
   now = new Date(),
 ): Promise<AdminPerson | null> {
+  if (!isPersonId(personId)) {
+    return null;
+  }
   const { data: person, error } = await supabase
     .from("people")
     .select("id, first_name, full_name, emails(address), roles(role)")
@@ -270,6 +247,27 @@ export async function recordPayment(
   }
 }
 
+// R26: an admin corrects a first name or a surname on the member page.
+export async function setName(
+  supabase: SupabaseClient,
+  input: { personId: string; firstName: string; surname: string },
+): Promise<void> {
+  requirePersonId(input.personId);
+  const firstName = cleanName(input.firstName);
+  const surname = cleanName(input.surname);
+  if (nameError(firstName, "first name") || nameError(surname, "surname")) {
+    throw new Error("invalid name");
+  }
+  const { error } = await supabase.rpc("admin_set_name", {
+    p_person_id: input.personId,
+    p_first_name: firstName,
+    p_surname: surname,
+  });
+  if (error) {
+    throw error;
+  }
+}
+
 export async function addMember(
   supabase: SupabaseClient,
   input: {
@@ -345,8 +343,13 @@ function requireNote(note: string): void {
   }
 }
 
+// Admin pages find a person by ID, never by email (ADR-017).
+export function isPersonId(value: string): boolean {
+  return uuidPattern.test(value);
+}
+
 function requirePersonId(personId: string): void {
-  if (!uuidPattern.test(personId)) {
+  if (!isPersonId(personId)) {
     throw new Error("person not found");
   }
 }
