@@ -1,12 +1,16 @@
 # BAN members platform: architecture decisions (ADR)
 
-The decisions behind the platform, the MVP and production, each with the options weighed, the trade-offs and why. What the platform must do is in [PRD.md](PRD.md); a decision here points to its requirements by number and doesn't restate them. The stack, the environment variables and the data model as built are at the end, under "System reference".
+The decisions behind the platform, the MVP and production: why, the decision and its main trade-off. What the platform must do is in [PRD.md](PRD.md); a decision here points to its requirements by number and doesn't restate them. The stack, the environment variables and the data model as built are at the end, under "System reference".
+
+## What goes here, and what goes in PRD.md
+
+This file says **how** the platform is built and **why**: technology, tables, services, and the trade-offs of each choice. [PRD.md](PRD.md) says **what** it does for the people who use it. A decision names the requirements it serves (R9a) but never restates their behaviour; a requirement may name the decision behind it but never describes tables, APIs or code.
 
 ## How decisions are recorded
 
 - **One decision, one entry,** numbered ADR-001, ADR-002 and so on. Numbers are never reused.
 - **Statuses:** Proposed (written for discussion), Accepted (Andrei agreed it), Superseded by ADR-n. An Accepted entry is not rewritten: a new decision gets a new entry, and the old one is marked "Superseded by ADR-n". Small corrections (a typo, a link) are fine.
-- **Each entry:** status, date and who decided; context; the options; the decision; the trade-offs; what follows from it (consequences).
+- **Each entry is short:** status, date, who decided and the requirements it serves; why; the decision; the main trade-off. The options are listed only where the choice is still open or was close.
 - **A pull request** that makes a new decision adds its entry; one that goes against an Accepted entry first proposes the entry that supersedes it.
 
 ## Index
@@ -19,7 +23,7 @@ The decisions behind the platform, the MVP and production, each with the options
 | ADR-004 | Expiry is computed from the end date; no grace period | Accepted | R7, R8 |
 | ADR-005 | Mailing lists and WhatsApp reconciled by hand | Accepted | R11, R12, R18 |
 | ADR-006 | The stack | Accepted | all |
-| ADR-007 | Where the database runs, and which tests run where | Accepted | all |
+| ADR-007 | Where the database runs, and which checks run where | Accepted | all |
 | ADR-008 | Access control in the database | Accepted | all |
 | ADR-009 | One "is active" rule, written twice and tested alike | Accepted | R7 |
 | ADR-010 | People matched by a stable ID, never by name | Accepted | R1, R3, R23 |
@@ -39,156 +43,143 @@ The decisions behind the platform, the MVP and production, each with the options
 
 ### ADR-001. Approval first, then payment
 
-- **Status:** Accepted, Andrei, 2026-12-05.
-- **Context:** today people pay first and BAN checks them afterwards (PRD, "BAN's membership admin files").
-- **Options:** pay on applying and refund a rejection; approve first, then ask for the payment.
+Accepted, Andrei, 2026-12-05. For R4, R5.
+- **Why:** today people pay first and BAN checks them afterwards, which can mean refunds.
 - **Decision:** nobody pays before an admin accepts them.
-- **Trade-offs:** no refunds and no money from people who are not accepted; one more step and one more email before someone becomes a member, and some accepted people never pay.
-- **Consequences:** the `accepted` status and the Pay page (R5); the dashboard counts accepted people who haven't paid (R16).
+- **Trade-off:** no refunds and no money from people not accepted; one more step, and some accepted people never pay.
 
 ### ADR-002. Only active members sign in; no guest level
 
-- **Status:** Accepted, Andrei, 2026-12-05.
-- **Context:** the MVP has to make membership clear: paid and current, or not.
-- **Options:** a free guest level that invites people to upgrade; members only.
-- **Decision:** only active members reach the member area. Anyone else who signs in sees one page saying why (R8).
-- **Trade-offs:** simple rules and nothing to leak to non-members; nothing for alumni who haven't paid. A guest level can come later.
-- **Consequences:** every member page checks the rule on the server (ADR-009).
+Accepted, Andrei, 2026-12-05. For R7, R8.
+- **Why:** the MVP has to make membership clear: paid and current, or not.
+- **Decision:** members only; a free guest level can come later.
+- **Trade-off:** simple rules and nothing to leak; nothing yet for alumni who haven't paid.
 
 ### ADR-003. A Stripe subscription, not a one-off payment
 
-- **Status:** Accepted, Andrei, 2026-12-05.
-- **Options:** a yearly one-off payment and a reminder; a yearly subscription.
-- **Decision:** a Stripe subscription, so renewals and failed cards follow from Stripe.
-- **Trade-offs:** renewals happen without the board; members who want to stop must cancel, through the Customer Portal (R10). Bank transfers stay possible as payments recorded by hand (R6).
-- **Consequences:** the webhook (ADR-012) moves end dates; suspending and deleting cancel the subscription (R13, R19).
+Accepted, Andrei, 2026-12-05. For R5, R14.
+- **Why:** renewals and failed cards should follow without the board.
+- **Decision:** a yearly Stripe subscription; bank transfers are recorded by hand (R6).
+- **Trade-off:** renewals run themselves; members stop by cancelling in the Customer Portal.
 
 ### ADR-004. Expiry is computed from the end date; no grace period
 
-- **Status:** Accepted, Andrei, 2026-12-05.
-- **Context:** today an expired member stays active for a week, is deactivated after three months and must then apply again, all by hand.
-- **Options:** store "expired" and set it with a nightly job; compute it from the end date on every request. A grace period, or none.
-- **Decision:** the rule in [PRD.md](PRD.md), "The one rule behind everything": active means status `member` and an end date in the future, and "expired" is never stored. No grace period: access ends on the end date, and an expired member can renew at any time without applying again.
-- **Trade-offs:** no job to fail and nobody has to click anything; a member whose card fails loses access on that day. If the board wants a grace period, it is one setting added later; the board note recommends 30 days ([go-live-decisions.md](go-live-decisions.md), question 1), still undecided.
-- **Consequences:** the rule lives in one SQL and one TypeScript function (ADR-009).
+Accepted, Andrei, 2026-12-05. For R7, R8.
+- **Why:** today expiry is handled by hand, a week, then three months, then a new application.
+- **Decision:** "expired" is never stored; it follows from the end date on every request ("The one rule" in the PRD). No grace period; an expired member renews any time without applying again.
+- **Trade-off:** no nightly job to fail; access stops on the day a card fails. A grace period would be one setting; the board note recommends 30 days ([go-live-decisions.md](go-live-decisions.md), question 1), undecided.
 
 ### ADR-005. Mailing lists and WhatsApp reconciled by hand
 
-- **Status:** Accepted, Andrei, 2026-12-05.
-- **Context:** syncing with Google Groups needs BAN's Google admin rights; WhatsApp has no API for this.
-- **Options:** sync automatically; record what members want and let admins reconcile.
-- **Decision:** the platform records each member's choice and what admins ticked, and shows the to-add and to-remove lists (R18).
-- **Trade-offs:** works with no outside access; admins do the adding and removing by hand.
-- **Consequences:** syncing Google Groups is after the MVP, once the board grants admin rights.
+Accepted, Andrei, 2026-12-05. For R11, R12, R18.
+- **Why:** syncing Google Groups needs BAN's Google admin rights; WhatsApp has no API for it.
+- **Decision:** the platform records choices and ticks; admins add and remove people by hand from the to-do lists.
+- **Trade-off:** works with no outside access; manual work for admins until Groups are synced.
 
 ### ADR-006. The stack
 
-- **Status:** Accepted, Andrei, 2026-12-05. Details under "System reference", "Stack".
-- **Context:** a hobby project of about 2 hours a week, which the board can later take over.
-- **Options considered:** a no-code form plus a spreadsheet (today's setup, which fails as described in the PRD); a custom app on free managed services.
-- **Decision:** Next.js on Vercel, Supabase (Postgres and Auth) in Frankfurt, Stripe, Vitest, GitHub Actions.
-- **Trade-offs:** free plans, EU data, little to run; Vercel's free plan is for non-commercial use and hosting for go-live is decided then (ADR-021). The stack is fixed: a new framework, database, service or heavy dependency needs Andrei's OK (AGENTS.md).
+Accepted, Andrei, 2026-12-05. Details under "System reference".
+- **Why:** a hobby project of about 2 hours a week, which a future board can take over.
+- **Decision:** Next.js on Vercel, Supabase (Postgres and Auth) in Frankfurt, Stripe, Vitest, GitHub Actions. A new framework, database, service or heavy dependency needs Andrei's OK.
+- **Trade-off:** free plans, EU data, little to run; hosting for go-live is open (ADR-021).
 
-### ADR-007. Where the database runs, and which tests run where
+### ADR-007. Where the database runs, and which checks run where
 
-- **Status:** Accepted, Andrei, 2026-12-05. Details under "Where the database runs".
-- **Decision:** the Supabase local stack in Docker while building; a hosted Supabase project for the demo. CI runs lint, types, unit tests, the build and the secret scan, with no database and no secrets; database tests (`npm run test:db`) run on the local stack before a merge.
-- **Trade-offs:** CI needs no secrets or services; database tests depend on someone running them locally, which the pull request must report.
-- **Consequences:** a migration reaches the demo only with `npx supabase db push --remote` after the merge ([deploy.md](deploy.md)).
+Accepted, Andrei, 2026-12-05.
+- **Decision:** the Supabase local stack in Docker while building, with a seed of about 50 synthetic people that reproduces the mess of BAN's files; a hosted Supabase project for the demo. GitHub Actions runs on every pull request, with no secrets and no services: lint, types, unit tests, the build, and a secret scan that fails on key material after `sk_live_`, `sk_test_`, `rk_live_`, `rk_test_`, `whsec_` or `sb_secret_`. Database tests (`npm run test:db`) run on the local stack before a merge.
+- **Trade-off:** CI needs no secrets; database tests depend on someone running them locally, which the pull request reports. A migration reaches the demo only with `db push --remote` after the merge ([deploy.md](deploy.md)).
 
 ### ADR-008. Access control in the database
 
-- **Status:** Accepted, 2026-12-05 (M1, M2, M3). Details under "Table privileges" and "Database functions".
-- **Options:** check access only in the app; enforce it in Postgres as well.
-- **Decision:** row-level security on every table; minimal table privileges; every write that touches several tables goes through one `security definer` function that checks the caller itself.
-- **Trade-offs:** a bug in a page can't expose another member's row; more SQL to write and test, and a new write needs its policy and its grant.
+Accepted, 2026-12-05 (M1 to M3). Details under "Table privileges" and "Database functions".
+- **Decision:** row-level security on every table; minimal table privileges; every write that touches several tables goes through one database function that checks the caller itself.
+- **Trade-off:** a bug in a page can't expose another member's row; more SQL, and each new write needs its policy and grant.
 
 ### ADR-009. One "is active" rule, written twice and tested alike
 
-- **Status:** Accepted, 2026-12-05 (M1).
-- **Decision:** the rule of ADR-004 is a SQL function, used by row-level security, and a TypeScript function, used by the app, both tested against the same list of cases (every status, the day the end date passes, an end date exactly now).
-- **Trade-offs:** two copies to keep identical, in exchange for one rule both in the database and on every request.
+Accepted, 2026-12-05 (M1). For R7.
+- **Decision:** the rule is a SQL function (used by row-level security) and one shared TypeScript function (used by every page and action), both tested against the same cases: every status, the day the end date passes, an end date exactly now.
+- **Trade-off:** two copies to keep identical, in exchange for the rule holding in the database and on every request.
 
 ### ADR-010. People matched by a stable ID, never by name
 
-- **Status:** Accepted, 2026-12-05.
-- **Context:** in the registration data, payer emails and names differ from the registrant's in 5 of 17 rows; members have a personal and a @bestalumni.net address; phones come in many forms.
-- **Decision:** a person has an internal ID and several emails, one primary, each personal or BAN; names are never used to match. Phones are stored in E.164. Local groups are matched by name or a known other spelling.
-- **Trade-offs:** reliable matching; someone who applies with a new address becomes a new person until an admin sees it.
+Accepted, 2026-12-05. For R1, R3, R23.
+- **Why:** payer emails and names differ from the registrant's in 5 of 17 registrations; members have personal and @bestalumni.net addresses.
+- **Decision:** a person has an internal ID and several emails (one primary, each personal or BAN); names never match anyone. Phones are stored in E.164; local groups are matched by name or a known other spelling.
+- **Trade-off:** reliable matching; someone who applies with a new address is a new person until an admin notices.
 
 ### ADR-011. Every email goes through the outbox
 
-- **Status:** Accepted: the outbox, 2026-12-05; real sending, Andrei, 2026-12-09.
-- **Decision:** every email is written to the `outbox` table first, which admins can read. When `SEND_EMAILS` is on and SMTP is set, the server sends it right after the action. Sign-in links are the exception (ADR-013).
-- **Trade-offs:** a full record of what was sent and when; a failed send is not retried and never undoes the action. Reserved domains are never sent to, so synthetic people never get mail.
+Accepted: outbox 2026-12-05; real sending, Andrei, 2026-12-09. For R22.
+- **Decision:** every email is a row in `outbox` first. When `SEND_EMAILS` is `true` and the `SMTP_*` settings are set, the server sends it by SMTP right after the action (Mailpit locally, the demo Gmail on the demo). Rows written before sending existed, rows pending for over an hour, and reserved domains (`example.com`, `.invalid`, `.test`) are skipped. Sign-in links are the exception (ADR-013).
+- **Trade-off:** a full record of what was sent; no retries, so a failed send needs a person.
 
 ### ADR-012. Stripe is the source of truth for payments
 
-- **Status:** Accepted, 2026-12-05 (M3), Stripe test mode until go-live.
-- **Decision:** `invoice.paid` moves the end date; the person comes from the subscription's `person_id` metadata. The webhook checks the signature and makes every change, with the event's ID, in one database transaction, so a repeated event changes nothing.
-- **Trade-offs:** renewals need no board action; subscriptions made outside our Checkout (such as BAN's existing ones) don't reach the right person until they are linked (R24, removed for now). Only `sk_test_` keys are accepted until go-live (AGENTS.md).
+Accepted, 2026-12-05 (M3). For R5, R14, R15.
+- **Decision:**
+  - The price is found by its lookup key `ban_yearly`, never a hard-coded ID. The first Pay click creates the Stripe customer and stores it on the person; a later click reopens an open Checkout session, or stops on a subscription that is `active`, `trialing` or `incomplete`. Who may reach Checkout is checked in the server action.
+  - `invoice.paid` moves the end date; the person comes from the subscription's `person_id` metadata. A payment is identified by its invoice ID (API `2026-11-18` puts no payment intent on it). Member numbers come from `member_number_seq`.
+  - The webhook checks the signature (400 if wrong) and makes every change, with the event's ID in `stripe_events`, in one transaction. Tests sign events locally with `generateTestHeaderString`.
+  - Test keys only (`sk_test_`) until go-live; every Stripe call refuses any other key.
+- **Trade-off:** renewals need no board action; subscriptions made outside our Checkout, such as BAN's existing ones, don't reach the right person until they are linked (R24, removed for now).
 
 ### ADR-013. Magic link only; sign-in accounts never hold a real address
 
-- **Status:** Accepted, Andrei, 2026-12-09 (M7, R9a).
-- **Context:** Supabase's own sign-in API answered differently for known and unknown addresses, so anyone could find out who is a member.
-- **Options:** keep Supabase's mailer and accept the leak; give each email row its own Auth user at an internal address and send the link ourselves.
-- **Decision:** the second. Each email row that signs in has an Auth user at `<emails.id>@users.invalid`; the server builds the link with `generateLink` and sends it by the app's SMTP, never through the outbox, at most one a minute and five an hour per address. The page answers the same, at once, for every address.
-- **Trade-offs:** nothing reveals who is a member; more code of our own and a dependency on our SMTP for every sign-in. Signing in with LinkedIn, Facebook or Google would put real addresses on Auth users, so it needs a new decision first.
+Accepted, Andrei, 2026-12-09 (M7). For R7, R9a.
+- **Why:** Supabase's own sign-in API answered differently for known and unknown addresses.
+- **Decision:** each email row that signs in gets its own Supabase Auth user at `<emails.id>@users.invalid`, linked by `person_auth_users.email_id`. The server finds the person, creates the link with `auth.admin.generateLink` and sends it by the app's SMTP, after answering the page (`after()`), so timing shows nothing. It is not written to the outbox and not gated by `SEND_EMAILS`. Sends are counted in `sign_in_link_sends` for the limit. Supabase's mailer and magic-link template are not used.
+- **Trade-off:** nothing reveals who is a member; more code of our own, and every sign-in depends on our SMTP. Sign-in with LinkedIn, Facebook or Google would put real addresses on Auth users, so it needs a new decision.
 
 ### ADR-014. Account deletion empties the person and keeps payments
 
-- **Status:** Accepted, Andrei, 2026-12-06, amended 2026-12-07.
-- **Decision:** deleting an account cancels its Stripe subscriptions first, then, in one transaction, empties the person row ("Deleted member"), deletes their emails, groups, consents, choices and Auth users, and keeps payments without personal data. What they are still in stays on "to remove" with one address or number, unlinked from the person (R13).
-- **Trade-offs:** GDPR deletion and accounts that still add up; if Stripe fails nothing changes and the member tries again later.
+Accepted, Andrei, 2026-12-06, amended 2026-12-07. For R13, R19.
+- **Decision:** Stripe subscriptions are cancelled first, by the same code that suspension uses; the Stripe customer stays (Stripe keeps its invoices) and we forget its ID. Then one transaction empties the person row, deletes their data and their Auth users, and keeps payments without personal data.
+- **Trade-off:** GDPR deletion and accounts that still add up; if Stripe fails, nothing changes and the member tries again later.
 
 ### ADR-015. The import takes only what the platform needs and contacts nobody
 
-- **Status:** Accepted, Andrei, 2026-12-09 (M6, R23).
-- **Decision:** the import reads only the columns R23 names, skips rows it can't trust and reports why, can run again safely, writes only to the local stack in the MVP, and writes nothing to the outbox.
-- **Trade-offs:** the board's sheet stays its archive and fixes come from the board (members-list-cleanup.md); the real import and how members are told are decided by the board at go-live.
+Accepted, Andrei, 2026-12-09 (M6). For R23.
+- **Decision:** read only the columns R23 names, write one person at a time, all or nothing, only to the local stack until go-live, and nothing to the outbox.
+- **Trade-off:** the board's sheet stays its archive and the fixes come from the board ([members-list-cleanup.md](members-list-cleanup.md)); the real import is the board's decision.
 
 ## Proposed decisions (production)
 
 ### ADR-016. Names stored as first name and surname
 
-- **Status:** Proposed, 2026-12-18, for R26.
-- **Options:** keep one full name; add first name and surname next to it; replace it with the two.
-- **Proposal:** replace it with the two; the full name is computed for display.
-- **Trade-offs:** sorting by surname and greeting by first name; existing names are split by a rule (last word = surname) that will be wrong for some, so admins correct them. One source of truth, unlike keeping both.
+Proposed, 2026-12-18. For R26.
+- **Options:** keep one full name; add two fields next to it; replace it with the two.
+- **Proposal:** replace it with the two and compute the full name for display: one source of truth.
+- **Trade-off:** sorting and greeting work; the one-time split is wrong for some names, so admins correct them.
 
 ### ADR-017. Admin pages find a person by ID, not email
 
-- **Status:** Proposed, 2026-12-18, for R31.
-- **Options:** `/admin/people?email=…` as today; `/admin/members/<id>`.
-- **Proposal:** the ID. An email in a URL ends up in browser history and server logs; an ID tells nothing on its own.
+Proposed, 2026-12-18. For R31.
+- **Proposal:** `/admin/members/<id>` instead of a search by email in the URL, which lands in browser history and server logs.
 
 ### ADR-018. A new email is proved by our own link
 
-- **Status:** Proposed, 2026-12-18, for R33.
+Proposed, 2026-12-18. For R33.
 - **Options:** Supabase Auth's change-of-email flow; our own one-use token, stored hashed, sent by our SMTP.
-- **Proposal:** our own token. Supabase's flow puts the real address on the Auth user, which ADR-013 rules out.
-- **Trade-offs:** consistent with sign-in; one more table and flow of our own to test.
+- **Proposal:** our own token: Supabase's flow puts the real address on the Auth user, which ADR-013 rules out.
+- **Trade-off:** one more table and flow to test.
 
 ### ADR-019. Event images in Supabase Storage
 
-- **Status:** Proposed, 2026-12-18, for R34.
-- **Options:** Supabase Storage; a link to an image hosted elsewhere.
-- **Proposal:** Supabase Storage, with a size limit and image types only. It is in the fixed stack and free up to 1 GB; links elsewhere break and can track who opens the page.
+Proposed, 2026-12-18. For R34.
+- **Proposal:** Supabase Storage, with a size limit and image types only: in the stack and free up to 1 GB. Links to images elsewhere break and can track readers.
 
 ### ADR-020. Privacy enforced in the database
 
-- **Status:** Proposed, 2026-12-18, for R37 and R38.
-- **Options:** pages choose what to show; a database function returns only the fields each member made visible.
-- **Proposal:** the database function, as in ADR-008. A hidden number then never reaches another member's browser, whatever a page does.
-- **Trade-offs:** a little more SQL; much smaller risk of a leak.
+Proposed, 2026-12-18. For R37, R38.
+- **Proposal:** a database function returns only the fields each member made visible, as in ADR-008, so a hidden number never reaches another member's browser whatever a page does.
+- **Trade-off:** a little more SQL; a much smaller risk of a leak.
 
 ### ADR-021. Hosting and backups for production
 
-- **Status:** Proposed to the board, 2026-12-09. The options and costs are in [go-live-decisions.md](go-live-decisions.md), questions 3 and 4; they are not repeated here.
-- **Proposal, in short:** free hosting on BAN's Google Workspace at members.bestalumni.net, Supabase's free plan, and a nightly copy of the data on BAN's Google Drive; the paid database (about €280 a year) is the fallback. The code must run unchanged on either by configuration only.
-- **Risk of the free database:** a Supabase Free project pauses after 7 days without activity, and stays down until someone restores it from the dashboard. The demo paused this way (noticed 2026-12-18). A members site can go a week unused, so production on Free needs a scheduled request that keeps it active (a small daily job), or the paid plan, which never pauses.
-- When the board decides, this entry becomes Accepted or is superseded.
+Proposed to the board, 2026-12-09. Options and costs: [go-live-decisions.md](go-live-decisions.md), questions 3 and 4.
+- **Proposal:** free hosting on BAN's Google Workspace at members.bestalumni.net, Supabase's free plan and a nightly copy of the data on BAN's Google Drive; the paid database (about €280 a year) is the fallback. The code runs on either by configuration only.
+- **Risk of the free database:** it pauses after 7 days without activity until someone restores it; the demo did (2026-12-18). Production on Free needs a small daily job that keeps it active, or the paid plan.
 
 ## System reference
 
@@ -205,13 +196,13 @@ What is built today, for anyone changing it. The decisions above explain why.
 #### Where the database runs
 
 - **While building (M1 onwards): the Supabase local stack** on Andrei's Mac. The Supabase CLI is an npm dev dependency (`npx supabase …`), and it runs in Docker. No Supabase account is needed for this.
-- **For the online demo: a hosted Supabase project** on the free plan, in Frankfurt, set up in step D of the PRD's milestones. It sends sign-in emails through our own SMTP sender, not Supabase's built-in mail (see D).
-- The CI checks stay as they are: no database and no services. Tests that need the database run locally (PRD, M1).
+- **For the online demo: a hosted Supabase project** on the free plan, in Frankfurt, set up in step D ([deploy.md](deploy.md)). It sends sign-in emails through our own SMTP sender, not Supabase's built-in mail (see D).
+- The CI checks stay as they are: no database and no services. Tests that need the database run locally (ADR-007).
 - **Sign-in emails while building** land in the local stack's mail catcher (Mailpit, `local_smtp` in `supabase/config.jsonc`, at `http://127.0.0.1:54324`), not in a real inbox. Nothing is really sent.
 
 #### Environment variables
 
-`.env.example` lists every name below with an empty value. The values live only in `.env.local` (gitignored) and in Vercel's settings, in the Production environment only (PRD, milestone D). For the local stack they come from `npx supabase status`. A secret is read only in server code and never gets a `NEXT_PUBLIC_` prefix.
+`.env.example` lists every name below with an empty value. The values live only in `.env.local` (gitignored) and in Vercel's settings, in the Production environment only ([deploy.md](deploy.md)). For the local stack they come from `npx supabase status`. A secret is read only in server code and never gets a `NEXT_PUBLIC_` prefix.
 
 | Name | What it holds | Secret | First read in |
 |---|---|---|---|

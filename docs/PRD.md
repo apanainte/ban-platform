@@ -4,6 +4,10 @@ Every requirement of the platform, the MVP and production, in one place. The arc
 
 Owner: Andrei Panainte. Older code comments and migrations that say "README, R…" mean the requirement of that number in this file.
 
+## What goes here, and what goes in ADR.md
+
+This file says **what** the platform does for the people who use it: pages, rules, emails, who sees what, each requirement with how to tell it is done. [ADR.md](ADR.md) says **how** it is built and **why**: technology, tables, services, and the trade-offs of each choice. A requirement may name the decision behind it (ADR-013) but never describes tables, APIs or code; a decision may name the requirements it serves (R9a) but never restates them. If a sentence would still be true after a rewrite in another technology, it belongs here; if not, it belongs in ADR.md.
+
 ## How requirements change
 
 A requirement is written once, here, under its number. Other files (code comments, `docs/emails.md`, `docs/deploy.md`, the ADRs) point to it by number and never restate it.
@@ -152,119 +156,102 @@ How BAN's current statuses map, for the import (R23):
 
 ### Applicant: apply
 
-- **R1. Application form** (public page). No payment here. Compared with the old Google Form on 2026-12-09 (Andrei's decisions that day): LinkedIn became optional, "How are you connected?" is open to everyone, local groups are typed, and a comments box and the agreement to the Statutes and the fee were added. Address, citizenship and the split first name and surname stay out: the review does not need them. Fields, all required unless marked:
-  - full name;
-  - email;
-  - WhatsApp number, stored in E.164;
-  - **Are you a BEST alumnus?** (yes / no). "No" does not stop the application: there are exceptions, and the admin decides;
-  - **How are you connected to BEST or BAN?**, shown to everyone: required with "no", optional with "yes". Its hint asks people without access to the BEST Private Area to say why, or to name three BAN members who know them from BEST, as the old form did;
-  - **local BEST group(s) (LBG)** where they were active, typed: one name, or several separated by commas ("Bucharest, Athens, Lisbon"), at most 10 of up to 80 characters; required with "yes", optional with "no". Each name is matched to a known group by its name or one of its other spellings, case aside; a name the platform does not know becomes a new group, shown to admins as typed;
-  - **LinkedIn profile URL** (optional), checked to be a `linkedin.com/in/…` address. The admin opens it while reviewing; the platform doesn't fetch it;
-  - **BEST Private Area profile link** (optional), the way BAN checks alumni today. Same rule: shown to the admin, never fetched;
-  - **comments** (optional), up to 2,000 characters, shown to the admin;
-  - a consent checkbox in plain words: what we keep, why, and who sees it. There is no application without consent;
-  - a second checkbox, as on the old form: they apply to become a member, agree to the Statutes and Internal Regulations (linked to bestalumni.net/about-us), and pay the yearly fee of €10 if accepted. Both texts are stored in the consent row.
-- **R2. After sending.** The status is `applied`. The applicant sees a page: "Thank you, an admin will review your application." The same text goes to the outbox (R22).
-- **R3. Applying twice.** The same email never creates a second person or a second application. The page after sending is always the R2 page, whether the email is new or not, so it never tells a stranger whether someone applied or is a member. When the email is already known, the platform writes an email to that address instead (R22, "already applied"), saying where they are: under review, accepted with the link to pay, member until a date, expired with the link to renew. Only the owner of the address learns it.
+- **R1. Application form** (public page, no payment). Address, citizenship and a split first name and surname are not asked: the review does not need them (R26 and R27 propose changes). Fields, all required unless marked (Andrei's decisions, 2026-12-09):
+  - full name; email; WhatsApp number, stored in international form (`+34…`);
+  - **Are you a BEST alumnus?** (yes / no). "No" does not stop the application: the admin decides;
+  - **How are you connected to BEST or BAN?**, shown to everyone: required with "no", optional with "yes". Its hint asks people without access to the BEST Private Area to say why, or to name three BAN members who know them from BEST;
+  - **local BEST group(s)**, typed: one name or several separated by commas, at most 10 of up to 80 characters; required with "yes", optional with "no". Each name is matched to a known group or one of its other spellings, case aside; an unknown name becomes a new group, shown to admins as typed;
+  - **LinkedIn profile URL** (optional), a `linkedin.com/in/…` address; **BEST Private Area profile link** (optional). Both are shown to the admin and never fetched;
+  - **comments** (optional), up to 2,000 characters;
+  - a consent checkbox in plain words: what we keep, why, and who sees it. No application without consent;
+  - a second checkbox: they apply to become a member, agree to the Statutes and Internal Regulations (linked to bestalumni.net/about-us), and pay €10 a year if accepted. Both texts are stored with the consent.
+- **R2. After sending.** The status is `applied`. The page says: "Thank you, an admin will review your application." The "application received" email is written (R22).
+- **R3. Applying twice.** The same email never creates a second person or application. The page after sending is always the R2 page, so it never tells a stranger whether someone applied or is a member. For a known email, the platform instead emails that address where they are: under review, accepted with the link to pay, member until a date, expired with the link to renew.
 
 ### Admin: review
 
-- **R4. Review queue.** Admins see every `applied` application with all its fields, the LinkedIn link clickable. Applications from people who are not BEST alumni are marked clearly, with their answer on how they are connected; the platform never rejects them by itself. Until there is an automatic check against BEST's member database (after the MVP), the admin checks by hand.
-  - **Accept:** the status becomes `accepted`. The "accepted" email goes to the outbox (R22): congratulations, there is one step left to become a member, the payment, with a link to the website.
-  - **Reject** (with a reason, for the admins only): the status becomes `rejected` and a polite email goes to the outbox. No money is involved.
+- **R4. Review queue.** Admins see every `applied` application with all its fields, the LinkedIn link clickable. Applicants who are not BEST alumni are marked clearly, with their answer on how they are connected; the platform never rejects anyone by itself.
+  - **Accept:** the status becomes `accepted` and the "accepted" email is written: one step left, the payment, with a link.
+  - **Reject**, with a reason that only admins see: the status becomes `rejected` and a polite email is written, without the reason.
 
 ### Accepted applicant: pay
 
-- **R5. Payment.** The link in the "accepted" email leads to sign-in (R7). An `accepted` person who signs in sees only a Pay page, which opens Stripe Checkout: a yearly subscription of €10. The price is found by its lookup key `ban_yearly`, never by a hard-coded ID. When the webhook confirms the payment, the status becomes `member`, the end date is the end of the paid Stripe period, and the welcome email goes to the outbox (R22). Only `accepted` people (Pay) and expired members (Renew, R8) can reach Checkout, checked in the server action.
-  - **Paying twice.** The first click creates the Stripe customer and stores it on the person (`people.stripe_customer_id`), since there is no membership row before the first payment. A later click opens no second Checkout if that customer has an open Checkout session (it reopens it) or a subscription that is `active`, `trialing` or `incomplete` (it shows "the payment is being confirmed"). A `past_due` subscription does not block Renew: the new subscription replaces it and the webhook cancels the old one.
-  - **The success page** only says the payment is being confirmed. Only the webhook makes someone a member.
-  - **The first time someone becomes a member** (through Stripe, a recorded payment or an admin adding them), they get the next member number from `member_number_seq`.
-- **R6. Add or extend by hand.** For special cases, such as someone who paid by bank transfer, an admin can add a member or set their end date, with a required note. A payment made outside Stripe is recorded with its method (`bank_transfer` or `manual`), amount, date and bank reference.
-  - Emails: welcome when someone becomes a member for the first time; renewed when a recorded payment moves the end date forward; none when an admin only corrects a date. Every action writes `audit_log`.
-  - Setting a date changes only our database. A live Stripe subscription keeps renewing at the end of its own period, and that payment moves the end date on again; Renew is refused (R5) while it is live.
-  - An address `@bestalumni.net` can't be the email of a member added by hand, as in R1.
+- **R5. Payment.** The link in the "accepted" email leads to sign-in (R7). An `accepted` person sees only a Pay page, which opens Stripe Checkout for a yearly subscription of €10. Once Stripe confirms the payment (never the success page), the status becomes `member`, the end date is the end of the paid period, and the welcome email is written. Only `accepted` people (Pay) and expired members (Renew, R8) can reach Checkout.
+  - **Paying twice:** a second click opens no second payment while one is open or being confirmed; it reopens the open one or says "the payment is being confirmed". A subscription whose card failed doesn't block Renew: the new one replaces it.
+  - **Member number:** the first time someone becomes a member, by any route, they get the next member number.
+- **R6. Add or extend by hand.** For special cases such as a bank transfer, an admin adds a member or sets their end date, with a required note, and records a payment made outside Stripe with its method (bank transfer or manual), amount, date and bank reference.
+  - Emails: welcome the first time someone becomes a member; renewed when a recorded payment moves the end date forward; none when an admin only corrects a date. Every action is in the audit log (R21).
+  - Setting a date doesn't touch Stripe: a live subscription keeps renewing on its own date, and Renew stays refused while it is live.
+  - A @bestalumni.net address can't be the email of a member added by hand.
 
 ### Sign-in: only for active members
 
-- **R7. Sign-in** by email magic link; a member can use any of their emails. The member area checks the rule above on the server, on every request, in one shared function covered by tests. A member whose end date was yesterday is refused today.
-- **R8. Not active.** Someone who signs in but isn't active sees only one page, which says why: application under review, rejected, expired on a given date, suspended or cancelled. Rejected, suspended and cancelled people also get the board's contact address. An `accepted` person gets the **Pay** page (R5). An expired member gets a **Renew** button to Stripe Checkout; after the payment their end date moves one year on. Nothing else is visible to them.
-- **R9. Admins.** The `admin` role is separate from membership. An admin always reaches the admin area. The first admin is created by the seed or by a command, never through the website. Admins sign in the same way (R7), from M2 on, before members can (M3).
-- **R9a. Who gets a sign-in link.** The sign-in page always answers the same: "If this email can sign in, a link is on its way." The answer does not wait on the lookup or the send, so the response time does not show whether an address is known. The server sends a link only to an email that belongs to a person who may sign in: since M3, any known person except a cancelled one, and the page after sign-in follows their state (R8). Each email row that has signed in has its own Auth user at `<emails.id>@users.invalid`, linked in `person_auth_users` by `email_id`, so two emails of one person can both stay signed in. The real address is never stored on the Auth user. The server builds the link with `generateLink` and sends it by the app's own SMTP (`SMTP_*`, `EMAIL_FROM`) to that real address. It is not written to the outbox, and it is not gated by `SEND_EMAILS`. No real address has an Auth user, so the public Auth API answers the same for every real email. At most one link a minute and five an hour per email row. `people.user_id` is no longer written at sign-in. Built in M7.
+- **R7. Sign-in** by an emailed link, with any of the member's emails. The member area applies the rule above on every request: a member whose end date was yesterday is refused today.
+- **R8. Not active.** Someone signed in who isn't active sees only one page, which says why: under review, rejected, expired on a given date, suspended or cancelled. Rejected, suspended and cancelled people also see the board's contact address. An `accepted` person gets the Pay page (R5); an expired member gets a Renew button, and after paying their end date moves one year on.
+- **R9. Admins.** The admin role is separate from membership: an admin always reaches the admin area. The first admin is created by a command, never through the website.
+- **R9a. Who gets a sign-in link.** (ADR-013 says how.)
+  - The sign-in page always answers the same, "If this email can sign in, a link is on its way", and as fast for a known address as for an unknown one, so neither the words nor the timing show whether an address is known.
+  - A link goes only to an email of a person who may sign in: anyone known except a cancelled person. After sign-in, the page follows their state (R8).
+  - Nothing else that answers a stranger, including the sign-in service behind the page, may show whether an address is known.
+  - Two emails of one person can be signed in at the same time; removing one signs out only that one.
+  - At most one link a minute and five an hour per email; past that, nothing is sent and the page says the same.
+  - A sign-in link is never in the outbox, so admins can't read it. It is sent even when outbox sending (R22) is off, since it only goes to the address that asked.
 
 ### Member area
 
-- **R10. Profile.** The member can:
-  - edit their name, WhatsApp number and local groups (typed, as in R1); whether they are a BEST alumnus, their member number, status and end date stay as the admins set them;
-  - choose their primary email and remove one, never the last one or the one they are signed in with. A removed email can no longer sign in: its Supabase Auth user is deleted too;
-  - **not add an email** in the MVP: it sends no real email, so nothing would prove a new address is theirs, and a mistyped one could then sign in to their account. The page says to write to the board (Andrei's decision, 2026-12-06);
-  - see their end date and their payments;
-  - change their card or cancel their renewal in the Stripe Customer Portal (test mode).
-- **R11. Mailing lists.** A page lists BAN's mailing lists (Google Groups; a table with name, group address and description, seeded with made-up lists). The member turns each list on or off. The MVP records the member's choice and does not call Google.
-- **R12. WhatsApp community.** Only active members see the invite link. Clicking it records "invite opened" with the date. The link comes from an environment variable and is never in git; the demo uses a made-up one.
+- **R10. Profile** (R32 and R33 propose changes). The member edits their name, WhatsApp number and local groups; picks a primary email and removes others (never the last one, or the one they are signed in with; a removed email can no longer sign in); sees their end date and payments; and changes their card or cancels the renewal in the Stripe Customer Portal. BEST alumnus, member number, status and end date are set by admins. Adding an email is not possible: the page says to write to the board (Andrei, 2026-12-06).
+- **R11. Mailing lists.** The member sees BAN's mailing lists (name, address, description) and turns each on or off. The platform records the choice; admins add and remove people in Google Groups (R18).
+- **R12. WhatsApp community.** Only active members see the invite link. Opening it records "invite opened" with the date.
 - **R13. My data (GDPR).** The member can:
-  - download all their data as a JSON file: everything stored about them, the admin notes and the emails written to them included, but not the audit log or the Stripe events;
+  - download everything stored about them as a JSON file, admin notes and emails written to them included, but not the audit log or the payment events;
   - turn off every mailing list with one click;
-  - delete their account. This cancels the renewal and removes their personal data. Payment records stay for accounting, without name, email or phone. Andrei's decisions (2026-12-06):
-    - **Stripe first.** Every live subscription of their stored Stripe customers is cancelled at once, with no refund. If Stripe fails, nothing changes and the page asks them to try again later. The customer stays in Stripe, which keeps its invoices; we forget its ID.
-    - **The person row stays, emptied,** so the payments keep a row to point to. The name becomes "Deleted member"; the member number, contact data, links and notes are cleared; their emails, local groups, consents, list choices, WhatsApp row and the outbox emails written to them are deleted; their memberships become `cancelled`. Payments keep the amount, the date and the Stripe invoice ID; a bank reference becomes "Removed". Audit rows about them keep the action and the date, without details, and one "account deleted" row is added. Their Supabase Auth users are deleted in the same database transaction, so none of their addresses can sign in.
-    - **An admin can't delete their own account,** so the platform never loses its last admin. The page asks them to have another admin remove the role first.
-    - **What they are still in stays on "to remove"** (Andrei's decision, 2026-12-07, which amends the one above). For each mailing list group the person is in, the deletion keeps their primary email; for the WhatsApp community, their WhatsApp number. Nothing else is kept, and the row has no link to the person. Someone in the community with no number stored leaves nothing: there is nothing to find them by. It is deleted when an admin ticks "removed" (R18), and the audit row of that tick names the list, never the address or the number. The page says so before the member deletes. Known limit: if the member changed their primary email after they were added to a group, the kept address is not the one in the group.
+  - delete their account (Andrei's decisions, 2026-12-06 and 2026-12-07):
+    - **Stripe first.** Every live subscription is cancelled at once, with no refund. If Stripe fails, nothing changes and the page asks them to try again later.
+    - **Personal data goes, payments stay.** The name becomes "Deleted member"; member number, contact data, links and notes are cleared; emails, local groups, consents, list choices, WhatsApp record and the emails written to them are deleted; memberships become `cancelled`. Payments keep amount, date and Stripe invoice; a bank reference becomes "Removed". Audit rows about them keep the action and date without details, and one "account deleted" row is added. None of their addresses can sign in any more.
+    - **An admin can't delete their own account,** so the platform never loses its last admin; another admin removes the role first.
+    - **What they are still in stays on "to remove"** (R18): their primary email for each mailing list they are in, their WhatsApp number for the community, with no link to the person. Someone in the community with no number leaves nothing. It is deleted when an admin ticks "removed", and that audit row names the list, never the address or number. The page says so before the member deletes. Known limit: if the member changed their primary email after being added to a group, the kept address is not the one in the group.
 
 ### Renewal and expiry
 
-- **R14. Yearly renewal** through the Stripe subscription. On `invoice.paid` the webhook moves the end date to the end of the new period. If the payment fails or the member cancels, the end date doesn't move, and access ends on that date by the rule above.
-  - `invoice.paid` is the source of truth; the person comes from the subscription's `person_id` metadata. The end date never moves backwards. A later payment that moves it forward writes the "renewed" email. A payment for a suspended or cancelled person is recorded, with an `audit_log` row, and changes nothing else.
-  - When a new subscription is paid, any other stored subscription of that person is cancelled in Stripe (unless it is already gone).
-  - **Known gap, kept in the MVP.** That cancelled subscription's payment is not refunded, and the end date follows the newer subscription's period, so a second payment buys no extra time; it also writes a second "renewed" email (seen in D, step 5). Our Checkout refuses a second subscription (R5), so this needs a subscription made outside it. A refund is done by hand in Stripe.
-  - `customer.subscription.deleted` writes "membership ended" only if the person is no longer active at that moment. A subscription cancelled at once in the Stripe dashboard while the person is still active sends no email, now or later.
-  - Stripe API `2026-11-18` puts no payment intent on the invoice: a Stripe payment is identified by its invoice ID.
-- **R15. Webhooks are safe to repeat.** The same Stripe event received twice changes nothing the second time. The handler verifies the Stripe signature (400 if it's wrong) and makes every change, with the `stripe_events` row, in one database transaction. An event that isn't ours (no valid `person_id`, or one that is not in `people`) is stored, logged and answered 200, so Stripe stops retrying it. No event writes an email for a cancelled person, a deleted account included. Tests sign events locally (`generateTestHeaderString`); the end-to-end test uses `stripe listen` or a webhook endpoint on the hosted site.
+- **R14. Yearly renewal** through the Stripe subscription (ADR-012).
+  - Each paid renewal moves the end date to the end of the new period and writes the "renewed" email. If a payment fails or the member cancels, the end date doesn't move and access ends on that date.
+  - The end date never moves backwards. A payment for a suspended or cancelled person is recorded, in the audit log, and changes nothing else.
+  - When a new subscription is paid, any other subscription of that person is cancelled in Stripe.
+  - **Known gap, kept:** that cancelled subscription's payment is not refunded, a second payment buys no extra time and writes a second "renewed" email. Our Checkout refuses a second subscription (R5), so this needs one made outside it; a refund is done by hand in Stripe.
+  - "Membership ended" is written when a subscription ends only if the person is no longer active then. A subscription cancelled in Stripe while the person is still active sends no email, now or later.
+- **R15. Payment events are safe to repeat.** The same Stripe event received twice changes nothing the second time. An event that isn't ours is recorded and acknowledged, so Stripe stops resending it. No event writes an email to a cancelled person or a deleted account.
 
 ### Admin area
 
-- **R16. Dashboard.**
-  - The number of people by state: applications to review, accepted but not paid yet, active, expired, suspended.
-  - Who joined this month, and who left (expired, cancelled or suspended).
-  - Who expires in the next 30 days.
-  - The dashboard is on `/admin/dashboard`, first in the admin menu; the review queue stays on `/admin`. Each count links to the review queue or to the members table filtered by that state.
-  - "This month" is the calendar month in UTC, like every date in the admin area.
-  - **Joined:** the start of the person's first membership. A renewal is not joining.
-  - **Left**, listed only while the person is still in that state, so a member suspended and then reactivated is not listed:
-    - expired, dated by the end date;
-    - suspended, dated by the latest suspension in the audit log;
-    - account deleted, dated by the deletion in the audit log, as "Deleted member".
-  - **Expiring:** active members whose end date is within 30 days, soonest first, including those whose Stripe subscription will renew.
-- **R17. Members table.** One row per person, on `/admin/members`. Sort by end date, filter by state, search by name or email. Each row shows:
-  - name, emails, WhatsApp number, local groups;
-  - state and end date;
-  - the date and amount of the last payment;
-  - each mailing list (wants it / is in the group);
-  - WhatsApp (invite opened / in the community).
-- **R18. Lists and WhatsApp to-do.** Membership of the Google Groups and of the WhatsApp community can't be read automatically in the MVP, so after adding or removing someone by hand an admin ticks "in the group" or "in the community". The platform shows two lists, for each mailing list and for WhatsApp:
-  - **to add:** active members who want in and aren't in;
-  - **to remove:** people who are in but are no longer active or no longer want it.
-
-  Each list exports to CSV (emails for the groups, numbers for WhatsApp).
-  - The lists are on `/admin/todo`, one section per mailing list and one for WhatsApp. A row shows the name, the primary email or the WhatsApp number and, under "to remove", why: no longer wants it, account deleted, or the person's state when they are not active (expired, suspended or cancelled; applied, accepted or rejected for someone ticked in who never became a member).
-  - WhatsApp has no choice to turn off. "Wants in" means the member opened the invite (R12), and it counts for "to add" only. An active member who is in the community stays in it, also one who never opened the invite on the platform. So WhatsApp's "to remove" holds only people who are no longer active.
-  - Each row has one button, "Added" or "Removed": the tick. It records which admin and when, and writes the audit log. The person's page (`/admin/people`) shows the same ticks in both directions, so a tick set by mistake is put right there. A tick records what is true in the group; it doesn't check the person's state.
-  - A deleted account appears under "to remove" as "Deleted member", with the one address or number that was kept (R13), until an admin ticks it.
-  - The CSV is at `/admin/todo/export?list=<mailing list id or whatsapp>&kind=add|remove`: name and email, or name and WhatsApp number. A row with no number is left out. Each export is recorded in the audit log, with the list and the number of rows.
-- **R19. Suspend and reactivate**, with a required reason, on the person's page (`/admin/people`). A suspended member can't use the member area: after signing in they see only that their membership is suspended (R8). They appear under "to remove". Members are never deleted by an admin. Andrei's decisions (2026-12-07):
-  - **Suspending cancels the Stripe renewal.** Every live subscription of the person's stored Stripe customers is cancelled at once, with no refund, before anything changes in the database: the same order and the same code as account deletion (R13). If Stripe fails, nothing changes and the admin is asked to try again later.
-  - **Reactivating brings back the same end date** and makes no Stripe subscription. A person whose end date has passed is expired again, and renews themselves (R8).
-  - **An admin can't be suspended:** the admin role is separate from membership (R9), so a suspended admin would keep the admin area. The role is removed first.
-- **R20. Exports.** A CSV of active members at `/admin/members/active.csv`: name, email, WhatsApp, local groups, end date. Each export is recorded in the audit log, with the number of rows.
-- **R21. Audit.** Every admin action is recorded: who, what, on whom and when. Admins can see the record on `/admin/audit`.
+- **R16. Dashboard**, on `/admin/dashboard`, first in the admin menu; the review queue is on `/admin`. All dates are UTC; "this month" is the calendar month. Each count links to the review queue or to the members table filtered by that state.
+  - Counts by state: applications to review, accepted but not paid, active, expired, suspended.
+  - **Joined this month:** the start of a person's first membership; a renewal is not joining.
+  - **Left this month,** only while the person is still in that state (a member suspended then reactivated is not listed): expired, dated by the end date; suspended, by the latest suspension; deleted, by the deletion, as "Deleted member".
+  - **Expiring in 30 days:** active members by end date, soonest first, including those who will renew.
+- **R17. Members table** on `/admin/members` (R30 and R40 propose changes). One row per person: name, emails, WhatsApp, local groups, state, end date, last payment (date and amount), each mailing list (wants it / is in the group), WhatsApp (invite opened / in the community). Sort by end date, filter by state, search by name or email.
+- **R18. Lists and WhatsApp to-do,** on `/admin/todo`. Group and community membership can't be read automatically, so admins tick "in the group" or "in the community" after adding or removing someone by hand.
+  - For each mailing list and for WhatsApp: **to add** (active members who want in and aren't in) and **to remove** (people who are in but are no longer active or no longer want it).
+  - A row shows the name, the primary email or WhatsApp number and, under "to remove", why: no longer wants it, account deleted, or the person's state (expired, suspended, cancelled; applied, accepted or rejected for someone ticked in who never became a member).
+  - WhatsApp has no choice to turn off: "wants in" means the member opened the invite (R12) and counts only for "to add". An active member in the community stays in it, even one who never opened the invite here. So WhatsApp's "to remove" holds only people who are no longer active.
+  - Each row has one button, "Added" or "Removed": the tick, recorded with the admin and the time, in the audit log. The person's admin page shows the same ticks both ways, to put a mistake right. A tick records what is true in the group; it doesn't check the person's state.
+  - A deleted account appears under "to remove" as "Deleted member", with the one address or number kept (R13), until ticked.
+  - Each list exports to CSV: name and email, or name and WhatsApp number (rows without a number left out). Each export is in the audit log, with the list and the number of rows.
+- **R19. Suspend and reactivate,** with a required reason, on the person's admin page (Andrei's decisions, 2026-12-07). Admins never delete members.
+  - A suspended member sees only that their membership is suspended (R8) and appears under "to remove".
+  - **Suspending cancels the Stripe renewal** at once, with no refund, before anything else changes, as account deletion does (R13). If Stripe fails, nothing changes and the admin is asked to try again.
+  - **Reactivating brings back the same end date** and creates no subscription; if that date has passed, the person is expired and renews themselves.
+  - **An admin can't be suspended;** the role is removed first.
+- **R20. Export of active members** as CSV: name, email, WhatsApp, local groups, end date. Each export is in the audit log, with the number of rows.
+- **R21. Audit.** Every admin action is recorded: who, what, on whom, when. Admins see it on `/admin/audit`.
 
 ### Emails
 
-- **R22. Outbox, and sending when it is on.** Every email is written to an `outbox` table, with its subject and body, and admins see it in the admin area. The texts are in [docs/emails.md](emails.md), word for word, in BAN's voice. Since the MVP is complete, the server also sends each new outbox email by SMTP, right after the action that wrote it, when `SEND_EMAILS` is `true` and the SMTP settings are there (Andrei's decision, 2026-12-09). Each row shows its delivery: pending, sent, failed or skipped. Rows written before sending was added, rows left pending for more than an hour, and addresses on reserved domains (`example.com`, `.invalid`, `.test` and the like, used by the synthetic people) are skipped, never sent. A failed send is not retried and never undoes the action. Locally the emails land in Mailpit (`SMTP_HOST=127.0.0.1`, `SMTP_PORT=54325`, no login); on the demo they go through the demo Gmail sender, to Andrei's test addresses only. The emails:
+- **R22. Emails.** Every email the platform writes is kept in an outbox that admins can read, and is sent right after the action that wrote it when sending is turned on (Andrei, 2026-12-09; ADR-011). Each shows its delivery: pending, sent, failed or skipped. Addresses of synthetic people are never sent to. A failed send is not retried and never undoes the action. The texts are in [emails.md](emails.md), word for word:
   - application received;
-  - already applied: where you are, with the right link (R3);
-  - accepted: congratulations, one step left, the payment, with the link (R4);
-  - rejected, polite and without the admins' reason;
-  - welcome, after the payment: how to sign in, what membership gives, the mailing lists and the WhatsApp community. No LinkedIn step until BAN has a confirmed LinkedIn page (2026-12-09);
+  - already applied, with where they are (R3);
+  - accepted: one step left, the payment, with the link (R4);
+  - rejected, polite, without the admins' reason;
+  - welcome after the payment: how to sign in, what membership gives, the mailing lists and the WhatsApp community. No LinkedIn step until BAN has a confirmed LinkedIn page;
   - renewed;
   - membership ended.
 
@@ -346,108 +333,19 @@ Not numbered until they are specified.
 
 ## Milestones
 
-Each milestone is small enough for one or two sessions and ends with something that can be shown. Work them in order; every milestone lists the requirements it covers. The production phases (R26 to R40) become milestones M8 onwards once Andrei agrees their requirements.
+The MVP was built in these milestones, all merged. Their full plans and "Done when" lists are in the git history of README.md (before PR 51) and in each pull request; the tests in the repo are the lasting record. The production phases become milestones M8 onwards once Andrei agrees their requirements.
 
-**M0. Project skeleton**
-- Next.js app, Supabase client, `.env.example` with every variable name and no values, Vitest set up, one passing test.
-- A GitHub Actions workflow (`.github/workflows/checks.yml`) that runs on every pull request and every push, with no secrets and no services, five steps:
-  1. **Lint:** `npm run lint`.
-  2. **Types:** `npm run typecheck` (`tsc --noEmit`).
-  3. **Tests:** `npm test`.
-  4. **Build:** `npm run build`, with placeholder environment values.
-  5. **Secret scan:** fails if anything in the repo looks like a key: `sk_live_`, `sk_test_`, `rk_live_`, `rk_test_`, `whsec_`, or a Supabase service-role key. Use gitleaks (free for personal repos) or a plain `grep` step, whichever is lighter; `.env.example` with empty values must pass.
-- Done when: `npm run dev`, `npm test`, `npm run lint`, `npm run typecheck` and `npm run build` all work on a fresh clone; the workflow is green on the M0 pull request; the secret scan, run locally (`npm run scan:secrets`) on a temporary untracked file with a fake `sk_test_` key, fails, and the output is pasted in the pull request; the file is never committed and no extra branch is created.
-
-**M1. Data model and synthetic data**
-- The tables of the data model ([ADR.md](ADR.md), "System reference"), with row-level security, as SQL migrations in `supabase/migrations/`, run on the Supabase local stack (ADR.md, "Where the database runs").
-- A seed that creates about 50 synthetic people with the mess found in BAN's files (see "BAN's membership admin files"): a personal and a BAN email for one person, phones without `+` or with `00`, local groups spelled two ways, payments by Stripe and by bank transfer, one of 9.79 and one of 20 covering two years. It covers every status, including an expired member, a suspended one and one who expires tomorrow. It also creates one admin, the made-up mailing lists and the local groups. The seed is `supabase/seed.sql`; if a script generates it, the generated file is committed.
-- `npm run db:reset` is the one command: it runs `supabase db reset`, which recreates the database from the migrations and loads the seed.
-- The "is active" rule lives in two places, kept identical: a SQL function that the row-level security policies use, and a TypeScript function that the app uses. Both are tested against the same list of cases: every row of the Statuses table, the day the end date passes, and an end date exactly now.
-  - The TypeScript tests run in `npm test`, so they run in CI.
-  - The SQL tests (the function and a few row-level security checks: a member can't read another member's row, an admin can) run with `npm run test:db`, locally against the local stack. They are not in CI yet.
-- Housekeeping from M0:
-  - fill `.env.example` with every name from "Environment variables" (ADR.md);
-  - rename `NEXT_PUBLIC_SUPABASE_ANON_KEY` to `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`;
-  - add `sb_secret_` to the secret scan, with a test. As in M0, a prefix counts only when key material follows it, so the names written in these docs pass.
-- Done when: on a fresh clone with Docker running, `npm ci` then `npm run db:reset` creates the tables and loads the seed with no errors; `npm test` and `npm run test:db` pass; the CI checks are green; the pull request pastes the output of `npm run test:db` and the row counts per table after the seed.
-
-**M2. Apply and review** (R1–R4, R9, R9a, R22)
-- The application form, the review queue with accept and reject, the outbox and its view for admins.
-- Magic-link sign-in for admins only (R9, R9a), so the queue and the outbox have a real login. Turn on the local mail catcher (`local_smtp`) in `supabase/config.jsonc`. Every admin page and every admin action checks on the server, on each request, that the signed-in person has the `admin` role. No test login, no bypass and no "dev mode" switch: tests sign in through the real flow or call the server functions with a signed-in admin. Members' sign-in and the status pages (R7, R8) stay in M3.
-- Fixes from the M1 review (2026-12-05). Each goes in a new migration; never edit M1's migration.
-  - **Helper functions are not public.** Revoke `execute` from `anon` on `current_person_id`, `is_admin` and `person_is_active`. Today anyone without a login can ask the API whether a person ID belongs to an active member. `authenticated` keeps `execute`, because the row-level security policies call these functions.
-  - **The rejection reason is for admins only (R4).** A person can read their own application row, and row-level security can't hide one column. Drop `applications.rejection_reason`; the reason goes only in `audit_log`, with the reject action, which only admins read.
-  - **Workflow housekeeping.** In `.github/workflows/checks.yml`, rename the build's `NEXT_PUBLIC_SUPABASE_ANON_KEY` to `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and move `actions/checkout` and `actions/setup-node` to versions that run on Node.js 24 (GitHub warns that v4 targets Node.js 20). Andrei approved this workflow change on 2026-12-05; say so in the pull request. Nothing else in the workflow changes: no services, no secrets, the same five steps.
-- Done when: a new application appears in the queue; "no" to "BEST alumnus" still sends the application, marked for the admin, but only with the "how are you connected" answer; a non-LinkedIn URL stops the form; applying twice with one email creates one person, shows the same page as the first time and puts the "already applied" email in the outbox; accepting and rejecting each put the right email in the outbox; the seeded admin asks for a link, finds it in the mail catcher, signs in and sees the queue; someone not signed in, or signed in without the `admin` role, can't open the queue, the outbox or an admin action; asking for a link for an unknown email shows the same page and sends nothing; `npm run test:db` shows that `anon` can't call the three helper functions and that an applicant can't read the reason they were rejected; the CI checks are green with the renamed key and without the Node.js 20 warning.
-
-**M3. Pay and the sign-in gate** (R5–R9, R14, R15)
-- Magic-link sign-in for everyone who may sign in (admins have it since M2), the Pay page, Stripe Checkout, the webhook, the "not active" page with Renew, add or extend by hand.
-- Done when: an `accepted` person pays with a test card and becomes an active member with the right end date; nobody else can reach Checkout; the same member with yesterday's end date is refused and can renew; applied, rejected and suspended people see only their status page; a repeated webhook event changes nothing; the welcome email is in the outbox.
-
-**D. Online demo** (the deploy; no new requirements)
-- The site on Vercel at a `vercel.app` address, its database in a hosted Supabase project, payments in Stripe's test mode. The board can try it, and the Stripe test left over from M3 runs against real Stripe.
-- Grok does the setup through the Supabase, Vercel and Stripe connections Andrei signed in to in Grok Build. It creates projects inside those accounts and no new account. A secret goes from one service's settings straight into another's, never into the repo, a pull request, a commit or a chat. The one secret Grok can't reach, the mail sender's password, Andrei types into Supabase himself.
-- **Supabase** (free plan, Frankfurt):
-  - The migrations and the seed, pushed once: `npx supabase link`, then `npx supabase db push --include-seed`. The demo holds synthetic people only, plus Andrei's test addresses (below); never real BAN data.
-  - Auth, as in `supabase/config.jsonc`: the Site URL is the `vercel.app` address; the one redirect URL is `<site>/auth/confirm`; new sign-ups are off. Sign-in mail does not use Supabase's mailer (M7). `supabase/templates/magic_link.html` and `smtp_max_frequency` (`max_frequency` in `supabase/config.jsonc`) were for the old path, which called `generateLink` and then `signInWithOtp`. That path is gone, so neither applies to sign-in.
-  - **Sign-in mail uses the app's SMTP settings** (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`), the same ones as the outbox (R22). It is not gated by `SEND_EMAILS`. Mailpit locally, the demo Gmail on the demo. The text is in `docs/emails.md`. For the demo: a Gmail account with an app password (`smtp.gmail.com`, port 587), sender name "BAN members (test)", 30 emails an hour. A Gmail made only for the demo is safer than Andrei's own, because an app password opens the whole mailbox. Andrei creates it.
-  - The first admin is added by a command, never through the website (R9): in the SQL editor, Andrei adds an address he receives to the seeded admin (person 1, `20000000-0000-4000-8000-000000000001`) as an `emails` row of kind `personal`. Gmail's plus addresses (`name+admin@gmail.com`, `name+pay@gmail.com`) land in one inbox, so one inbox covers the admin and the test applicant below.
-- **Vercel** (free plan): a project from this repo, production branch `main`. The functions run in Frankfurt (`fra1`, set in `vercel.json`), next to the database. The environment variables go in the Production environment only, so preview builds of unmerged branches never get a secret key. Previews are public like the production site, but without the variables they can't reach the database or Stripe. `NEXT_PUBLIC_SITE_URL` is the production address. `WHATSAPP_INVITE_URL` holds a made-up link in the demo (since M4).
-- **Stripe** (the "BEST Alumni Network sandbox", test mode): its `sk_test_` key in Vercel; `npm run stripe:setup` once; a webhook endpoint `<site>/api/stripe/webhook` for `checkout.session.completed`, `invoice.paid` and `customer.subscription.deleted`, with its signing secret in Vercel.
-- **The real Stripe test**, in a browser, on the online site, with the test card 4242 4242 4242 4242. It covers what M3 could not test locally: the app's Pay button, cancelling a replaced subscription, and Stripe delivering to our webhook.
-  1. The admin address asks for a link, gets it in the inbox, signs in, and sees the queue and the outbox.
-  2. Apply with the second address; the admin accepts; the "accepted" email is in the outbox.
-  3. The second address signs in, sees the Pay page and pays. The person is an active member with an end date a year on and a member number; the welcome email is in the outbox; Stripe's webhook log shows 200 for every delivery.
-  4. Opening `/pay` again, from Back or a second tab, opens no second Checkout.
-  5. Renew, run after step 6, when no subscription is live: R5 refuses Renew while one is, and moving the end date changes only our database. The admin moves the member's end date to yesterday. The member signs in, sees Renew and pays again: the person is active again, the end date is a year on, and "renewed" is in the outbox. Then a second subscription is made for the same customer in Stripe (`ban_yearly`, `metadata.person_id` set, charged at once). Our webhook cancels the Renew subscription in Stripe, and its `customer.subscription.deleted` changes nothing and sends no "membership ended" email, because the person is active. Last, the remaining subscription is cancelled in Stripe, so the sandbox has none live.
-  6. Cancelling the new subscription in Stripe's dashboard arrives with 200; the stored subscription ID is cleared, and the person stays active until the end date.
-  7. Resending one delivered event from Stripe's dashboard returns 200 and changes nothing.
-- **From then on:** Vercel deploys `main` a few minutes after every merge. A pull request that adds a migration needs `npx supabase db push --remote` (without the seed) on the hosted project right after its merge, or the new code meets the old tables; whoever merges asks Grok or Claude to run it. With the Supabase CLI this repo uses (3.5.0), a plain `npx supabase db push` updates the local stack, not the demo, so `--remote` is required. Run `npx supabase db push --remote --dry-run` first: it must list only the new migration. Run by an agent, the push also needs `--yes`. The seed reaches the hosted project only once: refreshing the demo data takes `npx supabase db reset --linked`, which wipes everything, the admin address and the test payments included. A free Supabase project pauses after a week without use; Andrei restores it from the dashboard.
-- Done when: the site opens at its `vercel.app` address; the admin signs in with a link from a real inbox; the seven test steps pass; no secret is in the repo, the pull request or a chat; the pull request adds `docs/deploy.md` with what was set up (project names, addresses, the settings above, never a key) and the result of each test step.
-
-**M4. Member area** (R10–R13)
-- Profile, mailing lists, the WhatsApp link, the Customer Portal, data download, account deletion.
-- Done when: a member changes their lists and sees it saved; only active members see the WhatsApp link; after deletion, nothing personal of theirs is left except anonymous payments.
-- From the M3 review, done in part 2: account deletion cancels the person's Stripe subscriptions first and clears the stored customer IDs. A late Stripe event for a deleted account answers 200 and writes no email; an event for a `person_id` that is not in `people` is stored and logged like an event that isn't ours, not answered 500.
-
-**M5. Admin area** (R16–R21)
-
-Split in three parts:
-- Part 1, merged: the members table (R17), the CSV of active members (R20) and the audit view (R21).
-- Part 2, merged and tested on the demo: the to-add and to-remove lists with ticks (R18), and suspend and reactivate (R19). It also changes account deletion (R13): what the person is still in stays on "to remove".
-- Part 3, merged: the dashboard (R16).
-
-- Done when: an admin can answer "who is a member today, until when, and who must be added to or removed from each list and from WhatsApp?" from the admin area alone.
-
-**M6. Import existing members** (R23)
-- Part 1, merged: the dry run (`npm run import:members -- <csv>`) reads and checks the list and prints the report; it writes nothing.
-- Part 2, merged and tested on the local stack: `--write` adds the `import_member` function and writes one person at a time, only to a `localhost` or `127.0.0.1` URL. The sample creates 13 people, a second run creates none, and the member number sequence never moves backwards.
-
-- Done when: `--write` on [samples/members-list-synthetic.csv](../samples/members-list-synthetic.csv) against the local stack creates exactly the people R23 allows, the report names the right rows and reasons, a second run creates nothing, and the tests cover every rule in R23.
-
-**M7. The sign-in fix** (R9a; built, after the MVP, before go-live)
-- Built. The migration, the send path and the tests are in the sign-in fix pull request. Andrei runs `npm run test:db` on the local stack before merge.
-- Why now: before go-live the change touches only synthetic people and Andrei's test addresses. After, every member's Auth user would have to be migrated. It was waiting on real sending, which works since R22. Decided by Andrei, 2026-12-09.
-- **Auth users never hold a real email.** Each `emails` row that has signed in gets its own Auth user with the internal address `<emails.id>@users.invalid`. It is one per email row, not one per person, so two emails of one person can both stay signed in (R9a). `person_auth_users` gains `email_id`, which references `emails (id)` and is deleted with it, so the app always knows which real address someone signed in with.
-- **The server sends the link itself.** `requestSignInLink` keeps its checks (a known address, a person who may sign in), then creates or finds the Auth user for that email row, calls `auth.admin.generateLink({ type: "magiclink" })` for the internal address, and builds `NEXT_PUBLIC_SITE_URL` + `/auth/confirm?token_hash=<hashed_token>&type=magiclink`. `/auth/confirm` doesn't change. `signInWithOtp` is no longer called, and Supabase's magic-link template is not used.
-- **How the link email goes out.** It is sent at once by SMTP with the settings in R22 (Mailpit locally, the demo Gmail on the demo). The text is in `docs/emails.md`, next to the others. It is **not** written to the outbox: admins can read the outbox, and a live link there would let them sign in as the member. It is not gated by `SEND_EMAILS` either, because it only ever goes to the address that just asked for it, as Supabase sends it today. If SMTP isn't configured or the send fails, the page still gives the same answer and the server logs the error without the address.
-- **The answer never waits for the work.** The sign-in action answers at once and does the lookup, the Auth user, the link and the send afterwards (`after()` from `next/server`, as the outbox already does). Otherwise a known address answers a second later than an unknown one, and the response time alone tells whether an address is known.
-- **A limit per address.** Supabase no longer limits how often an address gets a link, so the server does: at most one link per email row a minute and five an hour, for example with a `last_link_sent_at` on `emails` or a small table. Past the limit nothing is sent and the page says the same thing. Without this, anyone could flood a member's inbox from the sign-in page.
-- **Everything that matched the Auth user by its email** now goes through `person_auth_users.email_id`:
-  - `readPersonState` (the person, and `session.email` as the real address, which Checkout and email removal use);
-  - `member_remove_email` (which address you are signed in with, and which Auth user to delete);
-  - `member_delete_account`, in its latest version from M5 (which Auth users to delete).
-- **Migration.** One migration adds `email_id`. It deletes every existing link and Auth user that has a real address, so everyone signs in again once, which is fine before go-live. The seed keeps working. No SQL comment uses an apostrophe (AGENTS.md).
-- **Clean-up.** `supabase/templates/magic_link.html` and the `max_frequency` workaround in D are no longer needed for sign-in; say so in `docs/deploy.md` and in D. After the merge, the migration is pushed to the demo (`db push --remote`).
-- Done when, on the local stack, with `test:db` passing:
-  - the public API (`POST /auth/v1/otp` with the publishable key) answers exactly the same, status and body, for an address of an active member, an admin, a cancelled person and an unknown address;
-  - no row in `auth.users` has an email outside `@users.invalid`, after the seed, after sign-ins, and after the migration on a database that had old Auth users;
-  - an active member, an admin and an accepted applicant each get a link in Mailpit, sign in, and land on the right page (R8). A cancelled person and an unknown address get nothing, and the page says the same thing to all five;
-  - two emails of one person are signed in at the same time; removing one signs out only that one and deletes only its Auth user; deleting the account deletes every Auth user of the person;
-  - the sign-in action's answer doesn't wait for the lookup or the send (a unit test);
-  - a second request within the limit sends nothing;
-  - no sign-in link is ever in the outbox;
-  - Checkout still gets the real email of the signed-in address.
+| Milestone | What it built | Requirements | Merged |
+|---|---|---|---|
+| M0 | Project skeleton and CI checks | | 2026-12-05 (PR 8) |
+| M1 | Data model and synthetic seed | | 2026-12-05 (PR 11) |
+| M2 | Apply and review, admin sign-in, outbox | R1 to R4, R9, R22 | 2026-12-05 (PR 14, 15) |
+| M3 | Pay, the sign-in gate, the webhook | R5 to R8, R14, R15 | 2026-12-06 (PR 19) |
+| D | The online demo ([deploy.md](deploy.md)) | | 2026-12-06 (PR 22) |
+| M4 | Member area | R10 to R13 | 2026-12-06 (PR 27, 29) |
+| M5 | Admin area | R16 to R21 | 2026-12-07 to 09 (PR 32, 34, 36) |
+| M6 | Import of existing members | R23 | 2026-12-09 (PR 39, 40) |
+| M7 | The sign-in fix | R9a | 2026-12-09 (PR 47) |
 
 ## After the MVP (not yet requirements)
 
