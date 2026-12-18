@@ -17,7 +17,7 @@ import {
 type Params = { error?: string; saved?: string };
 
 const errors: Record<string, string> = {
-  name: "Enter your full name (at most 200 characters).",
+  name: "Enter your first name and surname (at most 100 characters each).",
   whatsapp: "Enter a WhatsApp number with the country code, for example +34 600 000 001.",
   groups: "Write at least one local BEST group.",
   group_list: "Write at most 10 local groups, separated by commas.",
@@ -72,8 +72,17 @@ async function Profile({ searchParams }: { searchParams: Promise<Params> }) {
 
       <form action={updateProfileAction}>
         <label>
-          Full name
-          <input name="fullName" defaultValue={profile.fullName} autoComplete="name" required />
+          First name
+          <input
+            name="firstName"
+            defaultValue={profile.firstName}
+            autoComplete="given-name"
+            required
+          />
+        </label>
+        <label>
+          Surname
+          <input name="surname" defaultValue={profile.surname} autoComplete="family-name" required />
         </label>
         <label>
           WhatsApp number

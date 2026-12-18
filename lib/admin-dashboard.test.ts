@@ -12,6 +12,8 @@ const at = (iso: string): Date => new Date(iso);
 function member(id: string, fullName: string, over: Partial<MemberRow> = {}): MemberRow {
   return {
     id,
+    firstName: fullName,
+    surname: "",
     fullName,
     emails: [],
     whatsappNumber: null,

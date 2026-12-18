@@ -131,7 +131,7 @@ async function emailBodies(
 
   const { data: person, error } = await secret
     .from("people")
-    .select("full_name")
+    .select("first_name")
     .eq("id", personId)
     .maybeSingle();
   if (error) {
@@ -157,9 +157,9 @@ async function emailBodies(
   const endedOn = currentEnd ?? proposedEnd;
 
   return {
-    welcome: proposedEnd ? welcomeEmail(person.full_name, proposedEnd) : null,
-    renewed: proposedEnd ? renewedEmail(person.full_name, proposedEnd) : null,
-    ended: endedOn ? membershipEndedEmail(person.full_name, endedOn) : null,
+    welcome: proposedEnd ? welcomeEmail(person.first_name, proposedEnd) : null,
+    renewed: proposedEnd ? renewedEmail(person.first_name, proposedEnd) : null,
+    ended: endedOn ? membershipEndedEmail(person.first_name, endedOn) : null,
   };
 }
 

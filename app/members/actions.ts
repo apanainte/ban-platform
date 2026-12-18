@@ -38,7 +38,8 @@ export async function updateProfileAction(formData: FormData) {
   }
   const parsed = validateProfile(
     {
-      fullName: text(formData, "fullName"),
+      firstName: text(formData, "firstName"),
+      surname: text(formData, "surname"),
       whatsapp: text(formData, "whatsapp"),
       localGroups: text(formData, "localGroups"),
     },
@@ -48,7 +49,8 @@ export async function updateProfileAction(formData: FormData) {
     redirect(`${profilePath}?error=${parsed.problem}`);
   }
   const { error: saveError } = await supabase.rpc("member_update_profile", {
-    p_full_name: parsed.value.fullName,
+    p_first_name: parsed.value.firstName,
+    p_surname: parsed.value.surname,
     p_whatsapp: parsed.value.whatsapp,
     p_local_group_names: parsed.value.localGroupNames,
   });

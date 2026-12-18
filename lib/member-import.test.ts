@@ -179,7 +179,7 @@ describe("readMembersList", () => {
     expect(imported911.emails.find((email) => email.kind === "personal")?.isPrimary).toBe(true);
 
     const imported923 = person(plan, 923);
-    expect(imported923.fullName).toBe("test twenty-three person");
+    expect(imported923).toMatchObject({ firstName: "test twenty-three", surname: "person" });
     expect(imported923.whatsappNumber).toBeNull();
     expect(plan.warnings.some((warning) => warning.line === imported923.line)).toBe(false);
 
@@ -226,11 +226,31 @@ describe("readMembersList", () => {
     expect(reasonsFor(plan, 7)).toEqual(["Suspended with an end date in the future"]);
     expect(reasonsFor(plan, 9)).toEqual(["E-Mail is not an address"]);
     expect(person(plan, 10)).toMatchObject({
-      fullName: "Ten Name Person",
+      firstName: "Ten Name",
+      surname: "Person",
       whatsappNumber: "+447000000010",
     });
     expect(person(plan, 11).whatsappNumber).toBe("+31600000011");
     expect(person(plan, 12).whatsappNumber).toBe("+420600000012");
+  });
+});
+
+describe("names (R26)", () => {
+  it("keeps a surname-only row with the surname as first name, and refuses a part over 100 characters", () => {
+    const long = "L".repeat(101);
+    const text = [
+      header,
+      "31,thirtyone@bestalumni.net,thirtyone@example.com,Onlysurname,,+34600000031,Spain,01/01/2020,01/01/2030,Active,",
+      `32,thirtytwo@bestalumni.net,thirtytwo@example.com,Person,${long},+34600000032,Spain,01/01/2020,01/01/2030,Active,`,
+      `33,thirtythree@bestalumni.net,thirtythree@example.com,${long},Synthetic,+34600000033,Spain,01/01/2020,01/01/2030,Active,`,
+      `34,thirtyfour@bestalumni.net,thirtyfour@example.com,Person,${"L".repeat(100)},+34600000034,Spain,01/01/2020,01/01/2030,Active,`,
+    ].join("\n");
+    const plan = planOf(text);
+
+    expect(person(plan, 31)).toMatchObject({ firstName: "Onlysurname", surname: "" });
+    expect(reasonsFor(plan, 3)).toEqual(["name too long"]);
+    expect(reasonsFor(plan, 4)).toEqual(["name too long"]);
+    expect(person(plan, 34)).toMatchObject({ firstName: "L".repeat(100), surname: "Person" });
   });
 });
 
@@ -336,7 +356,8 @@ function personToWrite(line: number, memberNumber: number): ImportPerson {
   return {
     line,
     memberNumber,
-    fullName: `Test Person ${memberNumber}`,
+    firstName: "Test",
+    surname: `Person ${memberNumber}`,
     whatsappNumber: "+34600000999",
     emails: [
       {
@@ -374,7 +395,8 @@ describe("writeImportPlan", () => {
     expect(result).toEqual({ created: [2], alreadyThere: [5], numberTaken: [8] });
     expect(args[0]).toEqual({
       p_member_number: 901,
-      p_full_name: "Test Person 901",
+      p_first_name: "Test",
+      p_surname: "Person 901",
       p_whatsapp_number: "+34600000999",
       p_emails: [{ address: "member.901@example.com", kind: "personal", is_primary: true }],
       p_status: "member",

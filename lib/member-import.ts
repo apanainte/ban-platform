@@ -2,7 +2,7 @@
 // pure. writeImportPlan calls import_member once per person.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isBanEmail, normaliseEmail, normaliseWhatsApp } from "./application.ts";
+import { isBanEmail, maxNameLength, normaliseEmail, normaliseWhatsApp } from "./application.ts";
 import { isActiveMember } from "./membership.ts";
 
 const requiredHeaders = [
@@ -22,6 +22,7 @@ const reasonOrder = [
   "no member number",
   "member number twice in the file",
   "no name",
+  "name too long",
   "BAN email is not an address",
   "E-Mail is not an address",
   "another domain under BAN email",
@@ -113,7 +114,8 @@ export type ImportEmail = {
 export type ImportPerson = {
   line: number;
   memberNumber: number;
-  fullName: string;
+  firstName: string;
+  surname: string;
   whatsappNumber: string | null;
   emails: ImportEmail[];
   status: "member" | "suspended" | "cancelled";
@@ -132,7 +134,8 @@ export type ImportPlan = {
 type RowDraft = {
   line: number;
   memberNumber: number | null;
-  fullName: string;
+  firstName: string;
+  surname: string;
   whatsappNumber: string | null;
   emails: ImportEmail[];
   emailKeys: string[];
@@ -256,7 +259,8 @@ export function readMembersList(
       people.push({
         line: draft.line,
         memberNumber: draft.memberNumber,
-        fullName: draft.fullName,
+        firstName: draft.firstName,
+        surname: draft.surname,
         whatsappNumber: draft.whatsappNumber,
         emails: draft.emails,
         status: draft.status,
@@ -348,7 +352,8 @@ export async function writeImportPlan(
   for (const person of plan.people) {
     const { data, error } = await supabase.rpc("import_member", {
       p_member_number: person.memberNumber,
-      p_full_name: person.fullName,
+      p_first_name: person.firstName,
+      p_surname: person.surname,
       p_whatsapp_number: person.whatsappNumber,
       p_emails: person.emails.map((email) => ({
         address: email.address,
@@ -407,9 +412,18 @@ function readRow(
     reasons.add("no member number");
   }
 
-  const fullName = `${at("First names")} ${at("Surname")}`.trim().replace(/\s+/g, " ");
-  if (fullName.length === 0) {
+  // Both parts as written (R26). A row with a surname only keeps it as
+  // the first name, since a first name is required.
+  const givenNames = at("First names").trim().replace(/\s+/g, " ");
+  const familyName = at("Surname").trim().replace(/\s+/g, " ");
+  const firstName = givenNames || familyName;
+  const surname = givenNames ? familyName : "";
+  if (firstName.length === 0) {
     reasons.add("no name");
+  }
+  // The database refuses a longer part, so the dry run says so first.
+  if (firstName.length > maxNameLength || surname.length > maxNameLength) {
+    reasons.add("name too long");
   }
 
   const ban = classifyEmail(at("BAN email"));
@@ -491,7 +505,8 @@ function readRow(
   return {
     line,
     memberNumber: memberNumber !== null && Number.isSafeInteger(memberNumber) ? memberNumber : null,
-    fullName,
+    firstName,
+    surname,
     whatsappNumber: phone.number,
     emails,
     emailKeys,

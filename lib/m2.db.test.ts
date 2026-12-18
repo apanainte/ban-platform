@@ -120,7 +120,8 @@ function publishableClient(): SupabaseClient {
 
 function banDraft(email: string): ApplicationDraft {
   return {
-    fullName: "Synthetic Applicant M2",
+    firstName: "Synthetic",
+    surname: "Applicant M2",
     email,
     whatsapp: "+34 600 000 099",
     bestAlumnus: "yes",
@@ -147,7 +148,8 @@ async function outboxCount(client: SupabaseClient, addresses: string[]): Promise
 
 function application(email: string, group: string, overrides: Partial<ValidApplication> = {}): ValidApplication {
   return {
-    fullName: "Synthetic Applicant M2",
+    firstName: "Synthetic",
+    surname: "Applicant M2",
     email,
     whatsapp: "+34600000099",
     bestAlumnus: true,
@@ -463,10 +465,16 @@ describe("apply, review and admin sign-in", () => {
     const queue = await loadReviewQueue(admin);
     const item = queue.find((row) => row.email === applicantEmail);
     expect(item?.fullName).toBe("Synthetic Applicant M2");
+    const { data: stored } = await secret
+      .from("emails")
+      .select("people (first_name, surname)")
+      .eq("address", applicantEmail)
+      .single();
+    expect(stored?.people).toEqual({ first_name: "Synthetic", surname: "Applicant M2" });
     expect(item?.linkedinUrl).toBe("https://www.linkedin.com/in/synthetic-applicant-m2");
     expect(item?.bestAlumnus).toBe(true);
 
-    const received = applicationReceivedEmail("Synthetic Applicant M2");
+    const received = applicationReceivedEmail("Synthetic");
     const outbox = await loadOutbox(admin);
     expect(outbox.find((email) => email.toAddress === applicantEmail)).toMatchObject({
       template: "application_received",
@@ -486,7 +494,7 @@ describe("apply, review and admin sign-in", () => {
     expect(count).toBe(1);
 
     const already = alreadyAppliedEmail(
-      "Synthetic Applicant M2",
+      "Synthetic",
       { applicationStatus: "applied", membershipStatus: null, membershipEnd: null },
       new Date(),
     );
@@ -512,7 +520,7 @@ describe("apply, review and admin sign-in", () => {
     const again = await loadReviewQueue(admin);
     expect(again.find((row) => row.email === applicantEmail)).toBeUndefined();
 
-    const accepted = acceptedEmail("Synthetic Applicant M2");
+    const accepted = acceptedEmail("Synthetic");
     const { data } = await secret
       .from("outbox")
       .select("subject, body")
@@ -522,11 +530,20 @@ describe("apply, review and admin sign-in", () => {
     expect(data).toEqual({ subject: accepted.subject, body: accepted.body });
   });
 
+  it("refuses an application without a surname (R26)", async () => {
+    await expect(
+      submitApplication(secret, application(connectedEmail, madrid, { surname: " " })),
+    ).rejects.toMatchObject({ message: "invalid name" });
+    const { data } = await secret.from("emails").select("id").eq("address", connectedEmail);
+    expect(data).toEqual([]);
+  });
+
   it("marks a non-alumnus and rejects them without emailing the reason", async () => {
     const outcome = await submitApplication(
       secret,
       application(connectedEmail, madrid, {
-        fullName: "Synthetic Connected M2",
+        firstName: "Synthetic",
+        surname: "Connected M2",
         bestAlumnus: false,
         connectionNote: "A guest of a local group during a project week.",
         localGroupNames: [],
@@ -547,7 +564,7 @@ describe("apply, review and admin sign-in", () => {
     }
 
     await decideApplication(admin, item.id, "rejected", rejectionReason);
-    const rejected = rejectedEmail("Synthetic Connected M2");
+    const rejected = rejectedEmail("Synthetic");
     const { data: email } = await secret
       .from("outbox")
       .select("subject, body")
@@ -569,7 +586,8 @@ describe("apply, review and admin sign-in", () => {
     const outcome = await submitApplication(
       secret,
       application(noLinkedInEmail, madrid, {
-        fullName: "Synthetic No LinkedIn M2",
+        firstName: "Synthetic",
+        surname: "No LinkedIn M2",
         localGroupNames: ["madrid", "best iasi", newGroup],
         linkedinUrl: null,
         privateAreaUrl: null,
@@ -637,7 +655,8 @@ describe("apply, review and admin sign-in", () => {
       secret,
       application(knownAcceptedEmail, madrid, {
         email: knownAcceptedEmail,
-        fullName: "Synthetic Person 05",
+        firstName: "Synthetic",
+        surname: "Person 05",
       }),
     );
     const { data } = await secret
@@ -655,7 +674,8 @@ describe("apply, review and admin sign-in", () => {
         secret,
         application(knownAcceptedEmail, madrid, {
           email: knownAcceptedEmail,
-          fullName: "Synthetic Person 05",
+          firstName: "Synthetic",
+          surname: "Person 05",
         }),
       ),
     ).rejects.toThrow("Missing NEXT_PUBLIC_SITE_URL");

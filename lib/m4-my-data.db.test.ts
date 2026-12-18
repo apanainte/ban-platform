@@ -77,16 +77,16 @@ describe("my data and account deletion (M4 part 2)", () => {
     cleanUp();
     execute(`
       insert into public.people (
-        id, full_name, whatsapp_number, linkedin_url, private_area_url, best_alumnus,
+        id, first_name, surname, whatsapp_number, linkedin_url, private_area_url, best_alumnus,
         connection_note, member_number, stripe_customer_id, comments
       ) values
-        ('${leaver}', 'Synthetic M4D Leaver', '${leaverNumber}',
+        ('${leaver}', 'Synthetic', 'M4D Leaver', '${leaverNumber}',
           'https://www.linkedin.com/in/synthetic-m4d', 'https://example.com/private/m4d', false,
           'Synthetic friend of BEST', 951, 'cus_m4d_person', 'Synthetic comment'),
-        ('${other}', 'Synthetic M4D Other', '+34600000052', null, null, true, null, 952, null, null),
-        ('${expired}', 'Synthetic M4D Expired', '+34600000053', null, null, true, null, 953, null, null),
-        ('${admin}', 'Synthetic M4D Admin', '+34600000054', null, null, true, null, 954, null, null),
-        ('${bare}', 'Synthetic M4D Bare', null, null, null, true, null, 955, null, null);
+        ('${other}', 'Synthetic', 'M4D Other', '+34600000052', null, null, true, null, 952, null, null),
+        ('${expired}', 'Synthetic', 'M4D Expired', '+34600000053', null, null, true, null, 953, null, null),
+        ('${admin}', 'Synthetic', 'M4D Admin', '+34600000054', null, null, true, null, 954, null, null),
+        ('${bare}', 'Synthetic', 'M4D Bare', null, null, null, true, null, 955, null, null);
       insert into public.roles (person_id, role) values ('${admin}', 'admin');
       insert into public.emails (person_id, address, kind, is_primary) values
         ('${leaver}', '${one}', 'personal', true),
@@ -225,6 +225,8 @@ describe("my data and account deletion (M4 part 2)", () => {
     const { data, error } = await session.rpc("member_export_data");
     expect(error).toBeNull();
     expect(data.person).toMatchObject({
+      first_name: "Synthetic",
+      surname: "M4D Leaver",
       full_name: "Synthetic M4D Leaver",
       comments: "Synthetic comment",
       member_number: 951,
@@ -284,6 +286,8 @@ describe("my data and account deletion (M4 part 2)", () => {
     }
 
     expect((await rows("people", "id", leaver))[0]).toMatchObject({
+      first_name: "Deleted",
+      surname: "member",
       full_name: "Deleted member",
       member_number: null,
       whatsapp_number: null,

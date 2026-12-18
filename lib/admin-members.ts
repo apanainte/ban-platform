@@ -24,6 +24,8 @@ export type MemberWhatsapp = {
 
 export type MemberRow = {
   id: string;
+  firstName: string;
+  surname: string;
   fullName: string;
   emails: string[];
   whatsappNumber: string | null;
@@ -57,7 +59,7 @@ export type MemberQuery = {
   sort: MemberSort;
 };
 
-export const activeMemberHeader = ["name", "email", "WhatsApp", "local groups", "end date"];
+export const activeMemberHeader = ["first name", "surname", "email", "WhatsApp", "local groups", "end date"];
 
 const peoplePageSize = 1000;
 
@@ -65,6 +67,8 @@ const peoplePageSize = 1000;
 // so the embed names the foreign key that points at this person.
 const memberSelect = `
   id,
+  first_name,
+  surname,
   full_name,
   whatsapp_number,
   emails (address, is_primary),
@@ -94,6 +98,8 @@ type WhatsappRow = { invite_opened_at: string | null; in_community_at: string | 
 
 type RawPerson = {
   id: string;
+  first_name: string;
+  surname: string;
   full_name: string;
   whatsapp_number: string | null;
   emails: EmailRow[] | EmailRow | null;
@@ -140,7 +146,8 @@ export function activeMemberRows(members: readonly MemberRow[]): string[][] {
     .filter((member) => member.state === "active")
     .sort((a, b) => byName(a, b))
     .map((member) => [
-      member.fullName,
+      member.firstName,
+      member.surname,
       member.emails[0] ?? "",
       member.whatsappNumber ?? "",
       member.localGroups.join("; "),
@@ -211,6 +218,8 @@ function toMember(person: RawPerson, lists: readonly ListName[], now: Date): Mem
   const whatsapp = one(person.whatsapp);
   return {
     id: person.id,
+    firstName: person.first_name,
+    surname: person.surname,
     fullName: person.full_name,
     emails: orderedEmails(many(person.emails)),
     whatsappNumber: person.whatsapp_number,

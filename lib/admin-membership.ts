@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isBanEmail, normaliseEmail, personalEmailError } from "./application";
+import { cleanName, isBanEmail, nameError, normaliseEmail, personalEmailError } from "./application";
 import { loadStripeCustomerIds } from "./member-area";
 import { renewedEmail, welcomeEmail } from "./messages";
 import { personState, type KnownPlace, type PersonView } from "./person-state";
@@ -7,6 +7,7 @@ import { cancelRenewalsThen, type SubscriptionClient } from "./stripe";
 
 export type AdminPerson = PersonView & {
   id: string;
+  firstName: string;
   fullName: string;
   emails: string[];
   // The status and the note of the latest membership. The note of a
@@ -83,7 +84,7 @@ export async function loadPerson(
 ): Promise<AdminPerson | null> {
   const { data: person, error } = await supabase
     .from("people")
-    .select("id, full_name, emails(address), roles(role)")
+    .select("id, first_name, full_name, emails(address), roles(role)")
     .eq("id", personId)
     .maybeSingle();
 
@@ -142,6 +143,7 @@ export async function loadPerson(
 
   return {
     id: person.id,
+    firstName: person.first_name,
     fullName: person.full_name,
     emails,
     state: view.state,
@@ -246,8 +248,8 @@ export async function recordPayment(
   if (!person) {
     throw new Error("person not found");
   }
-  const welcome = welcomeEmail(person.fullName, input.endsAt);
-  const renewed = renewedEmail(person.fullName, input.endsAt);
+  const welcome = welcomeEmail(person.firstName, input.endsAt);
+  const renewed = renewedEmail(person.firstName, input.endsAt);
   const { error } = await supabase.rpc("admin_record_payment", {
     p_person_id: input.personId,
     p_method: input.method,
@@ -270,7 +272,8 @@ export async function recordPayment(
 export async function addMember(
   supabase: SupabaseClient,
   input: {
-    fullName: string;
+    firstName: string;
+    surname: string;
     email: string;
     bestAlumnus: boolean;
     connectionNote: string;
@@ -287,15 +290,18 @@ export async function addMember(
   if (isBanEmail(email)) {
     throw new Error(personalEmailError);
   }
-  if (input.fullName.trim().length === 0) {
+  const firstName = cleanName(input.firstName);
+  const surname = cleanName(input.surname);
+  if (nameError(firstName, "first name") || nameError(surname, "surname")) {
     throw new Error("invalid name");
   }
   if (!input.bestAlumnus && input.connectionNote.trim().length === 0) {
     throw new Error("connection note required");
   }
-  const welcome = welcomeEmail(input.fullName.trim(), input.endsAt);
+  const welcome = welcomeEmail(firstName, input.endsAt);
   const { data, error } = await supabase.rpc("admin_add_member", {
-    p_full_name: input.fullName.trim(),
+    p_first_name: firstName,
+    p_surname: surname,
     p_email: email,
     p_best_alumnus: input.bestAlumnus,
     p_connection_note: input.bestAlumnus ? null : input.connectionNote.trim(),

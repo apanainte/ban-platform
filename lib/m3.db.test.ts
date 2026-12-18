@@ -294,8 +294,8 @@ describe("stripe webhook", () => {
     process.env.NEXT_PUBLIC_SITE_URL = "http://127.0.0.1:3000";
     secret = secretClient();
     execute(`
-      insert into public.people (id, full_name, best_alumnus)
-      values ('${payerId}', 'Synthetic Payer M3', true)
+      insert into public.people (id, first_name, surname, best_alumnus)
+      values ('${payerId}', 'Synthetic', 'Payer M3', true)
     `);
     execute(`
       insert into public.emails (person_id, address, kind, is_primary)
@@ -428,7 +428,7 @@ describe("stripe webhook", () => {
     });
     expect(Number(payment?.amount)).toBe(10);
 
-    const welcome = welcomeEmail("Synthetic Payer M3", new Date(firstPeriod));
+    const welcome = welcomeEmail("Synthetic", new Date(firstPeriod));
     expect(await outbox("welcome")).toEqual([
       { template: "welcome", subject: welcome.subject, body: welcome.body },
     ]);
@@ -481,7 +481,7 @@ describe("stripe webhook", () => {
     expect(cancelledSubs).toEqual(["sub_m3"]);
     expect(await paymentCount()).toBe(2);
 
-    const renewed = renewedEmail("Synthetic Payer M3", new Date(renewalPeriod));
+    const renewed = renewedEmail("Synthetic", new Date(renewalPeriod));
     expect(await outbox("renewed")).toEqual([
       { template: "renewed", subject: renewed.subject, body: renewed.body },
     ]);
@@ -578,7 +578,7 @@ describe("stripe webhook", () => {
       }),
     );
     expect(ended.status).toBe(200);
-    const email = membershipEndedEmail("Synthetic Payer M3", new Date(endedOn));
+    const email = membershipEndedEmail("Synthetic", new Date(endedOn));
     expect(await outbox("membership_ended")).toEqual([
       { template: "membership_ended", subject: email.subject, body: email.body },
     ]);
@@ -672,7 +672,8 @@ describe("manual add and extend", () => {
   it("requires a note, records the payment fields, and writes the audit log and the right email", async () => {
     await expect(
       addMember(member, {
-        fullName: "Synthetic Added M3",
+        firstName: "Synthetic",
+        surname: "Added M3",
         email: addedEmail,
         bestAlumnus: true,
         connectionNote: "",
@@ -683,7 +684,8 @@ describe("manual add and extend", () => {
 
     await expect(
       addMember(admin, {
-        fullName: "Synthetic Added M3",
+        firstName: "Synthetic",
+        surname: "Added M3",
         email: addedEmail,
         bestAlumnus: false,
         connectionNote: "   ",
@@ -694,7 +696,8 @@ describe("manual add and extend", () => {
 
     await expect(
       addMember(admin, {
-        fullName: "Synthetic Added M3",
+        firstName: "Synthetic",
+        surname: "Added M3",
         email: "synthetic.m3.added@bestalumni.net",
         bestAlumnus: true,
         connectionNote: "",
@@ -705,7 +708,8 @@ describe("manual add and extend", () => {
 
     await expect(
       addMember(admin, {
-        fullName: "Synthetic Added M3",
+        firstName: "Synthetic",
+        surname: "Added M3",
         email: addedEmail,
         bestAlumnus: true,
         connectionNote: "",
@@ -715,7 +719,8 @@ describe("manual add and extend", () => {
     ).rejects.toThrow(/note required/i);
 
     const personId = await addMember(admin, {
-      fullName: "Synthetic Added M3",
+      firstName: "Synthetic",
+      surname: "Added M3",
       email: addedEmail,
       bestAlumnus: false,
       connectionNote: "A guest of a local group during a project week.",
@@ -753,7 +758,7 @@ describe("manual add and extend", () => {
     expect(numbered?.member_number).toBeGreaterThan(0);
     expect(new Date(membership?.ends_at ?? "").toISOString()).toBe(firstPeriod);
 
-    const welcome = welcomeEmail("Synthetic Added M3", new Date(firstPeriod));
+    const welcome = welcomeEmail("Synthetic", new Date(firstPeriod));
     const { data: welcomeRows } = await secret
       .from("outbox")
       .select("template, subject, body")
@@ -844,7 +849,7 @@ describe("manual add and extend", () => {
       .single();
     expect(new Date(endRow?.ends_at ?? "").toISOString()).toBe("2028-06-01T00:00:00.000Z");
 
-    const renewed = renewedEmail("Synthetic Added M3", new Date("2028-06-01T00:00:00.000Z"));
+    const renewed = renewedEmail("Synthetic", new Date("2028-06-01T00:00:00.000Z"));
     const { data: emails } = await secret
       .from("outbox")
       .select("template, subject, body")
@@ -881,7 +886,7 @@ describe("manual add and extend", () => {
     const bankId = "20000000-0000-4000-8000-000000000902";
     const bankEmail = "synthetic.m3.bank@example.com";
     execute(
-      `insert into public.people (id, full_name, best_alumnus) values ('${bankId}', 'Synthetic Bank M3', true)`,
+      `insert into public.people (id, first_name, surname, best_alumnus) values ('${bankId}', 'Synthetic', 'Bank M3', true)`,
     );
     execute(
       `insert into public.emails (person_id, address, kind, is_primary) values ('${bankId}', '${bankEmail}', 'personal', true)`,
@@ -940,7 +945,8 @@ describe("new database functions", () => {
       p_email_id: "40000000-0000-4000-8000-000000000099",
     });
     const addCall = await anon.rpc("admin_add_member", {
-      p_full_name: "Should Not Exist",
+      p_first_name: "Should Not",
+      p_surname: "Exist",
       p_email: "synthetic.m3.denied@example.com",
       p_best_alumnus: true,
       p_connection_note: null,

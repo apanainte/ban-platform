@@ -17,7 +17,7 @@ type PersonAuth = {
   id: string;
   emailId: string;
   address: string;
-  fullName: string;
+  firstName: string;
   membershipStatus: KnownPlace["membershipStatus"];
 };
 
@@ -121,7 +121,7 @@ export async function requestSignInLink(
     const userId = await ensureAuthUser(secret, person.emailId);
     await linkAuthUser(secret, person.id, userId, person.emailId);
     const tokenHash = await magicToken(secret, person.emailId);
-    const mail = signInMail(person.address, person.fullName, confirmLink(requireSiteUrl(), tokenHash));
+    const mail = signInMail(person.address, person.firstName, confirmLink(requireSiteUrl(), tokenHash));
     await sendSignInMail(mail);
     return { sent: true };
   } catch (error) {
@@ -166,7 +166,7 @@ async function findPerson(secret: SupabaseClient, email: string): Promise<Person
   }
 
   const [{ data: person, error: personError }, membershipResult] = await Promise.all([
-    secret.from("people").select("full_name").eq("id", emailRow.person_id).single(),
+    secret.from("people").select("first_name").eq("id", emailRow.person_id).single(),
     secret
       .from("memberships")
       .select("status")
@@ -187,7 +187,7 @@ async function findPerson(secret: SupabaseClient, email: string): Promise<Person
     id: emailRow.person_id,
     emailId: emailRow.id,
     address: emailRow.address,
-    fullName: person.full_name,
+    firstName: person.first_name,
     membershipStatus:
       status === "member" || status === "suspended" || status === "cancelled" ? status : null,
   };

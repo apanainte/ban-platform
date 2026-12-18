@@ -168,7 +168,8 @@ async function importAuditCount(): Promise<number> {
 function deniedArgs() {
   return {
     p_member_number: 880,
-    p_full_name: "Synthetic M6 Denied",
+    p_first_name: "Synthetic",
+    p_surname: "M6 Denied",
     p_whatsapp_number: null,
     p_emails: [{ address: deniedEmail, kind: "personal", is_primary: true }],
     p_status: "member",
@@ -277,7 +278,7 @@ describe("import_member (M6 part 2)", () => {
     for (const planned of plan.people) {
       const stored = byNumber.get(planned.memberNumber);
       expect(stored).toMatchObject({
-        full_name: planned.fullName,
+        full_name: `${planned.firstName} ${planned.surname}`.trim(),
         whatsapp_number: planned.whatsappNumber,
         best_alumnus: true,
       });
@@ -411,7 +412,8 @@ describe("import_member (M6 part 2)", () => {
       ...occupant,
       line: 99,
       emails: [{ address: takenEmail, kind: "personal", isPrimary: true }],
-      fullName: "Synthetic M6 Taken",
+      firstName: "Synthetic",
+      surname: "M6 Taken",
       whatsappNumber: "+34600000880",
     };
     const plan: ImportPlan = { people: [taken], notImported: [], warnings: [], emptyRows: 0 };
@@ -427,7 +429,7 @@ describe("import_member (M6 part 2)", () => {
       .eq("member_number", 902)
       .single();
     expect(unchanged.data).toEqual({
-      full_name: occupant.fullName,
+      full_name: `${occupant.firstName} ${occupant.surname}`,
       whatsapp_number: "+34600000002",
     });
     const stillOneEmail = await secret
@@ -476,7 +478,8 @@ describe("import_member (M6 part 2)", () => {
         {
           line: 40,
           memberNumber: sequenceNumber,
-          fullName: "Synthetic M6 Sequence",
+          firstName: "Synthetic",
+          surname: "M6 Sequence",
           whatsappNumber: null,
           emails: [{ address: sequenceEmail, kind: "personal", isPrimary: true }],
           status: "member",

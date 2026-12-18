@@ -17,6 +17,8 @@ const now = new Date("2026-06-15T12:00:00.000Z");
 function sample(id: string, fullName: string, over: Partial<MemberRow> = {}): MemberRow {
   return {
     id,
+    firstName: fullName,
+    surname: "",
     fullName,
     emails: [],
     whatsappNumber: null,
@@ -96,6 +98,8 @@ describe("active members CSV rows", () => {
     const rows = activeMemberRows([
       bea,
       sample("c2", "Cia", {
+        surname: "Synthetic",
+        fullName: "Cia Synthetic",
         state: "active",
         emails: ["cia@example.com", "second@example.com"],
         whatsappNumber: "+34600000002",
@@ -104,10 +108,10 @@ describe("active members CSV rows", () => {
       }),
       ana,
     ]);
-    expect(activeMemberHeader).toEqual(["name", "email", "WhatsApp", "local groups", "end date"]);
+    expect(activeMemberHeader).toEqual(["first name", "surname", "email", "WhatsApp", "local groups", "end date"]);
     expect(rows).toEqual([
-      ["Ana", "ana@example.com", "+34600000001", "", "2026-06-01"],
-      ["Cia", "cia@example.com", "+34600000002", "Lisbon; Madrid", "2027-01-02"],
+      ["Ana", "", "ana@example.com", "+34600000001", "", "2026-06-01"],
+      ["Cia", "Synthetic", "cia@example.com", "+34600000002", "Lisbon; Madrid", "2027-01-02"],
     ]);
     expect(activeMembersFileName(new Date("2026-06-15T23:30:00.000Z"))).toBe(
       "ban-active-members-2026-06-15.csv",
@@ -119,6 +123,8 @@ describe("loadMembers", () => {
   it("maps the embedded row and pages past 1000 people", async () => {
     const rich = {
       id: "p0000",
+      first_name: "Synthetic",
+      surname: "Rich",
       full_name: "Synthetic Rich",
       whatsapp_number: "+34600000961",
       emails: [
@@ -157,6 +163,8 @@ describe("loadMembers", () => {
     };
     const accepted = {
       id: "p0001",
+      first_name: "Synthetic",
+      surname: "Accepted",
       full_name: "Synthetic Accepted",
       whatsapp_number: null,
       emails: [],
@@ -169,6 +177,8 @@ describe("loadMembers", () => {
     };
     const rest = Array.from({ length: 1000 }, (_, index) => ({
       id: `p${String(index + 2).padStart(4, "0")}`,
+      first_name: "Synthetic",
+      surname: "Extra",
       full_name: "Synthetic Extra",
       whatsapp_number: null,
       emails: [],
@@ -194,6 +204,8 @@ describe("loadMembers", () => {
     expect(rows).toHaveLength(1002);
     expect(rows[0]).toMatchObject({
       id: "p0000",
+      firstName: "Synthetic",
+      surname: "Rich",
       fullName: "Synthetic Rich",
       emails: ["first@example.com", "second@example.com"],
       whatsappNumber: "+34600000961",

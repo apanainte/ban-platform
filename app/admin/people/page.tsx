@@ -345,8 +345,12 @@ function AddMemberForm() {
       <h2>Add a member who never applied</h2>
       <form action={addMemberAction}>
         <label>
-          Full name
-          <input name="fullName" type="text" required />
+          First name
+          <input name="firstName" type="text" required />
+        </label>
+        <label>
+          Surname
+          <input name="surname" type="text" required />
         </label>
         <label>
           Email

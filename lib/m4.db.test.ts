@@ -38,11 +38,11 @@ describe("member functions (M4 part 1)", () => {
     loadLocalEnv();
     cleanUp();
     execute(`
-      insert into public.people (id, full_name, whatsapp_number, best_alumnus, member_number)
+      insert into public.people (id, first_name, surname, whatsapp_number, best_alumnus, member_number)
       values
-        ('${member}', 'Synthetic M4 Member', '+34600000041', true, 941),
-        ('${other}', 'Synthetic M4 Other', '+34600000043', true, 942),
-        ('${expired}', 'Synthetic M4 Expired', '+34600000044', true, 943);
+        ('${member}', 'Synthetic', 'M4 Member', '+34600000041', true, 941),
+        ('${other}', 'Synthetic', 'M4 Other', '+34600000043', true, 942),
+        ('${expired}', 'Synthetic', 'M4 Expired', '+34600000044', true, 943);
       insert into public.emails (person_id, address, kind, is_primary)
       values
         ('${member}', '${one}', 'personal', true),
@@ -77,7 +77,7 @@ describe("member functions (M4 part 1)", () => {
   async function person(id: string) {
     const { data } = await secret
       .from("people")
-      .select("full_name, whatsapp_number, best_alumnus, member_number")
+      .select("first_name, surname, full_name, whatsapp_number, best_alumnus, member_number")
       .eq("id", id)
       .single();
     return data;
@@ -103,12 +103,15 @@ describe("member functions (M4 part 1)", () => {
 
   it("lets a member change their own profile through the function, and nobody else's", async () => {
     const saved = await session.rpc("member_update_profile", {
-      p_full_name: " Synthetic M4 Renamed ",
+      p_first_name: " Synthetic ",
+      p_surname: " M4 Renamed ",
       p_whatsapp: "+34600000042",
       p_local_group_names: ["lisbon", "Madrid"],
     });
     expect(saved.error).toBeNull();
     expect(await person(member)).toMatchObject({
+      first_name: "Synthetic",
+      surname: "M4 Renamed",
       full_name: "Synthetic M4 Renamed",
       whatsapp_number: "+34600000042",
       best_alumnus: true,
@@ -120,22 +123,26 @@ describe("member functions (M4 part 1)", () => {
 
     const refused = await Promise.all([
       session.rpc("member_update_profile", {
-        p_full_name: "Synthetic M4 Member",
+        p_first_name: "Synthetic",
+        p_surname: "M4 Member",
         p_whatsapp: "600000042",
         p_local_group_names: ["Lisbon"],
       }),
       session.rpc("member_update_profile", {
-        p_full_name: "Synthetic M4 Member",
+        p_first_name: "Synthetic",
+        p_surname: "M4 Member",
         p_whatsapp: "+34600000042",
         p_local_group_names: [],
       }),
       session.rpc("member_update_profile", {
-        p_full_name: "Synthetic M4 Member",
+        p_first_name: "Synthetic",
+        p_surname: "M4 Member",
         p_whatsapp: "+34600000042",
         p_local_group_names: ["x".repeat(81)],
       }),
       session.rpc("member_update_profile", {
-        p_full_name: " ",
+        p_first_name: "Synthetic",
+        p_surname: " ",
         p_whatsapp: "+34600000042",
         p_local_group_names: ["Lisbon"],
       }),
@@ -266,7 +273,8 @@ describe("member functions (M4 part 1)", () => {
     const calls = (caller: SupabaseClient) =>
       Promise.all([
         caller.rpc("member_update_profile", {
-          p_full_name: "Changed",
+          p_first_name: "Changed",
+          p_surname: "Name",
           p_whatsapp: "+34600000045",
           p_local_group_names: ["Rome"],
         }),

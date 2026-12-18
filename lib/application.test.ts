@@ -10,7 +10,8 @@ import {
 
 function draft(overrides: Partial<ApplicationDraft> = {}): ApplicationDraft {
   return {
-    fullName: "Synthetic Applicant",
+    firstName: "Synthetic",
+    surname: "Applicant",
     email: "Synthetic.Applicant@example.com",
     whatsapp: "+34 600 000 099",
     bestAlumnus: "yes",
@@ -167,6 +168,21 @@ describe("application form", () => {
     if (!long.ok) {
       expect(long.errors.comments).toMatch(/shorter/);
     }
+  });
+
+  it("asks for a first name and a surname, each tidied (R26)", () => {
+    const tidy = validateApplication(draft({ firstName: "  Ana  Maria ", surname: " Synthetic   Pop " }));
+    expect(tidy.ok && [tidy.value.firstName, tidy.value.surname]).toEqual(["Ana Maria", "Synthetic Pop"]);
+
+    const missing = validateApplication(draft({ firstName: " ", surname: "" }));
+    expect(missing.ok).toBe(false);
+    expect(!missing.ok && missing.errors).toMatchObject({
+      firstName: "Enter your first name.",
+      surname: "Enter your surname.",
+    });
+
+    const long = validateApplication(draft({ surname: "x".repeat(101) }));
+    expect(!long.ok && long.errors.surname).toBe("Use a shorter surname.");
   });
 
   it("requires the agreement to the Statutes and the fee", () => {

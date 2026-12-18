@@ -7,7 +7,8 @@ const e164Pattern = /^\+[1-9]\d{7,14}$/;
 const privateAreaPattern = /^https?:\/\/\S+$/;
 
 export const applicationFields = [
-  "fullName",
+  "firstName",
+  "surname",
   "email",
   "whatsapp",
   "bestAlumnus",
@@ -25,7 +26,8 @@ export type ApplicationField = (typeof applicationFields)[number];
 export type ApplicationErrors = Partial<Record<ApplicationField | "form", string>>;
 
 export type ApplicationDraft = {
-  fullName: string;
+  firstName: string;
+  surname: string;
   email: string;
   whatsapp: string;
   bestAlumnus: "yes" | "no" | "";
@@ -39,7 +41,8 @@ export type ApplicationDraft = {
 };
 
 export type ValidApplication = {
-  fullName: string;
+  firstName: string;
+  surname: string;
   email: string;
   whatsapp: string;
   bestAlumnus: boolean;
@@ -134,16 +137,38 @@ export function normalisePrivateArea(input: string): string | null | undefined {
   return value;
 }
 
+export const maxNameLength = 100;
+
+// One part of a name (R26): trimmed, inner spaces collapsed.
+export function cleanName(input: string): string {
+  return input.trim().replace(/\s+/g, " ");
+}
+
+export function nameError(value: string, label: "first name" | "surname"): string | undefined {
+  if (value.length === 0) {
+    return `Enter your ${label}.`;
+  }
+  if (value.length > maxNameLength) {
+    return `Use a shorter ${label}.`;
+  }
+  return undefined;
+}
+
 export function validateApplication(
   draft: ApplicationDraft,
 ): { ok: true; value: ValidApplication } | { ok: false; errors: ApplicationErrors } {
   const errors: ApplicationErrors = {};
 
-  const fullName = draft.fullName.trim();
-  if (fullName.length === 0) {
-    errors.fullName = "Enter your full name.";
-  } else if (fullName.length > 200) {
-    errors.fullName = "Use a shorter name.";
+  const firstName = cleanName(draft.firstName);
+  const firstNameError = nameError(firstName, "first name");
+  if (firstNameError) {
+    errors.firstName = firstNameError;
+  }
+
+  const surname = cleanName(draft.surname);
+  const surnameError = nameError(surname, "surname");
+  if (surnameError) {
+    errors.surname = surnameError;
   }
 
   const email = normaliseEmail(draft.email);
@@ -201,8 +226,8 @@ export function validateApplication(
   }
 
   if (
-    !fullName ||
-    fullName.length > 200 ||
+    firstNameError ||
+    surnameError ||
     !email ||
     isBanEmail(email) ||
     !whatsapp ||
@@ -223,7 +248,8 @@ export function validateApplication(
   return {
     ok: true,
     value: {
-      fullName,
+      firstName,
+      surname,
       email,
       whatsapp,
       bestAlumnus: draft.bestAlumnus === "yes",
@@ -238,7 +264,8 @@ export function validateApplication(
 
 export function draftFromForm(formData: FormData): ApplicationDraft {
   return {
-    fullName: stringField(formData, "fullName"),
+    firstName: stringField(formData, "firstName"),
+    surname: stringField(formData, "surname"),
     email: stringField(formData, "email"),
     whatsapp: stringField(formData, "whatsapp"),
     bestAlumnus: alumnusField(stringField(formData, "bestAlumnus")),
