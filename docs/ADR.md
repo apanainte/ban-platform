@@ -27,9 +27,9 @@ The decisions behind the platform, MVP and production. The stack, the environmen
 | ADR-014 | Account deletion empties the person and keeps payments | Accepted | R13, R19 |
 | ADR-015 | The import takes only what the platform needs and contacts nobody | Accepted | R23 |
 | ADR-022 | A scheduled read keeps the demo database awake | Accepted | demo |
-| ADR-016 | Names stored as first name and surname | Proposed | R26 |
-| ADR-017 | Admin pages find a person by ID, not email | Proposed | R31 |
-| ADR-018 | A new email is proved by our own link | Proposed | R33 |
+| ADR-016 | Names stored as first name and surname | Accepted | R26 |
+| ADR-017 | Admin pages find a person by ID, not email | Accepted | R31 |
+| ADR-018 | A new email is proved by our own link | Accepted | R33 |
 | ADR-019 | Event images in Supabase Storage | Proposed | R34 |
 | ADR-020 | Privacy enforced in the database | Proposed | R37, R38 |
 | ADR-021 | Hosting and backups for production | Proposed | go-live |
@@ -147,25 +147,25 @@ Accepted, Andrei, 2026-12-18. Demo only.
 - **Decision:** a GitHub Actions workflow (`demo-keep-alive.yml`) reads one public row (a local group) every 3 days with the publishable key. It can also be run by hand.
 - **Trade-off:** no cost and nothing to run, but GitHub turns scheduled workflows off after 60 days without a commit, and it keeps a demo awake that nobody may be using. Production is decided in ADR-021.
 
-## Proposed decisions (production)
+## Production decisions
 
 ### ADR-016. Names stored as first name and surname
 
-Proposed, 2026-12-18. For R26.
+Accepted, 2026-12-18, with Phase 1 (Andrei). For R26.
 - **Options:** keep one full name; add two fields next to it; replace it with the two.
-- **Proposal:** replace it with the two and compute the full name for display: one source of truth.
+- **Decision:** replace it with the two and compute the full name for display: one source of truth.
 - **Trade-off:** sorting and greeting work; the one-time split is wrong for some names, so admins correct them.
 
 ### ADR-017. Admin pages find a person by ID, not email
 
-Proposed, 2026-12-18. For R31.
-- **Proposal:** `/admin/members/<id>` instead of a search by email in the URL, which lands in browser history and server logs.
+Accepted, 2026-12-18, with Phase 1 (Andrei). For R31.
+- **Decision:** `/admin/members/<id>` instead of a search by email in the URL, which lands in browser history and server logs.
 
 ### ADR-018. A new email is proved by our own link
 
-Proposed, 2026-12-18. For R33.
+Accepted, 2026-12-18, with Phase 1 (Andrei). For R33.
 - **Options:** Supabase Auth's change-of-email flow; our own one-use token, stored hashed, sent by our SMTP.
-- **Proposal:** our own token: Supabase's flow puts the real address on the Auth user, which ADR-013 rules out.
+- **Decision:** our own token: Supabase's flow puts the real address on the Auth user, which ADR-013 rules out.
 - **Trade-off:** one more table and flow to test.
 
 ### ADR-019. Event images in Supabase Storage
