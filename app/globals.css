@@ -56,3 +56,28 @@ article {
   overflow-x: auto;
 }
 
+
+/* Admin pages: the menu on the left (R29). */
+body:has(.admin-shell) {
+  max-width: 64rem;
+}
+
+.admin-shell {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+}
+
+.admin-menu {
+  flex: 0 0 8rem;
+}
+
+.admin-menu a {
+  display: block;
+  margin: 0 0 0.4rem;
+}
+
+.admin-main {
+  flex: 1;
+  min-width: 0;
+}
