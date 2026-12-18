@@ -28,7 +28,7 @@ Rules for every agent working in this repo: Claude Code, Grok Build, Grok Bot, C
 
 ## How to work
 
-- Follow the milestones in docs/PRD.md, in order. Build only requirements that are Agreed, never Proposed ones (docs/PRD.md, "How requirements change"). Don't start a milestone whose predecessor isn't merged.
+- Follow the milestones in docs/PRD.md, in order. Build only requirements that are Agreed, never Proposed ones (docs/PRD.md, "Rules for this file"). Don't start a milestone whose predecessor isn't merged.
 - **The stack is fixed** (docs/ADR.md, ADR-006). Don't add a framework, a database, a hosted service or a heavy dependency without asking in the pull request first. Prefer what Next.js, Supabase and Stripe already offer.
 - Write a test for every rule in the PRD's findings tables that your change touches.
 - **Requirements and decisions are written once.** A requirement lives only in docs/PRD.md and a decision only in docs/ADR.md; elsewhere, point to them by number (R22, ADR-013). Before adding, changing or removing one, search both files for the same subject and resolve any conflict or duplicate in the same pull request.

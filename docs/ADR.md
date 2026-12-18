@@ -1,17 +1,11 @@
 # BAN members platform: architecture decisions (ADR)
 
-The decisions behind the platform, the MVP and production: why, the decision and its main trade-off. What the platform must do is in [PRD.md](PRD.md); a decision here points to its requirements by number and doesn't restate them. The stack, the environment variables and the data model as built are at the end, under "System reference".
+The decisions behind the platform, MVP and production. The stack, the environment variables and the data model as built are at the end, under "System reference".
 
-## What goes here, and what goes in PRD.md
+## Rules for this file
 
-This file says **how** the platform is built and **why**: technology, tables, services, and the trade-offs of each choice. [PRD.md](PRD.md) says **what** it does for the people who use it. A decision names the requirements it serves (R9a) but never restates their behaviour; a requirement may name the decision behind it but never describes tables, APIs or code.
-
-## How decisions are recorded
-
-- **One decision, one entry,** numbered ADR-001, ADR-002 and so on. Numbers are never reused.
-- **Statuses:** Proposed (written for discussion), Accepted (Andrei agreed it), Superseded by ADR-n. An Accepted entry is not rewritten: a new decision gets a new entry, and the old one is marked "Superseded by ADR-n". Small corrections (a typo, a link) are fine.
-- **Each entry is short:** status, date, who decided and the requirements it serves; why; the decision; the main trade-off. The options are listed only where the choice is still open or was close.
-- **A pull request** that makes a new decision adds its entry; one that goes against an Accepted entry first proposes the entry that supersedes it.
+- **How and why, not what.** What the platform does is in [PRD.md](PRD.md). Neither repeats the other; they point to each other by number.
+- **Short entries:** why, decision, trade-off. Numbers are never reused; an Accepted decision is not rewritten but superseded by a new one.
 
 ## Index
 

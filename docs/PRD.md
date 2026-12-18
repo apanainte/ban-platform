@@ -4,25 +4,11 @@ Every requirement of the platform, the MVP and production, in one place. The arc
 
 Owner: Andrei Panainte. Older code comments and migrations that say "README, R…" mean the requirement of that number in this file.
 
-## What goes here, and what goes in ADR.md
+## Rules for this file
 
-This file says **what** the platform does for the people who use it: pages, rules, emails, who sees what, each requirement with how to tell it is done. [ADR.md](ADR.md) says **how** it is built and **why**: technology, tables, services, and the trade-offs of each choice. A requirement may name the decision behind it (ADR-013) but never describes tables, APIs or code; a decision may name the requirements it serves (R9a) but never restates them. If a sentence would still be true after a rewrite in another technology, it belongs here; if not, it belongs in ADR.md.
-
-## How requirements change
-
-A requirement is written once, here, under its number. Other files (code comments, `docs/emails.md`, `docs/deploy.md`, the ADRs) point to it by number and never restate it.
-
-- **Numbers are never reused or renumbered.** A new requirement takes the next free number. A removed one keeps its number, with its status and the reason, so old pull requests and comments still make sense.
-- **Statuses:**
-  - **Built:** merged on `main`, with tests.
-  - **Agreed:** Andrei agreed the text; not built yet.
-  - **Proposed:** written for discussion; nobody builds it until Andrei agrees it.
-  - **Removed:** taken out, with the date and the reason.
-- **Adding.** A new requirement starts as Proposed, in its section and in the index below. If it changes an existing requirement, its own text says which line it replaces, and the index lists it under "Changed by" on the existing one. When the new one is built, the old text is updated in the same pull request, so the two never disagree.
-- **Changing.** The text changes in place, with the date and who decided ("Andrei's decision, 2026-12-09"). A change to a Built requirement comes with the code and tests that make it true, or the requirement says what is not built yet.
-- **Removing.** The text is replaced by one line: removed, the date, the reason and the pull request. Code that only served it is removed too.
-- **Before a pull request that touches requirements:** search this file and ADR.md for the same subject (a page, a table, a field) to find conflicts and duplicates. The pull request lists what it added, changed and removed, by number.
-- **Only Andrei** moves a requirement from Proposed to Agreed, and merges.
+- **What, not how.** This file says what the platform does. How it is built, and why, is in [ADR.md](ADR.md). Neither repeats the other; they point to each other by number.
+- **Numbers are never reused.** Statuses: Built, Agreed, Proposed, Removed. Only Andrei moves a requirement to Agreed, and only Agreed ones are built.
+- **Change with care.** A new requirement says which existing one it changes, and the index shows it under "Changed by". A removed one keeps its number with one line: date, reason, pull request. A pull request lists the numbers it adds, changes or removes.
 
 ## Requirements index
 
@@ -83,17 +69,7 @@ Today BAN has no platform and no sign-in:
 
 ## What the current data looks like
 
-The only real data seen so far is the 2026 reunion registration form, exported to a Google Sheet with two tabs. **The real data never enters this repo** (see AGENTS.md). What follows is its structure, and the problems the platform has to solve.
-
-### Tab 1: "Info collected" (the form export, 36 columns)
-
-One row per registration, as the form tool exports it: submission and respondent IDs, a timestamp, the price breakdown (base price, membership fee and surcharge for participant 1 and 2, totals), the registrant (name, email, WhatsApp number, local BEST groups, BAN membership status), an optional second participant or guest, the package, extra hotel nights, free-text comments, the Stripe payment (amount, currency, payer name, payer email, dashboard link) and the confirmation email status.
-
-The exact header is in [samples/registration-form-synthetic.csv](../samples/registration-form-synthetic.csv), with made-up rows.
-
-### Tab 2: "Clean participant list" (cleaned by hand, 7 columns)
-
-`Full name`, `Preferred email`, `WhatsApp number`, `LBG(s)`, `WhatsApp invite` (In / Not invited), `Email sent` (Not sent), `Notes`. See [samples/clean-participant-list-synthetic.csv](../samples/clean-participant-list-synthetic.csv).
+Real data never enters this repo (AGENTS.md). Its structure is in the synthetic samples: [registration form](../samples/registration-form-synthetic.csv), [clean participant list](../samples/clean-participant-list-synthetic.csv), [members list](../samples/members-list-synthetic.csv).
 
 ### What the data shows (17 registrations, 23 September to 4 October 2026)
 
