@@ -36,4 +36,4 @@ npm run db:reset      # Supabase local stack: migrations and synthetic seed
 npm run dev           # http://127.0.0.1:3000
 ```
 
-Checks before a pull request: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:db` on the local stack. Other scripts: `npm run stripe:setup` (test mode only), `npm run import:members -- <csv>` (dry run unless `--write`), `npm run scan:secrets`. The environment variables are listed in `.env.example` and explained in [docs/ADR.md](docs/ADR.md).
+The checks before a pull request are listed in [AGENTS.md](AGENTS.md). Other scripts: `npm run stripe:setup` (test mode only), `npm run import:members -- <csv>` (dry run unless `--write`), `npm run scan:secrets`. The environment variables are listed in `.env.example` and explained in [docs/ADR.md](docs/ADR.md).
