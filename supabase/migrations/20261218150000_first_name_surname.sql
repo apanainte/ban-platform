@@ -6,6 +6,26 @@
 -- the first name with an empty surname. Admins correct wrong splits.
 -- The functions that write a name take the two parts instead of one.
 
+-- Stop with a clear message, before any change, if a current name cannot
+-- be split within the new limits (blank, or a part over 100 characters).
+do $$
+declare
+  bad integer;
+begin
+  select count(*) into bad
+  from (
+    select trim(regexp_replace(full_name, '[[:space:]]+', ' ', 'g')) as name
+    from public.people
+  ) as n
+  where length(n.name) = 0
+    or length(regexp_replace(n.name, ' [^ ]+$', '')) > 100
+    or length(regexp_replace(n.name, '^.* ', '')) > 100;
+  if bad > 0 then
+    raise exception 'name split: % people have a blank name or a part over 100 characters; fix them first', bad;
+  end if;
+end;
+$$;
+
 alter table public.people
   add column first_name text,
   add column surname text;

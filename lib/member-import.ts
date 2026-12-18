@@ -2,7 +2,7 @@
 // pure. writeImportPlan calls import_member once per person.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isBanEmail, normaliseEmail, normaliseWhatsApp } from "./application.ts";
+import { isBanEmail, maxNameLength, normaliseEmail, normaliseWhatsApp } from "./application.ts";
 import { isActiveMember } from "./membership.ts";
 
 const requiredHeaders = [
@@ -22,6 +22,7 @@ const reasonOrder = [
   "no member number",
   "member number twice in the file",
   "no name",
+  "name too long",
   "BAN email is not an address",
   "E-Mail is not an address",
   "another domain under BAN email",
@@ -419,6 +420,10 @@ function readRow(
   const surname = givenNames ? familyName : "";
   if (firstName.length === 0) {
     reasons.add("no name");
+  }
+  // The database refuses a longer part, so the dry run says so first.
+  if (firstName.length > maxNameLength || surname.length > maxNameLength) {
+    reasons.add("name too long");
   }
 
   const ban = classifyEmail(at("BAN email"));
