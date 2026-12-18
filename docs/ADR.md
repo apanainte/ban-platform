@@ -155,6 +155,7 @@ Proposed, 2026-12-18. For R26.
 - **Options:** keep one full name; add two fields next to it; replace it with the two.
 - **Proposal:** replace it with the two and compute the full name for display: one source of truth.
 - **Trade-off:** sorting and greeting work; the one-time split is wrong for some names, so admins correct them.
+- **Built as:** `first_name` and `surname` columns; `full_name` is a column the database generates from them, so the pages that only show a name did not change. A one-word name from before the split keeps an empty surname; new names need both.
 
 ### ADR-017. Admin pages find a person by ID, not email
 
@@ -237,7 +238,7 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 
 | Table | What it holds |
 |---|---|
-| `people` | One row per person: member number (sequential, kept from BAN's list on import), name, WhatsApp number (E.164), LinkedIn URL, BEST Private Area link, BEST alumnus (yes or no), how they are connected (anyone may answer, R1), comments from the form, the Stripe customer ID (stored at the first Pay click). The unused admin note and the old login column were dropped on 2026-12-18 (R13); sign-ins are in `person_auth_users` |
+| `people` | One row per person: member number (sequential, kept from BAN's list on import), first name and surname (ADR-016), WhatsApp number (E.164), LinkedIn URL, BEST Private Area link, BEST alumnus (yes or no), how they are connected (anyone may answer, R1), comments from the form, the Stripe customer ID (stored at the first Pay click). The unused admin note and the old login column were dropped on 2026-12-18 (R13); sign-ins are in `person_auth_users` |
 | `person_auth_users` | Which Supabase Auth user belongs to which person and which of their emails (`email_id`): one Auth user per email row, at an internal `@users.invalid` address (since M7, ADR-013) |
 | `sign_in_link_sends` | When a sign-in link was sent to each email row, for the limit of one a minute and five an hour (since M7) |
 | `applications` | The application: date, status, which admin reviewed it and when. The rejection reason is only in `audit_log`, which only admins read |

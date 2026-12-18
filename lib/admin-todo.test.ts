@@ -25,6 +25,8 @@ function member(
   const { events, jobs, ...rest } = over;
   return {
     id,
+    firstName: fullName,
+    surname: "",
     fullName,
     emails: [`${id}@example.com`, `${id}.second@example.com`],
     whatsappNumber: null,

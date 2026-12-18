@@ -179,7 +179,7 @@ describe("readMembersList", () => {
     expect(imported911.emails.find((email) => email.kind === "personal")?.isPrimary).toBe(true);
 
     const imported923 = person(plan, 923);
-    expect(imported923.fullName).toBe("test twenty-three person");
+    expect(imported923).toMatchObject({ firstName: "test twenty-three", surname: "person" });
     expect(imported923.whatsappNumber).toBeNull();
     expect(plan.warnings.some((warning) => warning.line === imported923.line)).toBe(false);
 
@@ -226,7 +226,8 @@ describe("readMembersList", () => {
     expect(reasonsFor(plan, 7)).toEqual(["Suspended with an end date in the future"]);
     expect(reasonsFor(plan, 9)).toEqual(["E-Mail is not an address"]);
     expect(person(plan, 10)).toMatchObject({
-      fullName: "Ten Name Person",
+      firstName: "Ten Name",
+      surname: "Person",
       whatsappNumber: "+447000000010",
     });
     expect(person(plan, 11).whatsappNumber).toBe("+31600000011");
@@ -336,7 +337,8 @@ function personToWrite(line: number, memberNumber: number): ImportPerson {
   return {
     line,
     memberNumber,
-    fullName: `Test Person ${memberNumber}`,
+    firstName: "Test",
+    surname: `Person ${memberNumber}`,
     whatsappNumber: "+34600000999",
     emails: [
       {
@@ -374,7 +376,8 @@ describe("writeImportPlan", () => {
     expect(result).toEqual({ created: [2], alreadyThere: [5], numberTaken: [8] });
     expect(args[0]).toEqual({
       p_member_number: 901,
-      p_full_name: "Test Person 901",
+      p_first_name: "Test",
+      p_surname: "Person 901",
       p_whatsapp_number: "+34600000999",
       p_emails: [{ address: "member.901@example.com", kind: "personal", is_primary: true }],
       p_status: "member",

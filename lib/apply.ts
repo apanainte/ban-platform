@@ -13,7 +13,7 @@ export type SubmitOutcome = "created" | "known";
 type SubmitRow = {
   outcome: "created" | "known";
   person_id: string;
-  full_name?: string | null;
+  first_name?: string | null;
   application_status?: "applied" | "accepted" | "rejected" | null;
   membership_status?: "member" | "suspended" | "cancelled" | null;
   membership_end?: string | null;
@@ -28,9 +28,10 @@ export async function submitApplication(
     throw new Error(personalEmailError);
   }
 
-  const received = applicationReceivedEmail(value.fullName);
+  const received = applicationReceivedEmail(value.firstName);
   const { data, error } = await secret.rpc("submit_application", {
-    p_full_name: value.fullName,
+    p_first_name: value.firstName,
+    p_surname: value.surname,
     p_email: value.email,
     p_whatsapp: value.whatsapp,
     p_best_alumnus: value.bestAlumnus,
@@ -59,7 +60,7 @@ export async function submitApplication(
     membershipStatus: row.membership_status ?? null,
     membershipEnd: row.membership_end ? new Date(row.membership_end) : null,
   };
-  const already = alreadyAppliedEmail(row.full_name ?? value.fullName, place, now);
+  const already = alreadyAppliedEmail(row.first_name ?? value.firstName, place, now);
 
   const { error: outboxError } = await secret.from("outbox").insert({
     person_id: row.person_id,

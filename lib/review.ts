@@ -147,10 +147,11 @@ export async function decideApplication(
   }
 }
 
+// Emails greet by first name (R26).
 async function applicantName(supabase: SupabaseClient, applicationId: string): Promise<string> {
   const { data, error } = await supabase
     .from("applications")
-    .select("people!applications_person_id_fkey(full_name)")
+    .select("people!applications_person_id_fkey(first_name)")
     .eq("id", applicationId)
     .maybeSingle();
 
@@ -158,8 +159,8 @@ async function applicantName(supabase: SupabaseClient, applicationId: string): P
     throw error;
   }
 
-  const people = data?.people as { full_name: string } | { full_name: string }[] | null;
-  const name = Array.isArray(people) ? people[0]?.full_name : people?.full_name;
+  const people = data?.people as { first_name: string } | { first_name: string }[] | null;
+  const name = Array.isArray(people) ? people[0]?.first_name : people?.first_name;
   if (!name) {
     throw new Error("not awaiting review");
   }

@@ -50,14 +50,14 @@ function cleanUp(): void {
 
 function seedPeople(): void {
   execute(`
-    insert into public.people (id, full_name, best_alumnus)
+    insert into public.people (id, first_name, surname, best_alumnus)
     values
-      ('${member}', 'Synthetic M7 Member', true),
-      ('${hour}', 'Synthetic M7 Hour', true),
-      ('${ready}', 'Synthetic M7 Ready', true),
-      ('${accepted}', 'Synthetic M7 Accepted', true),
-      ('${cancelled}', 'Synthetic M7 Cancelled', true),
-      ('${admin}', 'Synthetic M7 Admin', true);
+      ('${member}', 'Synthetic', 'M7 Member', true),
+      ('${hour}', 'Synthetic', 'M7 Hour', true),
+      ('${ready}', 'Synthetic', 'M7 Ready', true),
+      ('${accepted}', 'Synthetic', 'M7 Accepted', true),
+      ('${cancelled}', 'Synthetic', 'M7 Cancelled', true),
+      ('${admin}', 'Synthetic', 'M7 Admin', true);
     insert into public.emails (person_id, address, kind, is_primary)
     values
       ('${member}', '${memberEmail}', 'personal', true),

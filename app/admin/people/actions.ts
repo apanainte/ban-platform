@@ -81,14 +81,16 @@ export async function recordPaymentAction(formData: FormData) {
 export async function addMemberAction(formData: FormData) {
   await requireAdminPage();
   after(sendPendingOutbox);
-  const fullName = String(formData.get("fullName") ?? "");
+  const firstName = String(formData.get("firstName") ?? "");
+  const surname = String(formData.get("surname") ?? "");
   const email = normaliseEmail(String(formData.get("email") ?? "")) ?? "";
   const bestAlumnus = String(formData.get("bestAlumnus") ?? "");
   const connectionNote = String(formData.get("connectionNote") ?? "");
   const endsAt = parseUtcDate(String(formData.get("endsAt") ?? ""));
   const note = String(formData.get("note") ?? "");
   if (
-    fullName.trim().length === 0 ||
+    firstName.trim().length === 0 ||
+    surname.trim().length === 0 ||
     !email ||
     (bestAlumnus !== "yes" && bestAlumnus !== "no") ||
     !endsAt ||
@@ -98,7 +100,8 @@ export async function addMemberAction(formData: FormData) {
   }
   try {
     await addMember(await createSupabaseServerClient(), {
-      fullName,
+      firstName,
+      surname,
       email,
       bestAlumnus: bestAlumnus === "yes",
       connectionNote,

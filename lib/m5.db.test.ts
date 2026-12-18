@@ -58,14 +58,14 @@ describe("loadMembers (M5 part 1)", () => {
     loadLocalEnv();
     cleanUp();
     execute(`
-      insert into public.people (id, full_name, whatsapp_number, best_alumnus)
+      insert into public.people (id, first_name, surname, whatsapp_number, best_alumnus)
       values
-        ('${active}', 'Synthetic M5 Active', '+34600000961', true),
-        ('${expired}', 'Synthetic M5 Expired', '+34600000962', true),
-        ('${suspended}', 'Synthetic M5 Suspended', '+34600000963', true),
-        ('${accepted}', 'Synthetic M5 Accepted', '+34600000964', true),
-        ('${cancelled}', 'Synthetic M5 Cancelled', '+34600000965', true),
-        ('${admin}', 'Synthetic M5 Admin', '+34600000966', true);
+        ('${active}', 'Synthetic', 'M5 Active', '+34600000961', true),
+        ('${expired}', 'Synthetic', 'M5 Expired', '+34600000962', true),
+        ('${suspended}', 'Synthetic', 'M5 Suspended', '+34600000963', true),
+        ('${accepted}', 'Synthetic', 'M5 Accepted', '+34600000964', true),
+        ('${cancelled}', 'Synthetic', 'M5 Cancelled', '+34600000965', true),
+        ('${admin}', 'Synthetic', 'M5 Admin', '+34600000966', true);
       insert into public.emails (person_id, address, kind, is_primary)
       values
         ('${active}', 'synthetic.m5.active@example.com', 'personal', true),

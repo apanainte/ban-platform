@@ -15,10 +15,16 @@ export function ApplyForm() {
       {state.errors.form ? <p className="error">{state.errors.form}</p> : null}
 
       <label>
-        Full name
-        <input name="fullName" autoComplete="name" required />
+        First name
+        <input name="firstName" autoComplete="given-name" required />
       </label>
-      {state.errors.fullName ? <p className="error">{state.errors.fullName}</p> : null}
+      {state.errors.firstName ? <p className="error">{state.errors.firstName}</p> : null}
+
+      <label>
+        Surname
+        <input name="surname" autoComplete="family-name" required />
+      </label>
+      {state.errors.surname ? <p className="error">{state.errors.surname}</p> : null}
 
       <label>
         Email

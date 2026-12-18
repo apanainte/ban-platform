@@ -1,10 +1,11 @@
-import { normaliseWhatsApp, parseLocalGroups } from "./application";
+import { cleanName, nameError, normaliseWhatsApp, parseLocalGroups } from "./application";
 
 // Rules for the member profile (R10). The database checks them again in
 // member_update_profile and member_remove_email.
 
 export type ProfileDraft = {
-  fullName: string;
+  firstName: string;
+  surname: string;
   whatsapp: string;
   localGroups: string;
 };
@@ -12,7 +13,8 @@ export type ProfileDraft = {
 export type ProfileProblem = "name" | "whatsapp" | "groups" | "group_list";
 
 export type ValidProfile = {
-  fullName: string;
+  firstName: string;
+  surname: string;
   whatsapp: string;
   localGroupNames: string[];
 };
@@ -21,8 +23,9 @@ export function validateProfile(
   draft: ProfileDraft,
   bestAlumnus: boolean,
 ): { ok: true; value: ValidProfile } | { ok: false; problem: ProfileProblem } {
-  const fullName = draft.fullName.trim();
-  if (fullName.length === 0 || fullName.length > 200) {
+  const firstName = cleanName(draft.firstName);
+  const surname = cleanName(draft.surname);
+  if (nameError(firstName, "first name") || nameError(surname, "surname")) {
     return { ok: false, problem: "name" };
   }
   const whatsapp = normaliseWhatsApp(draft.whatsapp);
@@ -36,7 +39,7 @@ export function validateProfile(
   if (bestAlumnus && localGroupNames.length === 0) {
     return { ok: false, problem: "groups" };
   }
-  return { ok: true, value: { fullName, whatsapp, localGroupNames } };
+  return { ok: true, value: { firstName, surname, whatsapp, localGroupNames } };
 }
 
 export type MemberEmail = {

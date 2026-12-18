@@ -81,14 +81,14 @@ describe("suspend, reactivate and the ticks (M5 part 2)", () => {
     loadLocalEnv();
     cleanUp();
     execute(`
-      insert into public.people (id, full_name, whatsapp_number, best_alumnus, stripe_customer_id)
+      insert into public.people (id, first_name, surname, whatsapp_number, best_alumnus, stripe_customer_id)
       values
-        ('${admin}', 'Synthetic M5T Admin', '+34600000971', true, null),
-        ('${target}', 'Synthetic M5T Target', '+34600000972', true, 'cus_m5t_person'),
-        ('${applicant}', 'Synthetic M5T Applicant', '+34600000973', true, null),
-        ('${member}', 'Synthetic M5T Member', '+34600000974', true, null),
-        ('${ticked}', 'Synthetic M5T Ticked', '+34600000975', true, null),
-        ('${expired}', 'Synthetic M5T Expired', '+34600000976', true, null);
+        ('${admin}', 'Synthetic', 'M5T Admin', '+34600000971', true, null),
+        ('${target}', 'Synthetic', 'M5T Target', '+34600000972', true, 'cus_m5t_person'),
+        ('${applicant}', 'Synthetic', 'M5T Applicant', '+34600000973', true, null),
+        ('${member}', 'Synthetic', 'M5T Member', '+34600000974', true, null),
+        ('${ticked}', 'Synthetic', 'M5T Ticked', '+34600000975', true, null),
+        ('${expired}', 'Synthetic', 'M5T Expired', '+34600000976', true, null);
       insert into public.emails (person_id, address, kind, is_primary)
       values
         ('${admin}', 'synthetic.m5t.admin@example.com', 'personal', true),

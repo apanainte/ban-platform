@@ -13,7 +13,8 @@ export type MemberPayment = {
 };
 
 export type MemberProfile = {
-  fullName: string;
+  firstName: string;
+  surname: string;
   whatsapp: string;
   memberNumber: number | null;
   bestAlumnus: boolean;
@@ -27,7 +28,7 @@ export async function loadProfile(client: SupabaseClient, personId: string): Pro
   const [person, groups, emails, payments, customer] = await Promise.all([
     client
       .from("people")
-      .select("full_name, whatsapp_number, member_number, best_alumnus")
+      .select("first_name, surname, whatsapp_number, member_number, best_alumnus")
       .eq("id", personId)
       .single(),
     client.from("person_local_groups").select("local_groups (name)").eq("person_id", personId),
@@ -49,7 +50,8 @@ export async function loadProfile(client: SupabaseClient, personId: string): Pro
     throw person.error ?? failed;
   }
   return {
-    fullName: person.data.full_name,
+    firstName: person.data.first_name,
+    surname: person.data.surname,
     whatsapp: person.data.whatsapp_number ?? "",
     memberNumber: person.data.member_number,
     bestAlumnus: person.data.best_alumnus === true,

@@ -66,7 +66,8 @@ values
 insert into public.people (
   id,
   member_number,
-  full_name,
+  first_name,
+  surname,
   whatsapp_number,
   linkedin_url,
   private_area_url,
@@ -80,7 +81,8 @@ select
     when i >= 6 then i - 3
     else null
   end,
-  'Synthetic Person ' || lpad(i::text, 2, '0'),
+  'Synthetic',
+  'Person ' || lpad(i::text, 2, '0'),
   case
     when i = 11 then '34600000011'
     when i = 12 then '0034600000012'

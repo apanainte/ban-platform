@@ -4,18 +4,25 @@ import { emailRemoval, validateProfile } from "./member-profile";
 import { openCustomerPortal, portalConfiguration, type PortalClient } from "./portal";
 
 describe("validateProfile (R10)", () => {
-  const draft = { fullName: " Synthetic Member ", whatsapp: "0034 600 000 041", localGroups: "Synthetic Group" };
+  const draft = {
+    firstName: " Synthetic ",
+    surname: "Member  Two",
+    whatsapp: "0034 600 000 041", localGroups: "Synthetic Group" };
 
-  it("trims the name and stores the phone in E.164, as the application form does", () => {
+  it("trims both name parts and stores the phone in E.164, as the application form does", () => {
     expect(validateProfile(draft, true)).toEqual({
       ok: true,
-      value: { fullName: "Synthetic Member", whatsapp: "+34600000041", localGroupNames: ["Synthetic Group"] },
+      value: {
+        firstName: "Synthetic",
+        surname: "Member Two",
+        whatsapp: "+34600000041", localGroupNames: ["Synthetic Group"] },
     });
   });
 
-  it("refuses an empty or very long name", () => {
-    expect(validateProfile({ ...draft, fullName: "  " }, true)).toEqual({ ok: false, problem: "name" });
-    expect(validateProfile({ ...draft, fullName: "x".repeat(201) }, true)).toEqual({
+  it("refuses an empty or very long first name or surname (R26)", () => {
+    expect(validateProfile({ ...draft, firstName: "  " }, true)).toEqual({ ok: false, problem: "name" });
+    expect(validateProfile({ ...draft, surname: "" }, true)).toEqual({ ok: false, problem: "name" });
+    expect(validateProfile({ ...draft, surname: "x".repeat(101) }, true)).toEqual({
       ok: false,
       problem: "name",
     });
