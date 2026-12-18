@@ -20,6 +20,9 @@ export default function MembersPage({
     <main>
       <h1>Members</h1>
       <p>
+        <Link href="/admin/people">Find a person by email, or add a member</Link>
+      </p>
+      <p>
         <a href="/admin/members/active.csv">Active members CSV</a>
       </p>
       <Suspense fallback={<p>Loading members…</p>}>
