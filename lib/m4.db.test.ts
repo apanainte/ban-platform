@@ -101,14 +101,38 @@ describe("member functions (M4 part 1)", () => {
     return data;
   }
 
+  // My Account (R32) saves these with the rest.
+  const accountFields = {
+    p_city: "Synthetic City",
+    p_country: "Synthetic Country",
+    p_birth_day: 7,
+    p_birth_month: 3,
+    p_linkedin_url: "https://www.linkedin.com/in/synthetic-m4",
+    p_private_area_url: null,
+  };
+
   it("lets a member change their own profile through the function, and nobody else's", async () => {
     const saved = await session.rpc("member_update_profile", {
       p_first_name: " Synthetic ",
       p_surname: " M4 Renamed ",
       p_whatsapp: "+34600000042",
       p_local_group_names: ["lisbon", "Madrid"],
+      ...accountFields,
     });
     expect(saved.error).toBeNull();
+    const account = await secret
+      .from("people")
+      .select("location_city, location_country, birth_day, birth_month, linkedin_url, private_area_url")
+      .eq("id", member)
+      .single();
+    expect(account.data).toEqual({
+      location_city: "Synthetic City",
+      location_country: "Synthetic Country",
+      birth_day: 7,
+      birth_month: 3,
+      linkedin_url: "https://www.linkedin.com/in/synthetic-m4",
+      private_area_url: null,
+    });
     expect(await person(member)).toMatchObject({
       first_name: "Synthetic",
       surname: "M4 Renamed",
@@ -127,30 +151,44 @@ describe("member functions (M4 part 1)", () => {
         p_surname: "M4 Member",
         p_whatsapp: "600000042",
         p_local_group_names: ["Lisbon"],
+        ...accountFields,
       }),
       session.rpc("member_update_profile", {
         p_first_name: "Synthetic",
         p_surname: "M4 Member",
         p_whatsapp: "+34600000042",
         p_local_group_names: [],
+        ...accountFields,
       }),
       session.rpc("member_update_profile", {
         p_first_name: "Synthetic",
         p_surname: "M4 Member",
         p_whatsapp: "+34600000042",
         p_local_group_names: ["x".repeat(81)],
+        ...accountFields,
+      }),
+      session.rpc("member_update_profile", {
+        p_first_name: "Synthetic",
+        p_surname: "M4 Member",
+        p_whatsapp: "+34600000042",
+        p_local_group_names: ["Lisbon"],
+        ...accountFields,
+        p_birth_day: 31,
+        p_birth_month: 4,
       }),
       session.rpc("member_update_profile", {
         p_first_name: "Synthetic",
         p_surname: " ",
         p_whatsapp: "+34600000042",
         p_local_group_names: ["Lisbon"],
+        ...accountFields,
       }),
     ]);
     expect(refused.map((result) => result.error?.message)).toEqual([
       "invalid whatsapp",
       "local groups required",
       "invalid local group",
+      "invalid location or birthday",
       "invalid name",
     ]);
     expect(await person(member)).toMatchObject({ full_name: "Synthetic M4 Renamed" });
@@ -277,6 +315,7 @@ describe("member functions (M4 part 1)", () => {
           p_surname: "Name",
           p_whatsapp: "+34600000045",
           p_local_group_names: ["Rome"],
+          ...accountFields,
         }),
         caller.rpc("member_set_primary_email", { p_email_id: "00000000-0000-4000-8000-000000000000" }),
         caller.rpc("member_remove_email", { p_email_id: "00000000-0000-4000-8000-000000000000" }),

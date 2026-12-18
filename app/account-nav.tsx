@@ -8,16 +8,20 @@ export function AccountNav({ session }: { session: SignedInPerson }) {
       {session.state === "active" ? (
         <>
           <Link href="/members">Membership</Link>
-          <Link href="/members/profile">Profile</Link>
           <Link href="/members/lists">Mailing lists</Link>
           <Link href="/members/whatsapp">WhatsApp</Link>
           <Link href="/members/my-data">My data</Link>
         </>
       ) : null}
       {session.isAdmin ? <Link href="/admin">Admin</Link> : null}
-      <form action={signOutAction}>
-        <button type="submit">Sign out</button>
-      </form>
+      <span className="account-button">
+        {session.state === "active" ? (
+          <Link href="/members/account">{session.firstName}</Link>
+        ) : null}
+        <form action={signOutAction}>
+          <button type="submit">Sign out</button>
+        </form>
+      </span>
     </nav>
   );
 }
