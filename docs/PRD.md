@@ -292,19 +292,19 @@ Every requirement that adds personal data also covers the data download and acco
 
 ### Phase 1: profile data and admin pages
 
-- **R26. First name and surname.** The apply form (R1), Add member (R6), the profile (R10), the admin pages, the CSV exports (R20) and the emails (R22) use a first name and a surname in place of one full name. Existing people are split once by the migration, the last word becoming the surname, and an admin can correct it. Emails greet by first name. The import (R23) already reads "First names" and "Surname" separately. Replaces the line in R1 that leaves the split out.
+- **R26. First name and surname.** The apply form (R1), Add member (R6), the profile (R10), the admin pages, the CSV exports (R20) and the emails (R22) use a first name and a surname in place of one full name. Existing people are split once by the migration, the last word becoming the surname, and an admin can correct it (Andrei, 2026-12-18). Emails greet by first name. The import (R23) already reads "First names" and "Surname" separately. Replaces the line in R1 that leaves the split out.
   - Done when: an application with first name and surname stores both, admins and the CSV exports show "First Surname", my-data has both, and an empty first name or surname is refused.
   - Open: is a surname required for everyone? Some people have one name.
-- **R27. Current location, nationality and birth date.** Asked on the apply form and on Add member, shown in the review queue, editable by the member (R32). Location is a city and a country; nationality is a country from a list. The consent text (R1) says why each is kept. Replaces the line in R1 that leaves citizenship out.
-  - Done when: the three fields are saved, shown to admins, in my-data, and cleared when the account is deleted (R13).
-  - Open: which are required; whether a day and month are enough for the birthday (less personal data); what BAN uses nationality and birth date for, which the consent text must say.
+- **R27. Current location, nationality and birth date.** Asked on the apply form and on Add member, shown in the review queue, editable by the member (R32). All three are required (Andrei, 2026-12-18). Location is a city and a country; nationality is a country from a list. For the birth date the year and month are required and the day is optional. The consent text (R1) says why each is kept. Replaces the line in R1 that leaves citizenship out.
+  - Done when: an application without location, nationality, or birth year and month is refused; one without a day is accepted; the fields are shown to admins, in my-data, and cleared when the account is deleted (R13).
+  - Open: what BAN uses nationality and birth date for, which the consent text must say. Andrei is asking the president.
 - **R28. Consent on Add member.** Add member (R6) has a required checkbox: "I have this person's written consent to add them." Ticking it writes a consent row naming the admin, and the audit log (R21).
   - Done when: Add member is refused without the tick; with it, the consent row and the audit row exist.
 - **R29. Admin side menu.** The admin pages share one menu on the left: Dashboard, Applications (the review queue, R4), Members, To do, Outbox, Audit. Events joins it in Phase 2.
   - Done when: every admin page shows the menu, and each link opens its page.
-- **R30. Members list.** The members table (R17) gets a filter by status, with the board's words next to the platform's (`accepted` is "payment pending"), and shows 50 people a page. It stays a list: each row opens the member's page (R31), where all editing happens.
+- **R30. Members list.** The members table (R17) gets a filter by status, with the board's words next to the platform's (`accepted` is "payment pending", Andrei, 2026-12-18), and shows 50 people a page. It stays a list: each row opens the member's page (R31), where all editing happens.
   - Done when: each filter returns only people in that state; with 500 synthetic people the list loads 50 at a time; a row opens that person's page.
-  - Open: "paused" and other new statuses wait for the board (see Later).
+  - "Paused" and other new statuses wait for the board (see Later; Andrei, 2026-12-18).
 - **R31. Member page and payments page.** Each person has a page at `/admin/members/<id>`, opened from the members list: details, emails, local groups, the group and community ticks (R18), suspend and reactivate (R19). Recording a payment and setting the end date (R6) move to `/admin/members/<id>/payments`. The search by email on `/admin/people` is replaced by these pages.
   - Done when: a payment recorded on the payments page shows on the member page and in the audit log; the member page has no payment form; an email address never appears in an admin URL.
 - **R32. My Account.** A button at the top right, with the member's first name, opens My Account. It replaces the Profile page (R10) and adds: location, nationality and birth date (R27), a LinkedIn profile URL, an Instagram profile URL and the BEST Private Area link, all editable. The membership, its end date and the payments stay on the Membership page.

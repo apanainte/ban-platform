@@ -187,6 +187,7 @@ The decisions behind the platform, the MVP and production, each with the options
 
 - **Status:** Proposed to the board, 2026-12-09. The options and costs are in [go-live-decisions.md](go-live-decisions.md), questions 3 and 4; they are not repeated here.
 - **Proposal, in short:** free hosting on BAN's Google Workspace at members.bestalumni.net, Supabase's free plan, and a nightly copy of the data on BAN's Google Drive; the paid database (about €280 a year) is the fallback. The code must run unchanged on either by configuration only.
+- **Risk of the free database:** a Supabase Free project pauses after 7 days without activity, and stays down until someone restores it from the dashboard. The demo paused this way (noticed 2026-12-18). A members site can go a week unused, so production on Free needs a scheduled request that keeps it active (a small daily job), or the paid plan, which never pauses.
 - When the board decides, this entry becomes Accepted or is superseded.
 
 ## System reference
