@@ -24,7 +24,7 @@ The decisions behind the platform, MVP and production. The stack, the environmen
 | ADR-011 | Every email goes through the outbox | Accepted | R22 |
 | ADR-012 | Stripe is the source of truth for payments | Accepted | R5, R14, R15 |
 | ADR-013 | Magic link only; sign-in accounts never hold a real address | Accepted | R7, R9a |
-| ADR-014 | Account deletion empties the person and keeps payments | Accepted | R13 |
+| ADR-014 | Account deletion empties the person and keeps payments | Accepted | R13, R19 |
 | ADR-015 | The import takes only what the platform needs and contacts nobody | Accepted | R23 |
 | ADR-016 | Names stored as first name and surname | Proposed | R26 |
 | ADR-017 | Admin pages find a person by ID, not email | Proposed | R31 |
@@ -86,7 +86,7 @@ Accepted, Andrei, 2026-12-05.
 ### ADR-008. Access control in the database
 
 Accepted, 2026-12-05 (M1 to M3). Details under "Table privileges" and "Database functions".
-- **Decision:** row-level security on every table; minimal table privileges; every write that touches several tables goes through one database function that checks the caller itself.
+- **Decision:** row-level security on every table; minimal table privileges; every write that touches several tables goes through one database function that checks the caller itself. Every admin page and action checks the admin role on the server, on every request; there is no test login, bypass or dev mode.
 - **Trade-off:** a bug in a page can't expose another member's row; more SQL, and each new write needs its policy and grant.
 
 ### ADR-009. One "is active" rule, written twice and tested alike
@@ -105,7 +105,7 @@ Accepted, 2026-12-05. For R1, R3, R23.
 ### ADR-011. Every email goes through the outbox
 
 Accepted: outbox 2026-12-05; real sending, Andrei, 2026-12-09. For R22.
-- **Decision:** every email is a row in `outbox` first. When `SEND_EMAILS` is `true` and the `SMTP_*` settings are set, the server sends it by SMTP right after the action (Mailpit locally, the demo Gmail on the demo). Rows written before sending existed, rows pending for over an hour, and reserved domains (`example.com`, `.invalid`, `.test`) are skipped. Sign-in links are the exception (ADR-013).
+- **Decision:** every email is a row in `outbox` first. When `SEND_EMAILS` is `true` and the `SMTP_*` settings are set, the server sends it by SMTP right after the action (Mailpit locally, the demo Gmail on the demo). Rows written before sending existed, rows pending for over an hour, and reserved domains (`example.com`, `.invalid`, `.test`) are skipped. Sign-in links are the exception (R9a).
 - **Trade-off:** a full record of what was sent; no retries, so a failed send needs a person.
 
 ### ADR-012. Stripe is the source of truth for payments
@@ -122,7 +122,7 @@ Accepted, 2026-12-05 (M3). For R5, R14, R15.
 
 Accepted, Andrei, 2026-12-09 (M7). For R7, R9a.
 - **Why:** Supabase's own sign-in API answered differently for known and unknown addresses.
-- **Decision:** each email row that signs in gets its own Supabase Auth user at `<emails.id>@users.invalid`, linked by `person_auth_users.email_id`. The server finds the person, creates the link with `auth.admin.generateLink` and sends it by the app's SMTP, after answering the page (`after()`), so timing shows nothing. It is not written to the outbox and not gated by `SEND_EMAILS`. Sends are counted in `sign_in_link_sends` for the limit. Supabase's mailer and magic-link template are not used.
+- **Decision:** each email row that signs in gets its own Supabase Auth user at `<emails.id>@users.invalid`, linked by `person_auth_users.email_id`. The server finds the person, creates the link with `auth.admin.generateLink` and sends it by the app's SMTP, after answering the page (`after()`), so timing shows nothing. Sends are counted in `sign_in_link_sends` for the limit. Supabase's mailer and magic-link template are not used.
 - **Trade-off:** nothing reveals who is a member; more code of our own, and every sign-in depends on our SMTP. Sign-in with LinkedIn, Facebook or Google would put real addresses on Auth users, so it needs a new decision.
 
 ### ADR-014. Account deletion empties the person and keeps payments

@@ -17,26 +17,26 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, R�
 | R1 | Application form | Built | M2, PR 50 | R26, R27 (proposed) |
 | R2 | After sending | Built | M2 | |
 | R3 | Applying twice | Built | M2 | |
-| R4 | Review queue | Built | M2 | R29 (proposed) |
+| R4 | Review queue | Built | M2 | R27, R29 (proposed) |
 | R5 | Payment | Built | M3 | |
-| R6 | Add or extend by hand | Built | M3 | R26, R28, R31 (proposed) |
+| R6 | Add or extend by hand | Built | M3 | R26, R27, R28, R31 (proposed) |
 | R7 | Sign-in | Built | M3 | |
 | R8 | Not active | Built | M3 | |
 | R9 | Admins | Built | M2 | |
 | R9a | Who gets a sign-in link | Built | M7 | |
-| R10 | Profile | Built | M4 | R32, R33 (proposed) |
+| R10 | Profile | Built | M4 | R26, R32, R33 (proposed) |
 | R11 | Mailing lists | Built | M4 | R39 (proposed) |
 | R12 | WhatsApp community | Built | M4 | |
 | R13 | My data (GDPR) | Built | M4, M5 | R27, R32, R37 (proposed) |
 | R14 | Yearly renewal | Built | M3 | |
-| R15 | Webhooks are safe to repeat | Built | M3 | |
-| R16 | Dashboard | Built | M5 | R34 (proposed) |
-| R17 | Members table | Built | M5 | R30, R40 (proposed) |
+| R15 | Payment events are safe to repeat | Built | M3 | |
+| R16 | Dashboard | Built | M5 | R29, R34 (proposed) |
+| R17 | Members table | Built | M5 | R26, R30, R40 (proposed) |
 | R18 | Lists and WhatsApp to-do | Built | M5 | R31 (proposed) |
 | R19 | Suspend and reactivate | Built | M5 | R31 (proposed) |
-| R20 | Exports | Built | M5 | R26 (proposed) |
+| R20 | Export of active members | Built | M5 | R26 (proposed) |
 | R21 | Audit | Built | M5 | |
-| R22 | Outbox, and sending when it is on | Built | M2, PR 42 | R26 (proposed) |
+| R22 | Emails | Built | M2, PR 42 | R26 (proposed) |
 | R23 | Import | Built | M6 | |
 | R24 | Link Stripe customers to people | Removed | | Removed on 2026-12-09 (PR 49), to come back after the testers' feedback; the text is in PR 48 |
 | R25 | Past payments from Stripe | Removed | | As R24 |
@@ -78,9 +78,9 @@ Real data never enters this repo (AGENTS.md). Its structure is in the synthetic 
 | Membership status is **self-declared** ("I am already an active BAN member"): 13 said so, nobody checked, and one registrant wrote they weren't sure they were a member. | Membership comes from the platform's own records (paid until a date), never from what someone ticks. |
 | Joining BAN is a **€10 add-on inside an event payment** (4 of 17 joined this way). Nothing records when that membership ends. | A membership is its own record: start date, end date, status, linked to the payment. |
 | In **5 of 17 rows the payer email differs** from the registrant email, and payer names are spelled differently (initials, missing diacritics, capitals). | People are matched by a stable ID; a member can have several emails; never match on names. |
-| Phone numbers come without `+` and were fixed by hand in tab 2. | Store phones in E.164 (`+34…`), normalised on input. |
+| Phone numbers come without `+` and were fixed by hand in the cleaned list. | Store phones in E.164 (`+34…`), normalised on input. |
 | Local groups are free text (`Iasi`, `BEST Iasi`, trailing spaces, two cities in one cell). | Local groups are typed, one or a list ("Bucharest, Athens, Lisbon"), and each name is matched to a known group or one of its other spellings; several per person (R1). |
-| Every confirmation email is a **draft that was never sent**; in tab 2 every row is "Not sent". | An email at each step (application received, accepted, welcome after payment), with its status tracked. |
+| Every confirmation email is a **draft that was never sent**; in the cleaned list every row is "Not sent". | An email at each step (application received, accepted, welcome after payment), with its status tracked. |
 | Diet and room wishes sit in free-text comments next to everything else. | Event data stays separate from member data (events come later). |
 | The second-participant and guest columns are empty in all 17 rows. | Guests are out of scope for now. |
 
@@ -171,7 +171,9 @@ How BAN's current statuses map, for the import (R23):
   - Nothing else that answers a stranger, including the sign-in service behind the page, may show whether an address is known.
   - Two emails of one person can be signed in at the same time; removing one signs out only that one.
   - At most one link a minute and five an hour per email; past that, nothing is sent and the page says the same.
+  - If a link can't be sent, the page still answers the same, and the error is logged without the address.
   - A sign-in link is never in the outbox, so admins can't read it. It is sent even when outbox sending (R22) is off, since it only goes to the address that asked.
+  - Done when: the public sign-in API of the auth service answers exactly the same for an active member, an admin, a cancelled person and an unknown address; no sign-in account holds a real address; each of the rules above has a test.
 
 ### Member area
 
@@ -251,14 +253,14 @@ How BAN's current statuses map, for the import (R23):
 
 From the board testers' feedback (Andrei's notes, 2026-12-18). All are **Proposed**: nobody builds them until Andrei agrees the text. They come in phases, by what each depends on. Phase 1 needs nothing from anyone else. Items that need an API, an account or a board decision are under "Later" below.
 
-Every requirement that adds personal data also covers the data download and account deletion (R13), and the import (R23) where the members list has that column.
+Every requirement that adds personal data also covers the data download and account deletion (R13). The import (R23) does not change: it reads none of the new fields, and imported members fill them in themselves.
 
 ### Phase 1: profile data and admin pages
 
 - **R26. First name and surname.** The apply form (R1), Add member (R6), the profile (R10), the admin pages, the CSV exports (R20) and the emails (R22) use a first name and a surname in place of one full name. Existing people are split once by the migration, the last word becoming the surname, and an admin can correct it (Andrei, 2026-12-18). Emails greet by first name. The import (R23) already reads "First names" and "Surname" separately. Replaces the line in R1 that leaves the split out.
   - Done when: an application with first name and surname stores both, admins and the CSV exports show "First Surname", my-data has both, and an empty first name or surname is refused.
   - Open: is a surname required for everyone? Some people have one name.
-- **R27. Current location, nationality and birth date.** Asked on the apply form and on Add member, shown in the review queue, editable by the member (R32). All three are required (Andrei, 2026-12-18). Location is a city and a country; nationality is a country from a list. For the birth date the year and month are required and the day is optional. The consent text (R1) says why each is kept. Replaces the line in R1 that leaves citizenship out.
+- **R27. Current location, nationality and birth date.** Asked on the apply form and on Add member, shown in the review queue, editable by the member (R32). The import (R23) leaves them empty. All three are required (Andrei, 2026-12-18). Location is a city and a country; nationality is a country from a list. For the birth date the year and month are required and the day is optional. The consent text (R1) says why each is kept. Replaces the line in R1 that leaves citizenship out.
   - Done when: an application without location, nationality, or birth year and month is refused; one without a day is accepted; the fields are shown to admins, in my-data, and cleared when the account is deleted (R13).
   - Open: what BAN uses nationality and birth date for, which the consent text must say. Andrei is asking the president. Until then the consent text uses this placeholder, word for word (Andrei, 2026-12-18): "[PLACEHOLDER: reason to be confirmed by the board] BAN keeps your nationality and birth date to know its members better." The placeholder is replaced before real members see it: the pull request that builds R27 adds to the go-live steps in docs/deploy.md that no consent text may contain "PLACEHOLDER".
 - **R28. Consent on Add member.** Add member (R6) has a required checkbox: "I have this person's written consent to add them." Ticking it writes a consent row naming the admin, and the audit log (R21).
