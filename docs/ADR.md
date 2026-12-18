@@ -116,7 +116,7 @@ Accepted, 2026-12-05 (M3). For R5, R14, R15.
   - `invoice.paid` moves the end date; the person comes from the subscription's `person_id` metadata. A payment is identified by its invoice ID (API `2026-11-18` puts no payment intent on it). Member numbers come from `member_number_seq`.
   - The webhook checks the signature (400 if wrong) and makes every change, with the event's ID in `stripe_events`, in one transaction. Tests sign events locally with `generateTestHeaderString`.
   - Test keys only (`sk_test_`) until go-live; every Stripe call refuses any other key.
-- **Trade-off:** renewals need no board action; subscriptions made outside our Checkout, such as BAN's existing ones, don't reach the right person until they are linked (R24, removed for now).
+- **Trade-off:** renewals need no board action; subscriptions made outside our Checkout, such as BAN's existing ones, don't reach the right person until they are linked (R24, deferred).
 
 ### ADR-013. Magic link only; sign-in accounts never hold a real address
 
