@@ -15,40 +15,40 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 
 | Number | Requirement | Status | Milestone | Depends on | Changed by |
 |---|---|---|---|---|---|
-| R1 | Application form | Built | M2, PR 50 | none | R26, R27 (proposed) |
+| R1 | Application form | Built | M2, PR 50 | none | R26, R27 |
 | R2 | After sending | Built | M2 | R1, R22 | |
 | R3 | Applying twice | Built | M2 | R1, R2 | |
-| R4 | Review queue | Built | M2 | R1, R9, R22 | R27, R29 (proposed) |
+| R4 | Review queue | Built | M2 | R1, R9, R22 | R27, R29 |
 | R5 | Payment | Built | M3 | R4, R7 | |
-| R6 | Add or extend by hand | Built | M3 | R9, R21 | R26, R27, R28, R31 (proposed) |
+| R6 | Add or extend by hand | Built | M3 | R9, R21 | R26, R27, R28, R31 |
 | R7 | Sign-in | Built | M3 | none | |
 | R8 | Not active | Built | M3 | R7 | |
 | R9 | Admins | Built | M2 | none | |
 | R9a | Who gets a sign-in link | Built | M7 | R7 | |
-| R10 | Profile | Built | M4 | R7 | R26, R32, R33 (proposed) |
+| R10 | Profile | Built | M4 | R7 | R26, R32, R33 |
 | R11 | Mailing lists | Built | M4 | R7 | R39 (proposed) |
 | R12 | WhatsApp community | Built | M4 | R7 | |
-| R13 | My data (GDPR) | Built | M4, M5 | R7 | R27, R32, R37, R41 (proposed); admin note dropped, 2026-12-18 |
+| R13 | My data (GDPR) | Built | M4, M5 | R7 | R27, R32; R37, R41 (proposed); admin note dropped, 2026-12-18 |
 | R14 | Yearly renewal | Built | M3 | R5 | |
 | R15 | Payment events are safe to repeat | Built | M3 | R5 | |
-| R16 | Dashboard | Built | M5 | R9 | R29, R34 (proposed) |
-| R17 | Members table | Built | M5 | R9 | R26, R30, R40 (proposed) |
-| R18 | Lists and WhatsApp to-do | Built | M5 | R11, R12, R17 | R31 (proposed) |
-| R19 | Suspend and reactivate | Built | M5 | R9, R21 | R31 (proposed) |
-| R20 | Export of active members | Built | M5 | R17, R21 | R26 (proposed) |
+| R16 | Dashboard | Built | M5 | R9 | R29; R34 (proposed) |
+| R17 | Members table | Built | M5 | R9 | R26, R30; R40 (proposed) |
+| R18 | Lists and WhatsApp to-do | Built | M5 | R11, R12, R17 | R31 |
+| R19 | Suspend and reactivate | Built | M5 | R9, R21 | R31 |
+| R20 | Export of active members | Built | M5 | R17, R21 | R26 |
 | R21 | Audit | Built | M5 | R9 | |
-| R22 | Emails | Built | M2, PR 42 | none | R26 (proposed) |
+| R22 | Emails | Built | M2, PR 42 | none | R26 |
 | R23 | Import | Built | M6 | R6 | |
 | R24 | Link Stripe customers to people | Deferred | Later | R5, R23, BAN's Stripe account | Removed on 2026-12-09 (PR 49), now Deferred: waits for the switch to BAN's Stripe account and the real database. The text is in PR 48 |
 | R25 | Past payments from Stripe | Deferred | Later | R24 | As R24 |
-| R26 | First name and surname | Proposed | Phase 1 | none | |
-| R27 | Location and birthday | Proposed | Phase 1 | none | |
-| R28 | Consent on Add member | Proposed | Phase 1 | R6 | |
-| R29 | Admin side menu | Proposed | Phase 1 | none | |
-| R30 | Members list with pages and a page per member | Proposed | Phase 1 | R17, R29 | |
-| R31 | Member page and payments page | Proposed | Phase 1 | R30 | |
-| R32 | My Account | Proposed | Phase 1 | R10 | |
-| R33 | Add an email | Proposed | Phase 1 | R32 | |
+| R26 | First name and surname | Agreed | Phase 1 | none | |
+| R27 | Location and birthday | Agreed | Phase 1 | none | |
+| R28 | Consent on Add member | Agreed | Phase 1 | R6 | |
+| R29 | Admin side menu | Agreed | Phase 1 | none | |
+| R30 | Members list with pages and a page per member | Agreed | Phase 1 | R17, R29 | |
+| R31 | Member page and payments page | Agreed | Phase 1 | R30 | |
+| R32 | My Account | Agreed | Phase 1 | R10 | |
+| R33 | Add an email | Agreed | Phase 1 | R32 | |
 | R34 | Events for admins | Proposed | Phase 2 | R29 | |
 | R35 | Events for members | Proposed | Phase 2 | R34 | |
 | R36 | My Events | Proposed | Phase 2 | R35 | |
@@ -134,7 +134,7 @@ How BAN's current statuses map, for the import (R23):
 
 ### Applicant: apply
 
-- **R1. Application form** (public page, no payment). Address, citizenship and a split first name and surname are not asked: the review does not need them (R26 and R27 propose changes). Fields, all required unless marked (Andrei's decisions, 2026-12-09):
+- **R1. Application form** (public page, no payment). Address, citizenship and a split first name and surname are not asked: the review does not need them (R26 and R27 change this). Fields, all required unless marked (Andrei's decisions, 2026-12-09):
   - full name; email; WhatsApp number, stored in international form (`+34â€¦`);
   - **Are you a BEST alumnus?** (yes / no). "No" does not stop the application: the admin decides;
   - **How are you connected to BEST or BAN?**, shown to everyone: required with "no", optional with "yes". Its hint asks people without access to the BEST Private Area to say why, or to name three BAN members who know them from BEST;
@@ -179,7 +179,7 @@ How BAN's current statuses map, for the import (R23):
 
 ### Member area
 
-- **R10. Profile** (R32 and R33 propose changes). The member edits their name, WhatsApp number and local groups; picks a primary email and removes others (never the last one, or the one they are signed in with; a removed email can no longer sign in); sees their end date and payments; and changes their card or cancels the renewal in the Stripe Customer Portal. BEST alumnus, member number, status and end date are set by admins. Adding an email is not possible: the page says to write to the board (Andrei, 2026-12-06).
+- **R10. Profile** (R32 and R33 change this). The member edits their name, WhatsApp number and local groups; picks a primary email and removes others (never the last one, or the one they are signed in with; a removed email can no longer sign in); sees their end date and payments; and changes their card or cancels the renewal in the Stripe Customer Portal. BEST alumnus, member number, status and end date are set by admins. Adding an email is not possible: the page says to write to the board (Andrei, 2026-12-06).
 - **R11. Mailing lists.** The member sees BAN's mailing lists (name, address, description) and turns each on or off. The platform records the choice; admins add and remove people in Google Groups (R18).
 - **R12. WhatsApp community.** Only active members see the invite link. Opening it records "invite opened" with the date.
 - **R13. My data (GDPR).** The member can:
@@ -208,7 +208,7 @@ How BAN's current statuses map, for the import (R23):
   - **Joined this month:** the start of a person's first membership; a renewal is not joining.
   - **Left this month,** only while the person is still in that state (a member suspended then reactivated is not listed): expired, dated by the end date; suspended, by the latest suspension; deleted, by the deletion, as "Deleted member".
   - **Expiring in 30 days:** active members by end date, soonest first, including those who will renew.
-- **R17. Members table** on `/admin/members` (R30 and R40 propose changes). One row per person: name, emails, WhatsApp, local groups, state, end date, last payment (date and amount), each mailing list (wants it / is in the group), WhatsApp (invite opened / in the community). Sort by end date, filter by state, search by name or email.
+- **R17. Members table** on `/admin/members` (R30 changes this; R40 proposes a change). One row per person: name, emails, WhatsApp, local groups, state, end date, last payment (date and amount), each mailing list (wants it / is in the group), WhatsApp (invite opened / in the community). Sort by end date, filter by state, search by name or email.
 - **R18. Lists and WhatsApp to-do,** on `/admin/todo`. Group and community membership can't be read automatically, so admins tick "in the group" or "in the community" after adding or removing someone by hand.
   - For each mailing list and for WhatsApp: **to add** (active members who want in and aren't in) and **to remove** (people who are in but are no longer active or no longer want it).
   - A row shows the name, the primary email or WhatsApp number and, under "to remove", why: no longer wants it, account deleted, or the person's state (expired, suspended, cancelled; applied, accepted or rejected for someone ticked in who never became a member).
@@ -251,9 +251,9 @@ How BAN's current statuses map, for the import (R23):
   - **Nobody is contacted.** The import writes nothing to the outbox and sends nothing. An imported member sees the platform only if they ask for a sign-in link themselves. Whether the real list is imported at all, and how members are told, is the board's decision at go-live. Each imported person gets one `audit_log` row (action `import`).
   - **Known gap, for go-live:** subscriptions already in BAN's Stripe account carry no `person_id`, so their renewals don't reach the right person yet. Linking them belongs with the payments step, planned after the testers' feedback.
 
-## Production requirements (proposed)
+## Production requirements
 
-From the board testers' feedback (Andrei's notes, 2026-12-18). All are **Proposed**: nobody builds them until Andrei agrees the text. They come in phases, by what each depends on. Phase 1 needs nothing from anyone else. Items that need an API, an account or a board decision are under "Later" below.
+From the board testers' feedback (Andrei's notes, 2026-12-18). Phase 1 (R26 to R33) is **Agreed** (Andrei, 2026-12-18); the rest are **Proposed**, and nobody builds them until Andrei agrees the text. They come in phases, by what each depends on. Phase 1 needs nothing from anyone else. Items that need an API, an account or a board decision are under "Later" below.
 
 Every requirement that adds personal data also covers the data download and account deletion (R13). The import (R23) does not change: it reads none of the new fields, and imported members fill them in themselves.
 
