@@ -41,12 +41,12 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R23 | Import | Built | M6 | R6 | |
 | R24 | Link Stripe customers to people | Deferred | Later | R5, R23, BAN's Stripe account | Removed on 2026-12-09 (PR 49), now Deferred: waits for the switch to BAN's Stripe account and the real database. The text is in PR 48 |
 | R25 | Past payments from Stripe | Deferred | Later | R24 | As R24 |
-| R26 | First name and surname | Agreed | Phase 1 | none | |
+| R26 | First name and surname | Built | Phase 1, PR 56, PR 59 | none | |
 | R27 | Location and birthday | Agreed | Phase 1 | none | |
 | R28 | Consent on Add member | Agreed | Phase 1 | R6 | |
 | R29 | Admin side menu | Built | Phase 1, PR 58 | none | |
 | R30 | Members list with pages and a page per member | Agreed | Phase 1 | R17, R29 | |
-| R31 | Member page and payments page | Agreed | Phase 1 | R30 | |
+| R31 | Member page and payments page | Built | Phase 1, PR 59 | R30 | |
 | R32 | My Account | Agreed | Phase 1 | R10 | |
 | R33 | Add an email | Agreed | Phase 1 | R32 | |
 | R34 | Events for admins | Proposed | Phase 2 | R29 | |

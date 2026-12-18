@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { isPersonId } from "@/lib/admin-membership";
 import { clearPendingRemoval, setInCommunity, setInGroup } from "@/lib/admin-todo";
 import { requireAdminPage } from "@/lib/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
@@ -57,8 +58,9 @@ function text(formData: FormData, name: string): string {
 
 // Ends with ? or &, ready for one more parameter. Never a path from the form.
 function backPath(formData: FormData): string {
-  if (text(formData, "from") === "people") {
-    return `/admin/people?email=${encodeURIComponent(text(formData, "email"))}&`;
+  const personId = text(formData, "personId");
+  if (text(formData, "from") === "member" && isPersonId(personId)) {
+    return `/admin/members/${personId}?`;
   }
   return "/admin/todo?";
 }

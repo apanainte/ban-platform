@@ -101,9 +101,5 @@ function SimpleTable({
 }
 
 function personName(member: MemberRow) {
-  const email = member.emails[0];
-  if (!email) {
-    return member.fullName;
-  }
-  return <Link href={`/admin/people?email=${encodeURIComponent(email)}`}>{member.fullName}</Link>;
+  return <Link href={`/admin/members/${member.id}`}>{member.fullName}</Link>;
 }

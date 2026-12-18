@@ -20,7 +20,7 @@ export default function MembersPage({
     <main>
       <h1>Members</h1>
       <p>
-        <Link href="/admin/people">Find a person by email, or add a member</Link>
+        <Link href="/admin/members/new">Add a member who never applied</Link>
       </p>
       <p>
         <a href="/admin/members/active.csv">Active members CSV</a>
@@ -127,11 +127,7 @@ async function Members({
 }
 
 function PersonName({ member }: { member: MemberRow }) {
-  const email = member.emails[0];
-  if (!email) {
-    return member.fullName;
-  }
-  return <Link href={`/admin/people?email=${encodeURIComponent(email)}`}>{member.fullName}</Link>;
+  return <Link href={`/admin/members/${member.id}`}>{member.fullName}</Link>;
 }
 
 function paymentText(member: MemberRow): string {

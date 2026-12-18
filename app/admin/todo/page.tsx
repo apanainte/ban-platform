@@ -113,10 +113,10 @@ function TodoTable({
 }
 
 function PersonName({ row }: { row: TodoRow }) {
-  if (!row.email) {
+  if (!row.personId) {
     return row.name;
   }
-  return <Link href={`/admin/people?email=${encodeURIComponent(row.email)}`}>{row.name}</Link>;
+  return <Link href={`/admin/members/${row.personId}`}>{row.name}</Link>;
 }
 
 function TickForm({
