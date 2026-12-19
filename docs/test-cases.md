@@ -37,7 +37,7 @@ Which tests check each Built or Agreed requirement in [PRD.md](PRD.md), and the 
 | R26 | First name and surname stored, shown to admins and in the CSV exports, empty refused, admin correction | `application.test.ts`, `member-area.test.ts`, `m2.db.test.ts`, `p1-member-pages.db.test.ts`, `member-import.test.ts` | MT-01, MT-09 | Full |
 | R27 | Required, impossible date refused, 29 Feb kept, no year, in my-data, cleared on delete | `location-birthday.test.ts`, `m3.db.test.ts`, `m4-my-data.db.test.ts` | MT-01 | Full |
 | R28 | Add member refused without the tick, consent and audit rows | `p1-member-pages.db.test.ts` | MT-09 | Full |
-| R29 | Menu order, every link exists | `admin-menu.test.ts` | MT-08 | Partly |
+| R29 | Menu order, every link exists, the current page marked, the number beside Applications is the queue's | `admin-menu.test.ts`, `m2.db.test.ts` | MT-08 | Partly |
 | R30 | Filter by state with board words, 50 a page | `admin-members.test.ts` | MT-08 | Partly |
 | R31 | Payment on payments page shows on member page, audited | `p1-member-pages.db.test.ts` | MT-09 | Partly |
 | R32 | Fields validated, saved, in my-data | `member-area.test.ts`, `m4.db.test.ts`, `m4-my-data.db.test.ts` | MT-06 | Partly |
@@ -53,7 +53,7 @@ The end-to-end tests check each gap below that names a manual case (MT-xx), but 
 - **R8:** the page texts and the board's contact address are checked only by hand (MT-05).
 - **R13:** the warning shown before deleting (what stays on "to remove") is checked only by hand (MT-07).
 - **R16, R29, R30:** the counts link to the right filter, every admin page shows the menu, and a row opens its member page: by hand only (MT-08).
-- **R21:** the `/admin/audit` page itself has no test (MT-10).
+- **R21:** the audit page (`/admin/activity/audit`) itself has no test (MT-10).
 - **R22:** the outbox page that admins read has no test (MT-01).
 - **R31:** "an email address never appears in an admin URL" and "the member page has no payment form" have no test (MT-09).
 - **R32:** "shows after a reload" is checked only by hand (MT-06).

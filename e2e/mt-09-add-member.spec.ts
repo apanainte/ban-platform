@@ -57,7 +57,7 @@ test("MT-09: Add member needs consent; name and payment show on the member page 
   await expect(admin.locator("table").first()).toContainText("10");
   await expect(admin.locator("table").first()).toContainText(/Bank transfer/i);
 
-  await admin.goto("/admin/audit");
+  await admin.goto("/admin/activity/audit");
   const rows = admin.locator("tbody tr", { hasText: "Synthetic Tester Corrected" });
   await expect(rows.filter({ hasText: /name/i })).not.toHaveCount(0);
   await expect(rows.filter({ hasText: /payment/i })).not.toHaveCount(0);

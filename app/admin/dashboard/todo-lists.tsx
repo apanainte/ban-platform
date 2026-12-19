@@ -1,53 +1,21 @@
 import Link from "next/link";
-import { connection } from "next/server";
-import { Suspense } from "react";
-import { loadMembers } from "@/lib/admin-members";
-import {
-  buildTodo,
-  loadPendingRemovals,
-  type TodoKind,
-  type TodoRow,
-  type TodoSection,
-} from "@/lib/admin-todo";
-import { requireAdminPage } from "@/lib/require-admin";
-import { createSupabaseServerClient } from "@/lib/supabase-server";
-import { clearPendingRemovalAction, setInCommunityAction, setInGroupAction } from "./actions";
+import type { TodoKind, TodoRow, TodoSection } from "@/lib/admin-todo";
+import { clearPendingRemovalAction, setInCommunityAction, setInGroupAction } from "../todo/actions";
 
-type Params = { error?: string; saved?: string };
-
-export default function TodoPage({ searchParams }: { searchParams: Promise<Params> }) {
+// The lists and WhatsApp to-do (R18), on the dashboard (R16, R29).
+export function TodoLists({ sections, saved, error }: { sections: TodoSection[]; saved?: string; error?: string }) {
   return (
-    <main>
-      <h1>To do</h1>
+    <>
+      <h2 id="to-do">To do</h2>
       <p>
         Who to add to each Google Group and to the WhatsApp community, and who to remove. Add or
         remove the person by hand first, then tick the row.
       </p>
-      <Suspense fallback={<p>Loading the lists…</p>}>
-        <Todo searchParams={searchParams} />
-      </Suspense>
-    </main>
-  );
-}
-
-async function Todo({ searchParams }: { searchParams: Promise<Params> }) {
-  await connection();
-  await requireAdminPage();
-  const params = await searchParams;
-  const supabase = await createSupabaseServerClient();
-  const [members, pending] = await Promise.all([
-    loadMembers(supabase, new Date()),
-    loadPendingRemovals(supabase),
-  ]);
-  const sections = buildTodo(members, pending);
-
-  return (
-    <>
-      {params.saved === "added" || params.saved === "removed" ? <p>The tick is saved.</p> : null}
-      {params.error === "tick" ? <p className="error">The tick could not be saved.</p> : null}
+      {saved === "added" || saved === "removed" ? <p>The tick is saved.</p> : null}
+      {error === "tick" ? <p className="error">The tick could not be saved.</p> : null}
       {sections.map((section) => (
         <article key={section.key}>
-          <h2>{section.name}</h2>
+          <h3>{section.name}</h3>
           <TodoTable section={section} kind="add" rows={section.toAdd} />
           <TodoTable section={section} kind="remove" rows={section.toRemove} />
         </article>
@@ -68,9 +36,9 @@ function TodoTable({
   const contactHeading = section.contactLabel === "email" ? "Email" : "WhatsApp number";
   return (
     <>
-      <h3>
+      <h4>
         {kind === "add" ? "To add" : "To remove"} ({rows.length})
-      </h3>
+      </h4>
       {rows.length === 0 ? (
         <p>Nobody.</p>
       ) : (

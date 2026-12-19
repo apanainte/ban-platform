@@ -5,6 +5,7 @@ import { auditPageNumber, loadAuditPage } from "@/lib/admin-audit";
 import { formatUtcDateTime } from "@/lib/messages";
 import { requireAdminPage } from "@/lib/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
+import { ActivityTabs } from "../activity-tabs";
 
 export default function AuditPage({
   searchParams,
@@ -13,7 +14,9 @@ export default function AuditPage({
 }) {
   return (
     <main>
-      <h1>Audit</h1>
+      <h1>Activity</h1>
+      <ActivityTabs current="/admin/activity/audit" />
+      <p>Every admin action: who did what, to whom, and when.</p>
       <Suspense fallback={<p>Loading the audit log…</p>}>
         <Audit searchParams={searchParams} />
       </Suspense>
@@ -58,9 +61,11 @@ async function Audit({ searchParams }: { searchParams: Promise<{ page?: string }
       {page > 1 || hasOlder ? (
         <p>
           {page > 1 ? (
-            <Link href={page === 2 ? "/admin/audit" : `/admin/audit?page=${page - 1}`}>Newer</Link>
+            <Link href={page === 2 ? "/admin/activity/audit" : `/admin/activity/audit?page=${page - 1}`}>
+              Newer
+            </Link>
           ) : null}{" "}
-          {hasOlder ? <Link href={`/admin/audit?page=${page + 1}`}>Older</Link> : null}
+          {hasOlder ? <Link href={`/admin/activity/audit?page=${page + 1}`}>Older</Link> : null}
         </p>
       ) : null}
     </>

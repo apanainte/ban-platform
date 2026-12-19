@@ -33,10 +33,10 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R15 | Payment events are safe to repeat | Built | M3 | R5 | |
 | R16 | Dashboard | Built | M5 | R9 | R29; R34 (proposed) |
 | R17 | Members table | Built | M5 | R9 | R26, R30; R40 (proposed) |
-| R18 | Lists and WhatsApp to-do | Built | M5 | R11, R12, R17 | R31 |
+| R18 | Lists and WhatsApp to-do | Built | M5 | R11, R12, R17 | R29, R31 |
 | R19 | Suspend and reactivate | Built | M5 | R9, R21 | R31 |
 | R20 | Export of active members | Built | M5 | R17, R21 | R26 |
-| R21 | Audit | Built | M5 | R9 | |
+| R21 | Audit | Built | M5 | R9 | R29 |
 | R22 | Emails | Built | M2, PR 42 | none | R26 |
 | R23 | Import | Built | M6 | R6 | |
 | R24 | Link Stripe customers to people | Deferred | Later | R5, R23, BAN's Stripe account | Removed on 2026-12-09 (PR 49), now Deferred: waits for the switch to BAN's Stripe account and the real database. The text is in PR 48 |
@@ -44,7 +44,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R26 | First name and surname | Built | Phase 1, PR 56, PR 59 | none | |
 | R27 | Location and birthday | Built | Phase 1, PR 57, PR 61 | none | |
 | R28 | Consent on Add member | Built | Phase 1, PR 60 | R6 | |
-| R29 | Admin side menu | Built | Phase 1, PR 58 | none | |
+| R29 | Admin side menu | Built | Phase 1, PR 58; mock-up menu, step 3 | none | |
 | R30 | Members list with pages and a page per member | Built | Phase 1, PR 60 | R17, R29 | |
 | R31 | Member page and payments page | Built | Phase 1, PR 59 | R30 | |
 | R32 | My Account | Built | Phase 1, PR 61 | R10 | |
@@ -212,8 +212,9 @@ How BAN's current statuses map, for the import (R23):
   - **Joined this month:** the start of a person's first membership; a renewal is not joining.
   - **Left this month,** only while the person is still in that state (a member suspended then reactivated is not listed): expired, dated by the end date; suspended, by the latest suspension; deleted, by the deletion, as "Deleted member".
   - **Expiring in 30 days:** active members by end date, soonest first, including those who will renew.
+  - **To do:** the lists of R18, below the counts (R29).
 - **R17. Members table** on `/admin/members` (R30 changes this; R40 proposes a change). One row per person: name, emails, WhatsApp, local groups, state, end date, last payment (date and amount), each mailing list (wants it / is in the group), WhatsApp (invite opened / in the community). Sort by end date, filter by state, search by name or email.
-- **R18. Lists and WhatsApp to-do,** on `/admin/todo`. Group and community membership can't be read automatically, so admins tick "in the group" or "in the community" after adding or removing someone by hand.
+- **R18. Lists and WhatsApp to-do,** on the dashboard (R16). Group and community membership can't be read automatically, so admins tick "in the group" or "in the community" after adding or removing someone by hand.
   - For each mailing list and for WhatsApp: **to add** (active members who want in and aren't in) and **to remove** (people who are in but are no longer active or no longer want it).
   - A row shows the name, the primary email or WhatsApp number and, under "to remove", why: no longer wants it, account deleted, or the person's state (expired, suspended, cancelled; applied, accepted or rejected for someone ticked in who never became a member).
   - WhatsApp has no choice to turn off: "wants in" means the member opened the invite (R12) and counts only for "to add". An active member in the community stays in it, even one who never opened the invite here. So WhatsApp's "to remove" holds only people who are no longer active.
@@ -226,7 +227,7 @@ How BAN's current statuses map, for the import (R23):
   - **Reactivating brings back the same end date** and creates no subscription; if that date has passed, the person is expired and renews themselves.
   - **An admin can't be suspended;** the role is removed first.
 - **R20. Export of active members** as CSV: name, email, WhatsApp, local groups, end date. Each export is in the audit log, with the number of rows.
-- **R21. Audit.** Every admin action is recorded: who, what, on whom, when. Admins see it on `/admin/audit`.
+- **R21. Audit.** Every admin action is recorded: who, what, on whom, when. Admins see it under Activity (R29).
 
 ### Emails
 
@@ -270,8 +271,8 @@ Every requirement that adds personal data also covers the data download and acco
   - Done when: an application without location, day or month is refused, and an impossible date (31 April) too; 29 February is accepted; no year is stored; the fields are shown to admins, in my-data, and cleared when the account is deleted (R13).
 - **R28. Consent on Add member.** Add member (R6) has a required checkbox: "I have this person's written consent to add them." Ticking it writes a consent row naming the admin, and the audit log (R21).
   - Done when: Add member is refused without the tick; with it, the consent row and the audit row exist.
-- **R29. Admin side menu.** The admin pages share one menu on the left: Dashboard, Applications (the review queue, R4), Members, To do, Outbox, Audit. Events joins it in Phase 2.
-  - Done when: every admin page shows the menu, and each link opens its page.
+- **R29. Admin side menu.** The admin pages share one menu on the left: Dashboard, with the to-do lists (R16, R18); Applications (the review queue, R4), with the number waiting; Members; and Activity, whose two tabs are the outbox (R22) and the audit log (R21). The current page is marked. Events joins it in Phase 2. The old addresses of To do, Outbox and Audit lead to their new place. (Menu of the board mock-up, Andrei, 2026-12-19; it replaces To do, Outbox and Audit as menu items.)
+  - Done when: every admin page shows the menu with its own item marked, each link opens its page, the number beside Applications is the number in the review queue, and the old addresses redirect.
 - **R30. Members list.** The members table (R17) gets a filter by status, with the board's words next to the platform's (`accepted` is "payment pending", Andrei, 2026-12-18), and shows 50 people a page. It stays a list: each row opens the member's page (R31), where all editing happens.
   - Done when: each filter returns only people in that state; with 500 synthetic people the list loads 50 at a time; a row opens that person's page.
   - "Paused" and other new statuses wait for the board (see Later; Andrei, 2026-12-18).
