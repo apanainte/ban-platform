@@ -45,7 +45,7 @@ Which tests check each Built or Agreed requirement in [PRD.md](PRD.md), and the 
 
 ## Gaps
 
-The end-to-end tests check every gap below, but they run only on demand, so they don't count as automated here.
+The end-to-end tests check each gap below that names a manual case (MT-xx), but they run only on demand, so they don't count as automated here.
 
 - **R4:** that the queue shows every field and a clickable LinkedIn link is checked only by hand (MT-03).
 - **R6:** "Renew stays refused while a live subscription is live": `checkout.test.ts` tests an `incomplete` and a `past_due` subscription, not an `active` one.
@@ -60,7 +60,7 @@ The end-to-end tests check every gap below, but they run only on demand, so they
 
 ## Manual cases
 
-The demo holds synthetic people and Andrei's test addresses only (AGENTS.md). Until Andrei decides whether testers may use their own address, use the test addresses he gives you: each case that applies needs a new one, and the emails (sign-in links included) arrive in his test inbox, so he forwards them. He also makes your admin address an admin. Some cases use people from earlier ones, as each case says. The end-to-end tests make their own people instead: MT-06, MT-07, MT-10 and MT-11 start from a member added by an admin, and MT-04 pays by the Stripe API with a test card after opening the real Checkout page.
+The demo holds synthetic people and Andrei's test addresses only (AGENTS.md). Until Andrei decides whether testers may use their own address, use the test addresses he gives you: each case that applies needs a new one, and the emails (sign-in links included) arrive in his test inbox, so he forwards them. He also makes your admin address an admin. Some cases use people from earlier ones, as each case says. The end-to-end tests make their own people instead: MT-06, MT-07, MT-10 and MT-11 start from a member added by an admin, and MT-04 pays by the Stripe API with a test card after opening the real Checkout page. Without a Stripe test key (`STRIPE_TEST_SECRET_KEY` in Actions) the payment part of MT-04 is skipped, so a pass then doesn't cover the payment.
 
 | ID | Steps | Expected | End-to-end test |
 |---|---|---|---|
