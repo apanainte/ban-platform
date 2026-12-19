@@ -14,6 +14,7 @@ import {
 import { formatUtcDate } from "@/lib/messages";
 import { requireAdminPage } from "@/lib/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
+import { StateChip } from "./state-chip";
 
 export default function MembersPage({
   searchParams,
@@ -76,7 +77,9 @@ async function Members({
             <option value="latest">End date, latest first</option>
           </select>
         </label>
-        <button type="submit">Show</button>
+        <button type="submit" className="secondary">
+          Show
+        </button>
       </form>
       <p>
         {matching.length} {matching.length === 1 ? "person" : "people"}
@@ -109,7 +112,9 @@ async function Members({
                 <td>{member.emails.join(", ")}</td>
                 <td>{member.whatsappNumber ?? ""}</td>
                 <td>{member.localGroups.join(", ")}</td>
-                <td>{stateLabels[member.state]}</td>
+                <td>
+                  <StateChip state={member.state} />
+                </td>
                 <td>{member.endsAt ? formatUtcDate(member.endsAt) : ""}</td>
                 <td>{paymentText(member)}</td>
                 {member.lists.map((list) => (

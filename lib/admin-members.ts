@@ -140,6 +140,20 @@ export const stateLabels: Record<GateState, string> = {
   cancelled: "cancelled (BAN: Resigned)",
 };
 
+// The colour of each state's chip, as in the board mock-up (ADR-027): green
+// for members, yellow for a step still to take, red for suspended.
+export type ChipTone = "blue" | "green" | "yellow" | "grey" | "red";
+
+export const stateTones: Record<GateState, ChipTone> = {
+  applied: "blue",
+  accepted: "yellow",
+  rejected: "grey",
+  active: "green",
+  expired: "yellow",
+  suspended: "red",
+  cancelled: "grey",
+};
+
 export const membersPageSize = 50;
 
 // The list shows 50 people a page (R30). A page past the end shows the last.

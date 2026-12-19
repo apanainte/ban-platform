@@ -3,13 +3,13 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { loadPayments } from "@/lib/admin-member-page";
-import { stateLabels } from "@/lib/admin-members";
 import { loadPerson } from "@/lib/admin-membership";
 import { formatUtcDate } from "@/lib/messages";
 import { requireAdminPage } from "@/lib/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { recordPaymentAction, setEndDateAction } from "../../actions";
 import { Notice } from "../../notice";
+import { StateChip } from "../../state-chip";
 import { PaymentsTable } from "../payments-table";
 
 type Params = Promise<{ id: string }>;
@@ -54,7 +54,7 @@ async function MemberPayments({ params, searchParams }: { params: Params; search
       <h1>Payments: {person.fullName}</h1>
       <Notice error={error} saved={saved} />
       <p>
-        State: {stateLabels[person.state]}
+        State: <StateChip state={person.state} />
         {person.endsAt ? `, end date ${formatUtcDate(person.endsAt)}` : ""}
       </p>
       <PaymentsTable payments={payments} />

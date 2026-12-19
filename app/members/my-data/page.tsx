@@ -53,7 +53,9 @@ async function MyData({ searchParams }: { searchParams: Promise<Params> }) {
       <form action={turnOffListsAction}>
         <input type="hidden" name="from" value="my-data" />
         <p>
-          <button type="submit">Turn off every list</button>
+          <button type="submit" className="secondary">
+            Turn off every list
+          </button>
         </p>
       </form>
 
@@ -83,7 +85,9 @@ async function MyData({ searchParams }: { searchParams: Promise<Params> }) {
             </label>
           </p>
           <p>
-            <button type="submit">Delete my account</button>
+            <button type="submit" className="danger">
+              Delete my account
+            </button>
           </p>
         </form>
       )}

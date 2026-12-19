@@ -37,7 +37,9 @@ async function AdminMenu() {
         {session.state === "accepted" ? "Pay" : session.state === "expired" ? "Renew" : "Membership"}
       </Link>
       <form action={signOutAction}>
-        <button type="submit">Sign out</button>
+        <button type="submit" className="secondary">
+          Sign out
+        </button>
       </form>
     </nav>
   );

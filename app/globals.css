@@ -1,51 +1,291 @@
+/* The look of the board mock-up (ADR-027), in plain CSS. */
+:root {
+  --blue: #0071b9;
+  --blue-dark: #005e9c;
+  --text: #2c2c2c;
+  --muted: #5e5e5e;
+  --tab-text: #4a5060;
+  --page: #f5f5f5;
+  --line: #e4e5ea;
+  --line-soft: #f0f1f4;
+  --button-line: #d3d6de;
+  --field-line: #8a8f9c;
+  --error: #9b2c2c;
+  --error-bg: #fdecec;
+  --body: var(--font-body), system-ui, sans-serif;
+  --heading: var(--font-heading), var(--body);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
-  font-family: sans-serif;
-  line-height: 1.45;
-  max-width: 42rem;
-  margin: 1.5rem auto;
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--page);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--heading);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: 1.9rem;
+  margin: 0 0 1rem;
+}
+
+h2 {
+  font-size: 1.3rem;
+  margin: 1.75rem 0 0.75rem;
+}
+
+h3 {
+  font-size: 1.1rem;
+  margin: 1.25rem 0 0.5rem;
+}
+
+a {
+  color: var(--blue);
+  text-underline-offset: 0.15em;
+}
+
+a:hover {
+  color: var(--blue-dark);
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 1rem 0;
+}
+
+/* Top bar, page and footer. */
+.site-header {
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+
+.site-bar {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 0.9rem 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand img {
+  display: block;
+  width: auto;
+  height: 48px;
+}
+
+.page {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 52rem;
+  margin: 2rem auto;
   padding: 0 1rem;
+}
+
+.page:has(.admin-shell) {
+  max-width: 76rem;
+}
+
+main {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 2rem;
+}
+
+.site-footer {
+  background: var(--text);
+  color: #c2c7d2;
+  font-size: 14px;
+}
+
+.site-footer a {
+  color: #fff;
+}
+
+/* Blue is too dark to see on the footer, so its focus ring is white. */
+.site-footer :focus-visible {
+  outline-color: #fff;
+}
+
+/* Buttons: blue by default; secondary and danger for the quieter ones. */
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  background: var(--blue);
+  color: #fff;
+  font: 600 15px var(--body);
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--blue-dark);
+}
+
+button.secondary,
+button.danger {
+  background: #fff;
+  color: var(--text);
+  border-color: var(--button-line);
+}
+
+button.secondary:hover {
+  background: var(--line-soft);
+}
+
+button.danger {
+  color: var(--error);
+}
+
+button.danger:hover {
+  background: var(--error-bg);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Form fields. */
+form > button,
+form > p > button {
+  margin-top: 1rem;
+}
+
+nav form > button,
+td form > button,
+li > form > button {
+  margin-top: 0;
+}
+
+/* Buttons that act on one item of a list sit beside each other. */
+li > form {
+  display: inline-block;
+  margin: 0.4rem 0.5rem 0.4rem 0;
 }
 
 label,
 fieldset {
   display: block;
-  margin-top: 0.9rem;
+  margin-top: 1rem;
 }
 
-input,
-textarea,
-button,
-select {
-  font: inherit;
+label {
+  font-size: 14px;
+  font-weight: 600;
 }
 
+/* A tick box or radio button sits left of its words, which keep flowing. */
+label:has(> input[type="checkbox"]),
+label:has(> input[type="radio"]) {
+  position: relative;
+  padding-left: 1.85rem;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+label > input[type="checkbox"],
+label > input[type="radio"] {
+  position: absolute;
+  left: 0;
+  top: 0.15rem;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--blue);
+}
+
+input:not([type]),
 input[type="text"],
 input[type="email"],
 input[type="search"],
 input[type="url"],
 input[type="tel"],
-input:not([type]),
+input[type="number"],
+input[type="date"],
+select,
 textarea {
   display: block;
-  margin-top: 0.2rem;
+  width: 100%;
+  max-width: 28rem;
+  min-height: 44px;
+  margin-top: 0.3rem;
+  padding: 10px 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text);
+  font: 400 15px var(--body);
 }
 
-nav a {
-  margin-right: 0.8rem;
+textarea {
+  min-height: 6rem;
 }
 
+input[type="number"] {
+  max-width: 8rem;
+}
+
+fieldset {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0.5rem 1.25rem 1rem;
+}
+
+legend {
+  padding: 0 0.4rem;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Notices, tables, lists of details. */
 .error {
-  color: #8a1f11;
+  color: var(--error);
+}
+
+p.error {
+  background: var(--error-bg);
+  border-radius: 12px;
+  padding: 0.6rem 0.9rem;
 }
 
 .mark {
   font-weight: bold;
-}
-
-article {
-  border-top: 1px solid #ccc;
-  margin-top: 1rem;
-  padding-top: 1rem;
 }
 
 .email-body {
@@ -56,40 +296,168 @@ article {
   overflow-x: auto;
 }
 
-
-/* Admin pages: the menu on the left (R29). */
-body:has(.admin-shell) {
-  max-width: 64rem;
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
 }
 
+th,
+td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--line-soft);
+  text-align: left;
+  vertical-align: middle;
+}
+
+/* Wide tables scroll sideways rather than squeeze their columns. */
+.scroll > table {
+  width: max-content;
+  min-width: 100%;
+}
+
+.scroll td {
+  max-width: 18rem;
+}
+
+th {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 1.5rem;
+}
+
+dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+article {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin-top: 1rem;
+  padding: 1.25rem;
+}
+
+main > :first-child,
+article > :first-child {
+  margin-top: 0;
+}
+
+/* Status chips: the state of a person, in the mock-up's colours. */
+.chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip-blue {
+  background: #e5f1f9;
+  color: var(--blue-dark);
+}
+
+.chip-green {
+  background: #eef7e3;
+  color: #3e6b0e;
+}
+
+.chip-yellow {
+  background: #fff1d9;
+  color: #7a4b00;
+}
+
+.chip-grey {
+  background: var(--line-soft);
+  color: var(--tab-text);
+}
+
+.chip-red {
+  background: var(--error-bg);
+  color: var(--error);
+}
+
+/* Menus: links shown as tabs. */
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border-radius: 10px;
+  color: var(--tab-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+nav a:hover {
+  background: #ecedf1;
+  color: var(--text);
+}
+
+/* My Account: the first name at the top right (R32). */
+.account-button {
+  margin-left: auto;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* Admin pages: the menu on the left (R29), above the page on a phone. */
 .admin-shell {
   display: flex;
+  flex-wrap: wrap;
   gap: 1.5rem;
   align-items: flex-start;
 }
 
 .admin-menu {
-  flex: 0 0 8rem;
+  flex: 1 1 10rem;
+  max-width: 13rem;
+  flex-direction: column;
+  align-items: stretch;
+  margin: 0;
 }
 
-.admin-menu a {
-  display: block;
-  margin: 0 0 0.4rem;
+.admin-menu hr {
+  width: 100%;
 }
 
 .admin-main {
-  flex: 1;
+  flex: 999 1 30rem;
   min-width: 0;
 }
 
-/* My Account: the first name at the top right (R32). */
-.account-button {
-  float: right;
-  display: flex;
-  gap: 0.8rem;
-  align-items: baseline;
-}
+@media (max-width: 40rem) {
+  main {
+    padding: 1.25rem;
+  }
 
-.account-button form {
-  display: inline;
+  h1 {
+    font-size: 1.6rem;
+  }
+
+  .admin-menu {
+    max-width: none;
+    flex-direction: row;
+  }
 }

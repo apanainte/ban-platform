@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { loadMemberDetails, loadPayments, type MemberDetails } from "@/lib/admin-member-page";
-import { stateLabels } from "@/lib/admin-members";
 import { loadPerson, type AdminPerson } from "@/lib/admin-membership";
 import { loadPersonGroups, type PersonGroups } from "@/lib/admin-todo";
 import { formatUtcDate } from "@/lib/messages";
@@ -12,6 +11,7 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { setInCommunityAction, setInGroupAction } from "../../todo/actions";
 import { reactivateAction, setNameAction, suspendAction } from "../actions";
 import { Notice } from "../notice";
+import { StateChip } from "../state-chip";
 import { PaymentsTable } from "./payments-table";
 
 type Params = Promise<{ id: string }>;
@@ -67,7 +67,7 @@ function Details({ person, details }: { person: AdminPerson; details: MemberDeta
     <dl>
       <dt>State</dt>
       <dd>
-        {stateLabels[person.state]}
+        <StateChip state={person.state} />
         {person.endsAt ? `, end date ${formatUtcDate(person.endsAt)}` : ""}
       </dd>
       <dt>Member number</dt>
@@ -162,7 +162,9 @@ function SuspendForms({ person }: { person: AdminPerson }) {
           Reason
           <textarea name="reason" required rows={3} />
         </label>
-        <button type="submit">Suspend</button>
+        <button type="submit" className="danger">
+          Suspend
+        </button>
       </form>
     </>
   );

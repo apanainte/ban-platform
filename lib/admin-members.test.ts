@@ -9,6 +9,7 @@ import {
   pageOf,
   parseMemberQuery,
   stateLabels,
+  stateTones,
   type MemberRow,
 } from "./admin-members";
 
@@ -119,6 +120,11 @@ describe("members list pages (R30)", () => {
     expect(Object.keys(stateLabels).sort()).toEqual(
       ["accepted", "active", "applied", "cancelled", "expired", "rejected", "suspended"],
     );
+  });
+
+  it("gives every state a chip colour, green only for active members", () => {
+    expect(Object.keys(stateTones).sort()).toEqual(Object.keys(stateLabels).sort());
+    expect(Object.entries(stateTones).filter(([, tone]) => tone === "green")).toEqual([["active", "green"]]);
   });
 });
 

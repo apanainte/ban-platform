@@ -57,7 +57,9 @@ async function Lists({ searchParams }: { searchParams: Promise<Params> }) {
                   <input type="hidden" name="listId" value={list.id} />
                   <input type="hidden" name="wants" value={list.wantsIt ? "off" : "on"} />
                   {list.wantsIt ? "On " : "Off "}
-                  <button type="submit">{list.wantsIt ? "Turn off" : "Turn on"}</button>
+                  <button type="submit" className="secondary">
+                    {list.wantsIt ? "Turn off" : "Turn on"}
+                  </button>
                 </form>
               </td>
             </tr>
@@ -66,7 +68,9 @@ async function Lists({ searchParams }: { searchParams: Promise<Params> }) {
       </table>
       <form action={turnOffListsAction}>
         <p>
-          <button type="submit">Turn off every list</button>
+          <button type="submit" className="secondary">
+            Turn off every list
+          </button>
         </p>
       </form>
     </>
