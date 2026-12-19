@@ -19,7 +19,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, R�
 | R2 | After sending | Built | M2 | R1, R22 | |
 | R3 | Applying twice | Built | M2 | R1, R2 | |
 | R4 | Review queue | Built | M2 | R1, R9, R22 | R27, R29 |
-| R5 | Payment | Built | M3 | R4, R7 | |
+| R5 | Payment | Built | M3 | R4, R7 | R43 (proposed) |
 | R6 | Add or extend by hand | Built | M3 | R9, R21 | R26, R27, R28, R31, R44 |
 | R7 | Sign-in | Built | M3 | none | R45 |
 | R8 | Not active | Built | M3 | R7 | R43 (proposed) |
@@ -257,7 +257,7 @@ How BAN's current statuses map, for the import (R23):
 
 ## Production requirements
 
-From the board testers' feedback (Andrei's notes, 2026-12-18). Phase 1 (R26 to R33) is **Agreed** (Andrei, 2026-12-18); the rest are **Proposed**, and nobody builds them until Andrei agrees the text. They come in phases, by what each depends on. Phase 1 needs nothing from anyone else. Items that need an API, an account or a board decision are under "Later" below.
+From the board testers' feedback (Andrei's notes, 2026-12-18). Phase 1 (R26 to R33) was **Agreed** (Andrei, 2026-12-18) and is built; in Phase 1b, R44 and R45 are **Agreed** (Andrei, 2026-12-19). The rest are **Proposed**, and nobody builds them until Andrei agrees the text. They come in phases, by what each depends on. Phase 1 needs nothing from anyone else. Items that need an API, an account or a board decision are under "Later" below.
 
 Every requirement that adds personal data also covers the data download and account deletion (R13). The import (R23) does not change: it reads none of the new fields, and imported members fill them in themselves.
 
@@ -298,16 +298,23 @@ Every requirement that adds personal data also covers the data download and acco
   - **The board holds database access,** through BAN's role account and the password manager, so recovery never depends on one person (a go-live step in [deploy.md](deploy.md)).
   - Done when: deleting the last admin's role or person fails; the command grants once, says so on a second run, refuses an unknown email, a cancelled and a suspended person, writes an audit row, and can't be called from the website; each with a test.
 
-- **R43. Payment failed: update your card** (from the board mock-up's "Payment retrying"; Andrei, 2026-12-19). When a yearly renewal fails, Stripe retries the card for a few weeks while the end date stays where it is (R14, ADR-004). During those retries the member's page says "Your renewal payment failed" and links to the Stripe Customer Portal to update the card, instead of offering a new payment. If a retry succeeds, the end date moves on as for any renewal. Changes R8 for this case only; no new status and no grace period.
+### Phase 1b: from the board mock-up
+
+What Andrei took from the board mock-up (ADR-027) on 2026-12-19. It comes after Phase 1 and before Phase 2, and needs nothing from anyone else. The mock-up points that were not adopted are noted next to the requirement they keep (R27, Later).
+
+- **R43. Payment failed: update your card** (from the board mock-up's "Payment retrying"; Andrei, 2026-12-19). When a yearly renewal fails, Stripe retries the card for a few weeks while the end date stays where it is (R14, ADR-004). During those retries the member's page says "Your renewal payment failed" and links to the Stripe Customer Portal to update the card, instead of offering a new payment. If a retry succeeds, the end date moves on as for any renewal. Changes R5 and R8 for this case only: while Stripe retries, the member gets the notice and the portal link, not the Renew that R5 and R8 offer today; once Stripe stops retrying, R5 and R8 hold again. No new status and no grace period.
   - No email of our own: Stripe's failed-payment email to the member is enough (Andrei, 2026-12-19). It must be switched on in Stripe's settings, in test mode now and in BAN's account at go-live.
   - Done when: a member whose renewal failed and is being retried sees the notice and the portal link, not Renew; after a successful retry the notice is gone and the end date has moved; after the last failed retry they see Renew as today.
 
-- **R44. Cash and waived payments** (from the board mock-up; Andrei, 2026-12-19). Changes R6. On the payments page (R31) an admin can also record a payment **in cash**, for example at an event, or **waive** the fee for a year, for example for an honorary member: a €0 payment marked "waived by the board". Both need an end date and a note, move the end date like any recorded payment, write the "renewed" or welcome email as R6 says, and are in the audit log (R21).
-  - Done when: a cash payment and a waived year each save with their method, note and end date, show on the member page and in the audit log; a waiver without a note is refused; a waived year shows as €0 in the payments and the exports.
+- **R44. Cash and waived payments** (from the board mock-up; Andrei, 2026-12-19). Changes R6. On the payments page (R31) an admin can also record a payment **in cash**, for example at an event, or **waive** the fee for a year, for example for an honorary member: a €0 payment marked "waived by the board". Both need an end date and a note, move the end date like any recorded payment, and take no bank reference. They write the "renewed" or welcome email as R6 says, and are in the audit log (R21). The methods are then bank transfer, cash, waived and manual; manual stays for any other case.
+  - Done when: a cash payment and a waived year each save with their method, note and end date, show on the member page and in the audit log; a waiver without a note is refused; a waived year shows as €0 on the payments page, the member page and the members table (last payment, R17).
 
-- **R45. Sign-in code in the same email** (from the board mock-up; Andrei, 2026-12-19). Changes R7. The sign-in email carries the link and a 6-digit code; the sign-in page then asks for the code, so a member whose link opens in another browser or app, or whose link an email scanner used up, can still sign in. Either one signs in, once, within the link's lifetime. Every rule of R9a holds for the code too: the page answers the same for any address, and a wrong or expired code gets one answer, "That code is not right or has expired", whatever the address.
-  - At most 5 wrong codes per email in 15 minutes; then that code no longer works and the member asks for a new email.
-  - Done when: the code alone signs in; a used, expired or sixth-tried code is refused with the same answer; the link still works; the R9a tests still pass, with the code added.
+- **R45. Sign-in code in the same email** (from the board mock-up; Andrei, 2026-12-19). Changes R7 and R9a. The sign-in email carries the link and a 6-digit code.
+  - **The link opens a page with a "Sign in" button,** and only the button signs in. Some email systems, often company ones, open every link in an email to check it before the person sees it; with the button, that check uses up neither the link nor the code (Andrei, 2026-12-19).
+  - **The code:** once the member has given their email, the sign-in page also takes the code, so a member who reads the email on another device, or whose link opens in the wrong browser or app, types the code where they want to be signed in. The link and the code are one sign-in: whichever is used first signs in, once, within the link's lifetime, and the other then no longer works.
+  - Every rule of R9a holds for the code too: the page answers the same for any address, and a wrong or expired code gets one answer, "That code is not right or has expired", whatever the address.
+  - At most 5 wrong codes per email in 15 minutes; then that code no longer works and the member asks for a new email. A code stopped by the limit gets the same answer as a wrong one, and an unknown address gets that answer for every code, as fast, so the limit itself shows nothing.
+  - Done when: opening the link without pressing the button signs nobody in and leaves the link and the code working; pressing the button signs in; the code alone signs in; a used, expired or sixth-tried code is refused with the same answer; an unknown address gets the same answer, as fast, for its first and its sixth code; the R9a tests still pass, with the code added.
 
 ### Phase 2: events
 

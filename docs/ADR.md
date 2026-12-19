@@ -23,7 +23,7 @@ The decisions behind the platform, MVP and production. The stack, the environmen
 | ADR-010 | People matched by a stable ID, never by name | Accepted | R1, R3, R23 |
 | ADR-011 | Every email goes through the outbox | Accepted | R22 |
 | ADR-012 | Stripe is the source of truth for payments | Accepted | R5, R14, R15 |
-| ADR-013 | Magic link only; sign-in accounts never hold a real address | Accepted | R7, R9a |
+| ADR-013 | Magic link only; sign-in accounts never hold a real address | Accepted; "magic link only" superseded by ADR-028 | R7, R9a |
 | ADR-014 | Account deletion empties the person and keeps payments | Accepted | R13, R19 |
 | ADR-015 | The import takes only what the platform needs and contacts nobody | Accepted | R23 |
 | ADR-022 | A scheduled read keeps the demo database awake | Accepted | demo |
@@ -33,12 +33,12 @@ The decisions behind the platform, MVP and production. The stack, the environmen
 | ADR-016 | Names stored as first name and surname | Accepted | R26 |
 | ADR-017 | Admin pages find a person by ID, not email | Accepted | R31 |
 | ADR-018 | A new email is proved by our own link | Accepted | R33 |
+| ADR-027 | The board mock-up sets the visual design, in plain CSS | Accepted | all pages |
+| ADR-028 | The sign-in code comes from the same Supabase call as the link | Accepted; supersedes part of ADR-013 | R7, R9a, R45 |
 | ADR-019 | Event images in Supabase Storage | Proposed | R34 |
 | ADR-020 | Privacy enforced in the database | Proposed | R37, R38 |
 | ADR-021 | Hosting and backups for production | Proposed | go-live |
 | ADR-023 | A daily database job deletes what is kept too long | Proposed | R41 |
-| ADR-027 | The board mock-up sets the visual design, in plain CSS | Accepted | all pages |
-| ADR-028 | The sign-in code comes from the same Supabase call as the link | Accepted | R45 |
 
 ## Accepted decisions
 
@@ -128,7 +128,7 @@ Accepted, 2026-12-05 (M3). For R5, R14, R15.
 
 ### ADR-013. Magic link only; sign-in accounts never hold a real address
 
-Accepted, Andrei, 2026-12-09 (M7). For R7, R9a.
+Accepted, Andrei, 2026-12-09 (M7). For R7, R9a. "Magic link only" is superseded by ADR-028 (a code beside the link, 2026-12-19); the rest stands.
 - **Why:** Supabase's own sign-in API answered differently for known and unknown addresses.
 - **Decision:** each email row that signs in gets its own Supabase Auth user at `<emails.id>@users.invalid`, linked by `person_auth_users.email_id`. The server finds the person, creates the link with `auth.admin.generateLink` and sends it by the app's SMTP, after answering the page (`after()`), so timing shows nothing. Sends are counted in `sign_in_link_sends` for the limit. Supabase's mailer and magic-link template are not used.
 - **Trade-off:** nothing reveals who is a member; more code of our own, and every sign-in depends on our SMTP. Sign-in with LinkedIn, Facebook or Google would put real addresses on Auth users, so it needs a new decision.
@@ -230,10 +230,12 @@ Accepted, Andrei, 2026-12-19. For every page.
 
 ### ADR-028. The sign-in code comes from the same Supabase call as the link
 
-Accepted, Andrei, 2026-12-19. For R45; adds to ADR-013.
+Accepted, Andrei, 2026-12-19. For R7, R9a, R45. Supersedes the "magic link only" part of ADR-013; the rest of ADR-013 stands: our own email, Auth users at `@users.invalid`, the send limits.
 - **Why:** links break when they open in another browser or app, or when a mail scanner opens them first.
-- **Decision:** `auth.admin.generateLink` already returns a one-time code (`email_otp`) beside the link; our own sign-in email (ADR-013) shows both. The page checks the code with Supabase's `verifyOtp` for the hidden `@users.invalid` address of that email row, found on the server, so the browser never sees it. Wrong tries are counted per email for the R45 limit, like the sends of R9a.
-- **Trade-off:** one more page and a counter; no new service, and Auth users still hold no real address.
+- **Decision:** `auth.admin.generateLink` already returns a one-time code (`email_otp`) beside the link; our own sign-in email (ADR-013) shows both. The page checks the code with Supabase's `verifyOtp` for the hidden `@users.invalid` address of that email row, found on the server, so the browser never sees it. Wrong tries are counted per email row for the R45 limit, like the sends of R9a. An unknown address has no row: it gets the same answer for every code and nothing about it is stored. The check answers after a fixed minimum time, so a known address, which waits for Supabase, is not slower than an unknown one.
+- **One token, so a button:** the code and the link's `hashed_token` are the same Supabase one-time token (the hash of the hidden address and the code), so whatever uses one uses the other. The link therefore opens a page with a "Sign in" button, and the token is checked only when the button posts the form, as for a new email (ADR-018). A GET of the link never calls `verifyOtp`.
+- **Code length:** Supabase's `otp_length` setting, 6 in `supabase/config.jsonc` and set to 6 on the hosted projects (demo and production), so the code is always 6 digits.
+- **Trade-off:** one more page, one more click on the link and a counter; no new service, and Auth users still hold no real address.
 
 ## System reference
 
