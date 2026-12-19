@@ -19,7 +19,9 @@ export function AccountNav({ session }: { session: SignedInPerson }) {
           <Link href="/members/account">{session.firstName}</Link>
         ) : null}
         <form action={signOutAction}>
-          <button type="submit">Sign out</button>
+          <button type="submit" className="secondary">
+            Sign out
+          </button>
         </form>
       </span>
     </nav>

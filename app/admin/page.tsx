@@ -85,7 +85,9 @@ function ApplicationCard({ application }: { application: ReviewApplication }) {
           Reason for rejecting (admins only, not sent to the applicant)
           <textarea name="reason" required rows={3} />
         </label>
-        <button type="submit">Reject</button>
+        <button type="submit" className="danger">
+          Reject
+        </button>
       </form>
     </article>
   );

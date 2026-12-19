@@ -147,13 +147,17 @@ function Emails({ profile, signedInAddress }: { profile: MemberProfile; signedIn
           {email.isPrimary ? null : (
             <form action={setPrimaryEmailAction}>
               <input type="hidden" name="emailId" value={email.id} />
-              <button type="submit">Make primary</button>
+              <button type="submit" className="secondary">
+                Make primary
+              </button>
             </form>
           )}
           {emailRemoval(profile.emails, email.id, signedInAddress) === "ok" ? (
             <form action={removeEmailAction}>
               <input type="hidden" name="emailId" value={email.id} />
-              <button type="submit">Remove</button>
+              <button type="submit" className="danger">
+                Remove
+              </button>
             </form>
           ) : null}
         </li>
