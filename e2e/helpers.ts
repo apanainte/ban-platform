@@ -199,6 +199,8 @@ export async function accept(page: Page, address: string): Promise<void> {
 export async function reject(page: Page, address: string, reason: string): Promise<void> {
   await page.goto("/admin");
   const card = applicationCard(page, address);
+  // Reject opens first to ask for the reason (step 5 of the mock-up merge).
+  await card.locator("summary", { hasText: "Reject" }).click();
   await card.getByLabel(/Reason for rejecting/).fill(reason);
   await card.getByRole("button", { name: "Reject" }).click();
   await expect(applicationCard(page, address)).toHaveCount(0);
