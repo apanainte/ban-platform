@@ -18,7 +18,7 @@ Which tests check each Built or Agreed requirement in [PRD.md](PRD.md), and the 
 | R6 | Note required, payment fields, emails, audit, @bestalumni.net refused | `m3.db.test.ts`, `p1-member-pages.db.test.ts` | MT-09 | Partly |
 | R7 | Link to any email, rule applied on every request, yesterday refused | `m3.db.test.ts`, `person-state.test.ts`, `membership.test.ts`, `membership.db.test.ts` | MT-04 | Full |
 | R8 | Each state gets one page | `person-state.test.ts` | MT-05 | Partly |
-| R9 | Admin role separate from membership | `m2.db.test.ts`, `membership.db.test.ts` | | Partly |
+| R9 | Admin role separate from membership, added by a command | `m2.db.test.ts`, `membership.db.test.ts`, `r42-admins.db.test.ts` | | Full |
 | R9a | Same answer and timing, link limits, no real address in Auth, two sessions | `m7.db.test.ts`, `sign-in.test.ts`, `app/sign-in/actions.test.ts`, `messages.test.ts` | | Full |
 | R10 | Profile edits, primary email, removal rules, Customer Portal | `m4.db.test.ts`, `member-area.test.ts` | MT-06 | Full |
 | R11 | Lists on and off, all off at once | `m4.db.test.ts` | MT-06 | Full |
@@ -42,6 +42,7 @@ Which tests check each Built or Agreed requirement in [PRD.md](PRD.md), and the 
 | R31 | Payment on payments page shows on member page, audited | `p1-member-pages.db.test.ts` | MT-09 | Partly |
 | R32 | Fields validated, saved, in my-data | `member-area.test.ts`, `m4.db.test.ts`, `m4-my-data.db.test.ts` | MT-06 | Partly |
 | R33 | Signs in only after the link, 24 h, one use, same answer for a taken address | `add-email.test.ts`, `p1-add-email.db.test.ts` | MT-11 | Full |
+| R42 | Last admin kept (role and person), command grants once, refuses unknown, cancelled and suspended, audit row, not callable from the website | `r42-admins.db.test.ts`, `admin-grant.test.ts` | | Full |
 
 ## Gaps
 
@@ -50,7 +51,6 @@ The end-to-end tests check each gap below that names a manual case (MT-xx), but 
 - **R4:** that the queue shows every field and a clickable LinkedIn link is checked only by hand (MT-03).
 - **R6:** "Renew stays refused while a live subscription is live": `checkout.test.ts` tests an `incomplete` and a `past_due` subscription, not an `active` one.
 - **R8:** the page texts and the board's contact address are checked only by hand (MT-05).
-- **R9:** "the first admin is created by a command" has no test and no command: the demo's admin was added in the SQL editor (deploy.md). Either add a command or change R9's wording.
 - **R13:** the warning shown before deleting (what stays on "to remove") is checked only by hand (MT-07).
 - **R16, R29, R30:** the counts link to the right filter, every admin page shows the menu, and a row opens its member page: by hand only (MT-08).
 - **R21:** the `/admin/audit` page itself has no test (MT-10).
