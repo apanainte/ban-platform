@@ -27,6 +27,7 @@ The decisions behind the platform, MVP and production. The stack, the environmen
 | ADR-014 | Account deletion empties the person and keeps payments | Accepted | R13, R19 |
 | ADR-015 | The import takes only what the platform needs and contacts nobody | Accepted | R23 |
 | ADR-022 | A scheduled read keeps the demo database awake | Accepted | demo |
+| ADR-024 | End-to-end tests run on demand only | Accepted | all |
 | ADR-016 | Names stored as first name and surname | Accepted | R26 |
 | ADR-017 | Admin pages find a person by ID, not email | Accepted | R31 |
 | ADR-018 | A new email is proved by our own link | Accepted | R33 |
@@ -146,6 +147,13 @@ Accepted, Andrei, 2026-12-18. Demo only.
 - **Why:** the Supabase free plan pauses a project after 7 days without activity; the demo paused on 2026-12-18 and stayed down until restored by hand.
 - **Decision:** a GitHub Actions workflow (`demo-keep-alive.yml`) reads one public row (a local group) every 3 days with the publishable key. It can also be run by hand.
 - **Trade-off:** no cost and nothing to run, but GitHub turns scheduled workflows off after 60 days without a commit, and it keeps a demo awake that nobody may be using. Production is decided in ADR-021.
+
+### ADR-024. End-to-end tests run on demand only
+
+Accepted by the repo owner, 2026-12-18. For the manual cases in [test-cases.md](test-cases.md).
+- **Why:** the manual cases took a person and the demo. The checks of ADR-007 stay what every pull request relies on.
+- **Decision:** each manual case is a Playwright test in `e2e/`, run against the local stack: the app on 127.0.0.1, synthetic people on reserved domains, sign-in and add-email links read from Mailpit, other emails checked in the outbox. Sign-in is the real magic link, with no test login or bypass (ADR-008). They run only when the repo owner asks: `npm run test:e2e` locally, or the "End-to-end tests" workflow (`e2e.yml`) started by hand; it has no push, pull request or schedule trigger. The payment in MT-04 needs a Stripe test key (repository secret `STRIPE_TEST_SECRET_KEY`); without it that part is skipped. Stripe can't call 127.0.0.1, so the test delivers the real test invoice to the local webhook, signed with a secret made for the run.
+- **Trade-off:** no browser run slows or blocks a pull request; a page can break unnoticed until someone runs them.
 
 ## Production decisions
 
