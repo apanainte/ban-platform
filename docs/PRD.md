@@ -20,7 +20,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R3 | Applying twice | Built | M2 | R1, R2 | |
 | R4 | Review queue | Built | M2 | R1, R9, R22 | R27, R29 |
 | R5 | Payment | Built | M3 | R4, R7 | |
-| R6 | Add or extend by hand | Built | M3 | R9, R21 | R26, R27, R28, R31 |
+| R6 | Add or extend by hand | Built | M3 | R9, R21 | R26, R27, R28, R31, R44 |
 | R7 | Sign-in | Built | M3 | none | |
 | R8 | Not active | Built | M3 | R7 | R43 (proposed) |
 | R9 | Admins | Built | M2 | none | R42 |
@@ -59,6 +59,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R41 | Keep personal data only as long as needed | Proposed | Phase 1 | R13; the board sets the periods | |
 | R42 | Never without an admin | Built | Phase 1, PR 69 | R9, R21 | |
 | R43 | Payment failed: update your card | Proposed | Phase 1b | R5, R14 | |
+| R44 | Cash and waived payments | Agreed | Phase 1b | R6, R21 | |
 
 
 ## The problem
@@ -297,8 +298,11 @@ Every requirement that adds personal data also covers the data download and acco
   - Done when: deleting the last admin's role or person fails; the command grants once, says so on a second run, refuses an unknown email, a cancelled and a suspended person, writes an audit row, and can't be called from the website; each with a test.
 
 - **R43. Payment failed: update your card** (from the board mock-up's "Payment retrying"; Andrei, 2026-12-19). When a yearly renewal fails, Stripe retries the card for a few weeks while the end date stays where it is (R14, ADR-004). During those retries the member's page says "Your renewal payment failed" and links to the Stripe Customer Portal to update the card, instead of offering a new payment. If a retry succeeds, the end date moves on as for any renewal. Changes R8 for this case only; no new status and no grace period.
-  - Open: also write a "payment failed" email (R22)? Does Stripe's own failed-payment email to the member suffice?
+  - No email of our own: Stripe's failed-payment email to the member is enough (Andrei, 2026-12-19). It must be switched on in Stripe's settings, in test mode now and in BAN's account at go-live.
   - Done when: a member whose renewal failed and is being retried sees the notice and the portal link, not Renew; after a successful retry the notice is gone and the end date has moved; after the last failed retry they see Renew as today.
+
+- **R44. Cash and waived payments** (from the board mock-up; Andrei, 2026-12-19). Changes R6. On the payments page (R31) an admin can also record a payment **in cash**, for example at an event, or **waive** the fee for a year, for example for an honorary member: a â‚¬0 payment marked "waived by the board". Both need an end date and a note, move the end date like any recorded payment, write the "renewed" or welcome email as R6 says, and are in the audit log (R21).
+  - Done when: a cash payment and a waived year each save with their method, note and end date, show on the member page and in the audit log; a waiver without a note is refused; a waived year shows as â‚¬0 in the payments and the exports.
 
 ### Phase 2: events
 
