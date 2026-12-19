@@ -146,6 +146,7 @@ function StateChips({ query, counts }: { query: MemberQuery; counts: Record<Memb
           aria-current={state === query.state ? "page" : undefined}
         >
           {state === "all" ? "All" : stateLabels[state]} <span className="count">{counts[state]}</span>
+          <span className="visually-hidden">{counts[state] === 1 ? " person" : " people"}</span>
         </Link>
       ))}
     </nav>

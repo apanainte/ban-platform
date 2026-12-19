@@ -60,6 +60,10 @@ test("MT-08: admin menu, dashboard counts, members list and the CSV", async ({ a
   await admin.getByLabel("Name or email").fill("example.com");
   await admin.getByRole("button", { name: "Show" }).click();
   await expect(admin).toHaveURL(/state=active/);
+  const kept = filters.locator('[aria-current="page"]');
+  await expect(kept).toHaveAccessibleName(/^active/);
+  const keptCount = Number(await kept.locator(".count").textContent());
+  await expect(admin.getByText(new RegExp(`^${keptCount} (person|people)`))).toBeVisible();
 
   // 50 a page, page 2, and a row opens that person's page.
   await admin.goto("/admin/members?state=all");

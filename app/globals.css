@@ -525,7 +525,6 @@ nav.filters {
 }
 
 nav.filters a {
-  min-height: 36px;
   border: 1px solid var(--button-line);
   border-radius: 999px;
   font-size: 14px;
