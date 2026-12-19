@@ -22,7 +22,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R5 | Payment | Built | M3 | R4, R7 | |
 | R6 | Add or extend by hand | Built | M3 | R9, R21 | R26, R27, R28, R31 |
 | R7 | Sign-in | Built | M3 | none | |
-| R8 | Not active | Built | M3 | R7 | |
+| R8 | Not active | Built | M3 | R7 | R43 (proposed) |
 | R9 | Admins | Built | M2 | none | R42 |
 | R9a | Who gets a sign-in link | Built | M7 | R7 | |
 | R10 | Profile | Built | M4 | R7 | R26, R32, R33 |
@@ -58,6 +58,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R40 | Channels overview for admins | Proposed | Phase 3 | R30, R39 | |
 | R41 | Keep personal data only as long as needed | Proposed | Phase 1 | R13; the board sets the periods | |
 | R42 | Never without an admin | Built | Phase 1, PR 69 | R9, R21 | |
+| R43 | Payment failed: update your card | Proposed | Phase 1b | R5, R14 | |
 
 
 ## The problem
@@ -295,6 +296,10 @@ Every requirement that adds personal data also covers the data download and acco
   - **The board holds database access,** through BAN's role account and the password manager, so recovery never depends on one person (a go-live step in [deploy.md](deploy.md)).
   - Done when: deleting the last admin's role or person fails; the command grants once, says so on a second run, refuses an unknown email, a cancelled and a suspended person, writes an audit row, and can't be called from the website; each with a test.
 
+- **R43. Payment failed: update your card** (from the board mock-up's "Payment retrying"; Andrei, 2026-12-19). When a yearly renewal fails, Stripe retries the card for a few weeks while the end date stays where it is (R14, ADR-004). During those retries the member's page says "Your renewal payment failed" and links to the Stripe Customer Portal to update the card, instead of offering a new payment. If a retry succeeds, the end date moves on as for any renewal. Changes R8 for this case only; no new status and no grace period.
+  - Open: also write a "payment failed" email (R22)? Does Stripe's own failed-payment email to the member suffice?
+  - Done when: a member whose renewal failed and is being retried sees the notice and the portal link, not Renew; after a successful retry the notice is gone and the end date has moved; after the last failed retry they see Renew as today.
+
 ### Phase 2: events
 
 Free events only. Paid events wait for BAN's Stripe (Later).
@@ -321,7 +326,7 @@ Depends on Phase 1 (the fields to show) and Phase 2 (a group's meetings are even
 Not numbered until they are specified.
 
 - **Sign-in with LinkedIn or Facebook.** Needs developer apps owned by BAN, and a design that keeps R9a: sign-in accounts never hold a real address. See ADR-013.
-- **New statuses** such as paused or fees due: after the board answers on a grace period ([go-live-decisions.md](go-live-decisions.md), question 1) and says what "paused" means.
+- **New statuses** such as fees due: after the board answers on a grace period ([go-live-decisions.md](go-live-decisions.md), question 1). A failed renewal is covered by R43. **"Paused"**, shown in the board mock-up, is not planned: with a yearly fee a member who takes a break lets the membership end and renews later (Andrei, 2026-12-19). It comes back only if the board asks for it.
 - **BAN's Stripe account, linking Stripe customers and past payments** (R24 and R25, Deferred; text in PR 48), with the move to the real database. Paid events follow.
 - **Connecting the BEST Private Area:** BEST has no known API. Until it has one, the optional link (R1) stays. Even with an API, the Private Area only proves someone was in BEST: an admin still reviews every application before payment (ADR-001). The board mock-up's instant join without review is not adopted (Andrei, 2026-12-19).
 - **A @bestalumni.net address for every member, and Google Groups kept in sync automatically** (from the board mock-up): both need admin access to BAN's Google Workspace and a board decision on the existing @bestalumni.net accounts. Until then members use their own addresses and admins update the groups from the to-do lists (R6, R18, ADR-005; Andrei, 2026-12-19).
