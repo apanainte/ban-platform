@@ -29,6 +29,7 @@ The decisions behind the platform, MVP and production. The stack, the environmen
 | ADR-022 | A scheduled read keeps the demo database awake | Accepted | demo |
 | ADR-024 | End-to-end tests run on demand only | Accepted | all |
 | ADR-025 | The database keeps the last admin; admins are granted by a service-role function | Accepted | R9, R42 |
+| ADR-026 | Dependabot keeps dependencies up to date | Accepted | all |
 | ADR-016 | Names stored as first name and surname | Accepted | R26 |
 | ADR-017 | Admin pages find a person by ID, not email | Accepted | R31 |
 | ADR-018 | A new email is proved by our own link | Accepted | R33 |
@@ -163,6 +164,13 @@ Accepted, Andrei, 2026-12-19. For R9 and R42.
 - **Options:** checks in the app only; a database trigger; a recovery page.
 - **Decision:** a `before delete` trigger on `roles` (`keep_last_admin`) refuses removing the last `admin` row, cascades from deleting a person included; an advisory lock makes two deletes at once wait for each other, which holds under the default isolation level (read committed). `grant_admin(email)` is a `security definer` function that only `service_role` may execute; it adds the role and an `audit_log` row with no actor. `npm run admin:grant` calls it with the secret key; with SQL access, `select public.grant_admin(...)` does the same.
 - **Trade-off:** no website path can add an admin, so adding one always takes someone with database access; `truncate` and dropping the table bypass the trigger, which only a database owner can do; the trigger keeps the role, not the ability to sign in (an admin whose emails are all removed keeps the role), which the command recovers.
+
+### ADR-026. Dependabot keeps dependencies up to date
+
+Accepted, Andrei, 2026-12-18. For all requirements.
+- **Why:** nobody watches the npm packages and GitHub Actions for new versions or security fixes.
+- **Decision:** GitHub's Dependabot (`.github/dependabot.yml`) opens update pull requests every Monday: npm minor and patch updates in one group, npm major updates in another, GitHub Actions in a third, with at most two npm and one Actions pull request open. Dependabot alerts and security updates are switched on in the repo settings. Its pull requests go through the same checks and are merged by Andrei like any other (AGENTS.md, Git).
+- **Trade-off:** no cost and nothing to run, but someone has to review and merge the pull requests; a major update may need code changes on its own branch.
 
 ## Production decisions
 
