@@ -1,10 +1,24 @@
 // The admin side menu (R29), in the order the PRD gives. Events joins it in
-// Phase 2.
+// Phase 2. An item is the current page for its own address and the pages
+// under `section`.
 export const adminMenu = [
-  { href: "/admin/dashboard", label: "Dashboard" },
-  { href: "/admin", label: "Applications" },
-  { href: "/admin/members", label: "Members" },
-  { href: "/admin/todo", label: "To do" },
-  { href: "/admin/outbox", label: "Outbox" },
-  { href: "/admin/audit", label: "Audit" },
+  { href: "/admin/dashboard", label: "Dashboard", section: "/admin/dashboard" },
+  { href: "/admin", label: "Applications", section: null },
+  { href: "/admin/members", label: "Members", section: "/admin/members" },
+  { href: "/admin/activity/outbox", label: "Activity", section: "/admin/activity" },
+] as const;
+
+export type AdminMenuItem = (typeof adminMenu)[number];
+
+export function isCurrent(item: AdminMenuItem, pathname: string): boolean {
+  if (pathname === item.href) {
+    return true;
+  }
+  return item.section !== null && (pathname === item.section || pathname.startsWith(`${item.section}/`));
+}
+
+// The two tabs of Activity (R29): the outbox (R22) and the audit log (R21).
+export const activityTabs = [
+  { href: "/admin/activity/outbox", label: "Outbox" },
+  { href: "/admin/activity/audit", label: "Audit" },
 ] as const;

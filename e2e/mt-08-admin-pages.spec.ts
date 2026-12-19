@@ -4,18 +4,28 @@ import { expect, test } from "./fixtures";
 test("MT-08: admin menu, dashboard counts, members list and the CSV", async ({ admin }) => {
   const menu = admin.getByRole("navigation", { name: "Admin" });
   const pages = [
-    ["Dashboard", /\/admin\/dashboard$/],
-    ["Applications", /\/admin$/],
-    ["Members", /\/admin\/members$/],
-    ["To do", /\/admin\/todo$/],
-    ["Outbox", /\/admin\/outbox$/],
-    ["Audit", /\/admin\/audit$/],
+    [/^Dashboard$/, /\/admin\/dashboard$/],
+    [/^Applications( \d+)?$/, /\/admin$/],
+    [/^Members$/, /\/admin\/members$/],
+    [/^Activity$/, /\/admin\/activity\/outbox$/],
   ] as const;
   await admin.goto("/admin/dashboard");
   for (const [label, url] of pages) {
-    await menu.getByRole("link", { name: label, exact: true }).click();
+    const link = menu.getByRole("link", { name: label });
+    await link.click();
     await expect(admin).toHaveURL(url);
-    await expect(menu).toBeVisible();
+    await expect(link).toHaveAttribute("aria-current", "page");
+  }
+  // Activity has two tabs, and the old addresses lead to the new pages.
+  await admin.getByRole("navigation", { name: "Activity" }).getByRole("link", { name: "Audit" }).click();
+  await expect(admin).toHaveURL(/\/admin\/activity\/audit$/);
+  for (const [old, now] of [
+    ["/admin/todo", /\/admin\/dashboard/],
+    ["/admin/outbox", /\/admin\/activity\/outbox$/],
+    ["/admin/audit", /\/admin\/activity\/audit$/],
+  ] as const) {
+    await admin.goto(old);
+    await expect(admin).toHaveURL(now);
   }
 
   // Each count opens the matching filtered list, with the same number.

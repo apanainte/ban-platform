@@ -3,29 +3,35 @@ import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { buildDashboard, loadLeftEvents, monthStartUtc } from "@/lib/admin-dashboard";
 import { loadMembers, type MemberRow } from "@/lib/admin-members";
+import { buildTodo, loadPendingRemovals } from "@/lib/admin-todo";
 import { formatUtcDate } from "@/lib/messages";
 import { requireAdminPage } from "@/lib/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
+import { TodoLists } from "./todo-lists";
 
-export default function DashboardPage() {
+type Params = { error?: string; saved?: string };
+
+export default function DashboardPage({ searchParams }: { searchParams: Promise<Params> }) {
   return (
     <main>
       <h1>Dashboard</h1>
       <Suspense fallback={<p>Loading the dashboard…</p>}>
-        <Dashboard />
+        <Dashboard searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Dashboard() {
+async function Dashboard({ searchParams }: { searchParams: Promise<Params> }) {
   await connection();
   await requireAdminPage();
+  const params = await searchParams;
   const now = new Date();
   const supabase = await createSupabaseServerClient();
-  const [members, events] = await Promise.all([
+  const [members, events, pending] = await Promise.all([
     loadMembers(supabase, now),
     loadLeftEvents(supabase, monthStartUtc(now)),
+    loadPendingRemovals(supabase),
   ]);
   const dashboard = buildDashboard(members, events, now);
   const month = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(now);
@@ -34,7 +40,7 @@ async function Dashboard() {
   return (
     <>
       <h2>People by state</h2>
-      <ul>
+      <ul className="stats">
         <li><Link href="/admin">Applications to review: {counts.applied}</Link></li>
         <li><Link href="/admin/members?state=accepted">Accepted, not paid yet: {counts.accepted}</Link></li>
         <li><Link href="/admin/members?state=active">Active: {counts.active}</Link></li>
@@ -65,6 +71,7 @@ async function Dashboard() {
           cells: [personName(member), member.endsAt ? formatUtcDate(member.endsAt) : ""],
         }))}
       />
+      <TodoLists sections={buildTodo(members, pending)} saved={params.saved} error={params.error} />
     </>
   );
 }

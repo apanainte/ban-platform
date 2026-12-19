@@ -71,7 +71,7 @@ test("MT-06: a member edits My Account, removes an email, changes a list and ope
   await page.waitForURL(/^https:\/\/chat\.whatsapp\.com\//);
 
   // The admin sees the person under WhatsApp "to add".
-  await admin.goto("/admin/todo");
+  await admin.goto("/admin/dashboard");
   const whatsapp = admin.locator("article", { has: admin.getByRole("heading", { name: /WhatsApp/ }) });
   await expect(whatsapp.locator("table").first()).toContainText("Edited Tester Changed");
 });

@@ -109,6 +109,18 @@ export async function loadReviewQueue(supabase: SupabaseClient): Promise<ReviewA
   });
 }
 
+// The number beside Applications in the admin menu (R29).
+export async function countApplicationsToReview(supabase: SupabaseClient): Promise<number> {
+  const { count, error } = await supabase
+    .from("applications")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "applied");
+  if (error) {
+    throw error;
+  }
+  return count ?? 0;
+}
+
 export async function loadOutbox(supabase: SupabaseClient): Promise<OutboxEmail[]> {
   const { data, error } = await supabase
     .from("outbox")

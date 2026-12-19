@@ -31,10 +31,10 @@ test("MT-10: tick, suspend, to remove, reactivate with the same end date, and Au
   await page.goto("/members");
   await expect(page).toHaveURL(/\/status$/);
 
-  // To do: under "to remove" for that list.
-  await admin.goto("/admin/todo");
+  // To do, on the dashboard: under "to remove" for that list.
+  await admin.goto("/admin/dashboard");
   const section = admin.locator("article", { has: admin.getByRole("heading", { name: listName, exact: true }) });
-  const removeTable = section.locator("h3:has-text('To remove') + p + div table");
+  const removeTable = section.locator("h4:has-text('To remove') + p + div table");
   await expect(removeTable).toContainText(name);
 
   // Reactivate: the same end date comes back.
@@ -45,7 +45,7 @@ test("MT-10: tick, suspend, to remove, reactivate with the same end date, and Au
   await expect(admin.locator("dd").first()).toHaveText(stateBefore ?? "");
 
   // Audit: the tick, the suspend and the reactivate, by the seed admin, with a time.
-  await admin.goto("/admin/audit");
+  await admin.goto("/admin/activity/audit");
   const rows = admin.locator("tbody tr", { hasText: name });
   for (const action of ["list_added", "suspend", "reactivate"]) {
     const row = rows.filter({ has: admin.getByRole("cell", { name: action, exact: true }) }).first();

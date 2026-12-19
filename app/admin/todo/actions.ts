@@ -6,7 +6,7 @@ import { clearPendingRemoval, setInCommunity, setInGroup } from "@/lib/admin-tod
 import { requireAdminPage } from "@/lib/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
-// The ticks of R18. The To do page and the People page both send them; the
+// The ticks of R18. The dashboard (its to-do lists) and the member page both send them; the
 // form says which one to go back to. Each database function checks the admin
 // role again and writes the audit row.
 
@@ -46,9 +46,9 @@ export async function clearPendingRemovalAction(formData: FormData) {
   try {
     await clearPendingRemoval(await createSupabaseServerClient(), text(formData, "pendingId"));
   } catch (error) {
-    fail(error, "/admin/todo?");
+    fail(error, "/admin/dashboard?");
   }
-  redirect("/admin/todo?saved=removed");
+  redirect("/admin/dashboard?saved=removed");
 }
 
 function text(formData: FormData, name: string): string {
@@ -62,7 +62,7 @@ function backPath(formData: FormData): string {
   if (text(formData, "from") === "member" && isPersonId(personId)) {
     return `/admin/members/${personId}?`;
   }
-  return "/admin/todo?";
+  return "/admin/dashboard?";
 }
 
 function fail(error: unknown, back: string): never {

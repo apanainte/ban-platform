@@ -4,11 +4,13 @@ import { formatUtcDateTime } from "@/lib/messages";
 import { loadOutbox } from "@/lib/review";
 import { requireAdminPage } from "@/lib/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
+import { ActivityTabs } from "../activity-tabs";
 
 export default function OutboxPage() {
   return (
     <main>
-      <h1>Outbox</h1>
+      <h1>Activity</h1>
+      <ActivityTabs current="/admin/activity/outbox" />
       <p>
         Every email the platform writes is stored here. When sending is on, new
         emails are also sent; each shows whether it was.

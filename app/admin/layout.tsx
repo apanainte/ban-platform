@@ -2,9 +2,11 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { signOutAction } from "@/app/auth/actions";
-import { adminMenu } from "@/lib/admin-menu";
 import { loadSession } from "@/lib/guard";
 import { pageFor } from "@/lib/person-state";
+import { countApplicationsToReview } from "@/lib/review";
+import { createSupabaseServerClient } from "@/lib/supabase-server";
+import { AdminMenuLinks } from "./admin-menu-links";
 
 // Every admin page shares the menu on the left (R29).
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -24,14 +26,11 @@ async function AdminMenu() {
   if (!session.signedIn || !session.isAdmin) {
     return null;
   }
+  const toReview = await countApplicationsToReview(await createSupabaseServerClient());
 
   return (
     <nav className="admin-menu" aria-label="Admin">
-      {adminMenu.map((item) => (
-        <Link key={item.href} href={item.href}>
-          {item.label}
-        </Link>
-      ))}
+      <AdminMenuLinks toReview={toReview} />
       <hr />
       <Link href={pageFor(session)}>
         {session.state === "accepted" ? "Pay" : session.state === "expired" ? "Renew" : "Membership"}
