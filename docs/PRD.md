@@ -324,6 +324,7 @@ Not numbered until they are specified.
 - **New statuses** such as paused or fees due: after the board answers on a grace period ([go-live-decisions.md](go-live-decisions.md), question 1) and says what "paused" means.
 - **BAN's Stripe account, linking Stripe customers and past payments** (R24 and R25, Deferred; text in PR 48), with the move to the real database. Paid events follow.
 - **Connecting the BEST Private Area:** BEST has no known API. Until it has one, the optional link (R1) stays. Even with an API, the Private Area only proves someone was in BEST: an admin still reviews every application before payment (ADR-001). The board mock-up's instant join without review is not adopted (Andrei, 2026-12-19).
+- **Card saved when applying, charged on approval** (from the board mock-up): would remove "accepted but never paid", but needs more Stripe work and a saved card can fail by the time it is charged. Later; until then people pay after approval, through the link (R5; Andrei, 2026-12-19).
 - **Vouching by three members:** each named member gets a link to confirm. Low priority (Andrei, 2026-12-18); needs the directory (R38). WhatsApp messages need the WhatsApp Business API, so email first.
 - **Dropped: a "Needs you" ticket box** on the dashboard (Andrei, 2026-12-18): hard to build robustly and to extend as automations grow. R40 and the to-do lists (R18) cover it.
 
