@@ -94,12 +94,10 @@ hr {
   justify-content: space-between;
 }
 
-.brand {
-  font-family: var(--heading);
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--text);
-  text-decoration: none;
+.brand img {
+  display: block;
+  width: auto;
+  height: 48px;
 }
 
 .page {

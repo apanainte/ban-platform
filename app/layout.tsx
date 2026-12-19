@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { contactEmail } from "@/lib/messages";
+import banLogo from "@/public/ban-logo.png";
 import "./globals.css";
 
 // The board mock-up's fonts (ADR-027). next/font downloads them at build time
@@ -29,9 +31,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <header className="site-header">
           <div className="site-bar">
-            {/* A wordmark until the board provides the BAN logo file (ADR-027). */}
+            {/* The BAN logo, as in the board mock-up (ADR-027). The file is
+                small already, so it is served as it is. */}
             <Link href="/" className="brand">
-              BEST Alumni Network
+              <Image src={banLogo} alt="BEST Alumni Network" height={48} unoptimized />
             </Link>
           </div>
         </header>
