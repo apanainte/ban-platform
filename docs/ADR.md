@@ -28,6 +28,7 @@ The decisions behind the platform, MVP and production. The stack, the environmen
 | ADR-015 | The import takes only what the platform needs and contacts nobody | Accepted | R23 |
 | ADR-022 | A scheduled read keeps the demo database awake | Accepted | demo |
 | ADR-024 | End-to-end tests run on demand only | Accepted | all |
+| ADR-025 | The database keeps the last admin; admins are granted by a service-role function | Accepted | R9, R42 |
 | ADR-016 | Names stored as first name and surname | Accepted | R26 |
 | ADR-017 | Admin pages find a person by ID, not email | Accepted | R31 |
 | ADR-018 | A new email is proved by our own link | Accepted | R33 |
@@ -155,6 +156,14 @@ Accepted by the repo owner, 2026-12-18. For the manual cases in [test-cases.md](
 - **Decision:** each manual case is a Playwright test in `e2e/`, run against the local stack: the app on 127.0.0.1, synthetic people on reserved domains, sign-in and add-email links read from Mailpit, other emails checked in the outbox. Sign-in is the real magic link, with no test login or bypass (ADR-008). They run only when the repo owner asks: `npm run test:e2e` locally, or the "End-to-end tests" workflow (`e2e.yml`) started by hand; it has no push, pull request or schedule trigger. The payment in MT-04 needs a Stripe test key (repository secret `STRIPE_TEST_SECRET_KEY`); without it that part is skipped. Stripe can't call 127.0.0.1, so the test delivers the real test invoice to the local webhook, signed with a secret made for the run.
 - **Trade-off:** no browser run slows or blocks a pull request; a page can break unnoticed until someone runs them.
 
+### ADR-025. The database keeps the last admin; admins are granted by a service-role function
+
+Accepted, Andrei, 2026-12-19. For R9 and R42.
+- **Why:** admins are only ever removed outside the app (SQL, or deleting a person), where checks in the app don't run. Recovery must work with database access alone, without the website or one person's account.
+- **Options:** checks in the app only; a database trigger; a recovery page.
+- **Decision:** a `before delete` trigger on `roles` (`keep_last_admin`) refuses removing the last `admin` row, cascades from deleting a person included; an advisory lock makes two deletes at once wait for each other. `grant_admin(email)` is a `security definer` function that only `service_role` may execute; it adds the role and an `audit_log` row with no actor. `npm run admin:grant` calls it with the secret key; with SQL access, `select public.grant_admin(...)` does the same.
+- **Trade-off:** no website path can add an admin, so adding one always takes someone with database access; `truncate` and dropping the table bypass the trigger, which only a database owner can do.
+
 ## Production decisions
 
 ### ADR-016. Names stored as first name and surname
@@ -256,7 +265,7 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 | `memberships` | Status (PRD, "Statuses"), start date, end date, source (`stripe`, `manual`, `import`), Stripe customer and subscription IDs, a replaced subscription still to cancel in Stripe |
 | `payments` | Method (`stripe`, `bank_transfer`, `manual`), amount (any, such as 9.79 or 20), currency, date, the Stripe invoice ID (required for `stripe`) or bank reference |
 | `local_groups`, `person_local_groups` | Local BEST groups, with their other spellings, several per person. A typed name the platform does not know is added (R1) |
-| `roles` | Who is an admin |
+| `roles` | Who is an admin; the last one can't be removed (ADR-025) |
 | `consents` | What the person agreed to, the text version, when; for a person added by hand, the admin who recorded their consent (R28) |
 | `mailing_lists`, `list_subscriptions` | The lists; per person and list: wants it, is in the group, dates |
 | `whatsapp` | Per person: invite opened (date), in the community (date, ticked by which admin) |
@@ -267,4 +276,4 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 
 **Table privileges (since M2).** `anon` may only read; row-level security decides which rows. `authenticated` gets only the writes a policy allows: in M2, update `applications` and insert into `outbox` and `audit_log`. A table created later gets only `select` for both. A migration that adds a policy for a new write also grants that write, or the write fails with "permission denied".
 
-**Database functions (since M3).** A write that touches several tables goes through one `security definer` function. The admin ones (set the end date, record a payment, add a member, and since M5 suspend, reactivate and the three ticks) check `is_admin()` themselves and write `audit_log`; `authenticated` may call them. The ones only server code calls (`apply_stripe_event`, `clear_pending_subscription_cancel`, `link_auth_user`, `remember_stripe_customer`) are for the service role only. A new function revokes `execute` from `public` and `anon`, since Supabase grants it by default.
+**Database functions (since M3).** A write that touches several tables goes through one `security definer` function. The admin ones (set the end date, record a payment, add a member, and since M5 suspend, reactivate and the three ticks) check `is_admin()` themselves and write `audit_log`; `authenticated` may call them. The ones only server code calls (`apply_stripe_event`, `clear_pending_subscription_cancel`, `link_auth_user`, `remember_stripe_customer`, and since R42 `grant_admin`) are for the service role only. A new function revokes `execute` from `public` and `anon`, since Supabase grants it by default.

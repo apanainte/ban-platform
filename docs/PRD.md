@@ -23,7 +23,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R6 | Add or extend by hand | Built | M3 | R9, R21 | R26, R27, R28, R31 |
 | R7 | Sign-in | Built | M3 | none | |
 | R8 | Not active | Built | M3 | R7 | |
-| R9 | Admins | Built | M2 | none | |
+| R9 | Admins | Built | M2 | none | R42 |
 | R9a | Who gets a sign-in link | Built | M7 | R7 | |
 | R10 | Profile | Built | M4 | R7 | R26, R32, R33 |
 | R11 | Mailing lists | Built | M4 | R7 | R39 (proposed) |
@@ -57,6 +57,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R39 | Interest groups | Proposed | Phase 3 | R37, R35 | |
 | R40 | Channels overview for admins | Proposed | Phase 3 | R30, R39 | |
 | R41 | Keep personal data only as long as needed | Proposed | Phase 1 | R13; the board sets the periods | |
+| R42 | Never without an admin | Built | PR_NUM | R9, R21 | |
 
 
 ## The problem
@@ -166,7 +167,7 @@ How BAN's current statuses map, for the import (R23):
 
 - **R7. Sign-in** by an emailed link, with any of the member's emails. The member area applies the rule above on every request: a member whose end date was yesterday is refused today.
 - **R8. Not active.** Someone signed in who isn't active sees only one page, which says why: under review, rejected, expired on a given date, suspended or cancelled. Rejected, suspended and cancelled people also see the board's contact address. An `accepted` person gets the Pay page (R5); an expired member gets a Renew button, and after paying their end date moves one year on.
-- **R9. Admins.** The admin role is separate from membership: an admin always reaches the admin area. The first admin is created by a command, never through the website.
+- **R9. Admins.** The admin role is separate from membership: an admin always reaches the admin area. Admins, the first one included, are added by a command (R42), never through the website.
 - **R9a. Who gets a sign-in link.** (ADR-013 says how.)
   - The sign-in page always answers the same, "If this email can sign in, a link is on its way", and as fast for a known address as for an unknown one, so neither the words nor the timing show whether an address is known.
   - A link goes only to an email of a person who may sign in: anyone known except a cancelled person. After sign-in, the page follows their state (R8).
@@ -286,6 +287,13 @@ Every requirement that adds personal data also covers the data download and acco
   - **Payments** keep amount, date and invoice, without personal data (R13), for the period the board sets for accounting.
   - Open, for the board: the period for each state (proposed: 12 months after rejection, expiry or the last unanswered step) and for payments. The board's GDPR person signs these off before real data goes in.
   - Done when: a synthetic person past the period in each state above is emptied and one before it is not; an active or suspended member is never touched; outbox rows and sign-in times past their period are gone; payments stay.
+
+- **R42. Never without an admin** (Andrei, 2026-12-19). Changes R9. Without an admin, members still sign in and pay, but nobody can review applications or edit members.
+  - **The last admin stays.** Removing the admin role of the last admin is refused, whatever the path: the website, SQL, or deleting the person.
+  - **A recovery command.** `npm run admin:grant -- <email>` makes the person with that email an admin, and says so in the audit log (R21). It needs database access only, so it adds the first admin of a new database and recovers when the admins are gone. The person must exist (applied or imported) and not be cancelled. How to run it: [deploy.md](deploy.md), "Admins".
+  - **Recommended, not enforced:** keep at least two admins, for example the secretary and the treasurer.
+  - **The board holds database access,** through BAN's role account and the password manager, so recovery never depends on one person (a go-live step in [deploy.md](deploy.md)).
+  - Done when: deleting the last admin's role or person fails; the command grants once, says so on a second run, refuses an unknown email and a cancelled person, writes an audit row, and can't be called from the website; each with a test.
 
 ### Phase 2: events
 
