@@ -140,6 +140,9 @@ export type Applicant = {
   whatsapp?: string;
   localGroups?: string;
   linkedinUrl?: string;
+  // A BEST alumnus unless false; a non-alumnus says how they are connected.
+  bestAlumnus?: boolean;
+  connectionNote?: string;
 };
 
 export function applicant(label: string): Applicant {
@@ -169,7 +172,10 @@ export async function fillApplication(page: Page, person: Applicant): Promise<vo
   }
   await page.getByLabel("Email", { exact: true }).fill(person.email);
   await page.getByLabel("WhatsApp number", { exact: true }).fill(person.whatsapp ?? "");
-  await page.getByRole("radio", { name: "Yes" }).check();
+  await page.getByRole("radio", { name: person.bestAlumnus === false ? "No" : "Yes" }).check();
+  if (person.connectionNote) {
+    await page.getByLabel("How are you connected to BEST or BAN?", { exact: true }).fill(person.connectionNote);
+  }
   await page.getByLabel("Local BEST group(s) where you were active", { exact: true }).fill(person.localGroups ?? "");
   await page.getByLabel("LinkedIn profile URL (optional)", { exact: true }).fill(person.linkedinUrl ?? "");
   await page.getByLabel("Comments (optional)", { exact: true }).fill("Synthetic end-to-end test.");

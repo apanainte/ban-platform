@@ -25,8 +25,16 @@ test("MT-03: the admin sees every field, accepts one and rejects another", async
   const accepted = await expectOutbox(person.email, "accepted");
   expect(accepted.body).toContain("http://127.0.0.1:3000/");
 
-  const other = applicant("mt03-reject");
+  // A non-alumnus is marked with a yellow chip and shows how they are
+  // connected; this one is rejected.
+  const note = "Synthetic note: trainer at a BEST Lisbon summer course.";
+  const other = { ...applicant("mt03-reject"), bestAlumnus: false, connectionNote: note };
   await apply(page, other);
+  await admin.goto("/admin");
+  const otherCard = applicationCard(admin, other.email);
+  await expect(otherCard.locator(".chip")).toHaveText("Not a BEST alumnus");
+  await expect(otherCard.locator(".connection")).toHaveText(`How they are connected: ${note}`);
+  await expect(otherCard.locator(`dt:text-is("BEST alumnus") + dd`)).toHaveText("No");
   const reason = "Synthetic reason that only admins may read";
   await reject(admin, other.email, reason);
   const rejected = await expectOutbox(other.email, "rejected");
