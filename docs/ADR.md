@@ -38,6 +38,7 @@ The decisions behind the platform, MVP and production. The stack, the environmen
 | ADR-021 | Hosting and backups for production | Proposed | go-live |
 | ADR-023 | A daily database job deletes what is kept too long | Proposed | R41 |
 | ADR-027 | The board mock-up sets the visual design, in plain CSS | Accepted | all pages |
+| ADR-028 | The sign-in code comes from the same Supabase call as the link | Accepted | R45 |
 
 ## Accepted decisions
 
@@ -226,6 +227,13 @@ Accepted, Andrei, 2026-12-19. For every page.
 - **Why:** the board has a mock-up of the members area in BEST's colours ("BAN members area – redesign demo", by Marco, December 2026), and the plain pages of the MVP look unfinished to members and testers.
 - **Decision:** the mock-up is the design reference: its colours, fonts, spacing, cards, buttons, status chips and page layout. It is rebuilt in our own pages, not copied: the mock-up is a simulated prototype. Styles live in plain CSS (`app/globals.css`), with no styling library. The fonts (Hanken Grotesk, Bricolage Grotesque) are served from our own site with `next/font`, so no visitor's browser calls Google. Text keeps readable contrast (WCAG AA). The BAN logo is used once the board provides the file. Where the mock-up differs from a requirement, the PRD wins until Andrei changes it; each difference Andrei decides is noted in the PRD next to the requirement it keeps.
 - **Trade-off:** one look across the platform that the board recognises, at the cost of CSS to maintain and end-to-end tests to update when labels move; no component library means every component is written by hand.
+
+### ADR-028. The sign-in code comes from the same Supabase call as the link
+
+Accepted, Andrei, 2026-12-19. For R45; adds to ADR-013.
+- **Why:** links break when they open in another browser or app, or when a mail scanner opens them first.
+- **Decision:** `auth.admin.generateLink` already returns a one-time code (`email_otp`) beside the link; our own sign-in email (ADR-013) shows both. The page checks the code with Supabase's `verifyOtp` for the hidden `@users.invalid` address of that email row, found on the server, so the browser never sees it. Wrong tries are counted per email for the R45 limit, like the sends of R9a.
+- **Trade-off:** one more page and a counter; no new service, and Auth users still hold no real address.
 
 ## System reference
 

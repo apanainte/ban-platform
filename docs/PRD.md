@@ -21,10 +21,10 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R4 | Review queue | Built | M2 | R1, R9, R22 | R27, R29 |
 | R5 | Payment | Built | M3 | R4, R7 | |
 | R6 | Add or extend by hand | Built | M3 | R9, R21 | R26, R27, R28, R31, R44 |
-| R7 | Sign-in | Built | M3 | none | |
+| R7 | Sign-in | Built | M3 | none | R45 |
 | R8 | Not active | Built | M3 | R7 | R43 (proposed) |
 | R9 | Admins | Built | M2 | none | R42 |
-| R9a | Who gets a sign-in link | Built | M7 | R7 | |
+| R9a | Who gets a sign-in link | Built | M7 | R7 | R45 |
 | R10 | Profile | Built | M4 | R7 | R26, R32, R33 |
 | R11 | Mailing lists | Built | M4 | R7 | R39 (proposed) |
 | R12 | WhatsApp community | Built | M4 | R7 | |
@@ -60,6 +60,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R42 | Never without an admin | Built | Phase 1, PR 69 | R9, R21 | |
 | R43 | Payment failed: update your card | Proposed | Phase 1b | R5, R14 | |
 | R44 | Cash and waived payments | Agreed | Phase 1b | R6, R21 | |
+| R45 | Sign-in code in the same email | Agreed | Phase 1b | R7, R9a | |
 
 
 ## The problem
@@ -303,6 +304,10 @@ Every requirement that adds personal data also covers the data download and acco
 
 - **R44. Cash and waived payments** (from the board mock-up; Andrei, 2026-12-19). Changes R6. On the payments page (R31) an admin can also record a payment **in cash**, for example at an event, or **waive** the fee for a year, for example for an honorary member: a â‚¬0 payment marked "waived by the board". Both need an end date and a note, move the end date like any recorded payment, write the "renewed" or welcome email as R6 says, and are in the audit log (R21).
   - Done when: a cash payment and a waived year each save with their method, note and end date, show on the member page and in the audit log; a waiver without a note is refused; a waived year shows as â‚¬0 in the payments and the exports.
+
+- **R45. Sign-in code in the same email** (from the board mock-up; Andrei, 2026-12-19). Changes R7. The sign-in email carries the link and a 6-digit code; the sign-in page then asks for the code, so a member whose link opens in another browser or app, or whose link an email scanner used up, can still sign in. Either one signs in, once, within the link's lifetime. Every rule of R9a holds for the code too: the page answers the same for any address, and a wrong or expired code gets one answer, "That code is not right or has expired", whatever the address.
+  - At most 5 wrong codes per email in 15 minutes; then that code no longer works and the member asks for a new email.
+  - Done when: the code alone signs in; a used, expired or sixth-tried code is refused with the same answer; the link still works; the R9a tests still pass, with the code added.
 
 ### Phase 2: events
 
