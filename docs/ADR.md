@@ -161,8 +161,8 @@ Accepted by the repo owner, 2026-12-18. For the manual cases in [test-cases.md](
 Accepted, Andrei, 2026-12-19. For R9 and R42.
 - **Why:** admins are only ever removed outside the app (SQL, or deleting a person), where checks in the app don't run. Recovery must work with database access alone, without the website or one person's account.
 - **Options:** checks in the app only; a database trigger; a recovery page.
-- **Decision:** a `before delete` trigger on `roles` (`keep_last_admin`) refuses removing the last `admin` row, cascades from deleting a person included; an advisory lock makes two deletes at once wait for each other. `grant_admin(email)` is a `security definer` function that only `service_role` may execute; it adds the role and an `audit_log` row with no actor. `npm run admin:grant` calls it with the secret key; with SQL access, `select public.grant_admin(...)` does the same.
-- **Trade-off:** no website path can add an admin, so adding one always takes someone with database access; `truncate` and dropping the table bypass the trigger, which only a database owner can do.
+- **Decision:** a `before delete` trigger on `roles` (`keep_last_admin`) refuses removing the last `admin` row, cascades from deleting a person included; an advisory lock makes two deletes at once wait for each other, which holds under the default isolation level (read committed). `grant_admin(email)` is a `security definer` function that only `service_role` may execute; it adds the role and an `audit_log` row with no actor. `npm run admin:grant` calls it with the secret key; with SQL access, `select public.grant_admin(...)` does the same.
+- **Trade-off:** no website path can add an admin, so adding one always takes someone with database access; `truncate` and dropping the table bypass the trigger, which only a database owner can do; the trigger keeps the role, not the ability to sign in (an admin whose emails are all removed keeps the role), which the command recovers.
 
 ## Production decisions
 

@@ -11,12 +11,14 @@ import {
 } from "./db-test-helpers";
 
 // R42: the last admin is kept, and admin:grant adds admins. Synthetic
-// people 951 to 954. The seed admin (person 1) stays an admin throughout.
+// people 951 to 956. The seed admin (person 1) stays an admin throughout.
 const admin = pid(951);
 const member = pid(952);
 const cancelled = pid(953);
 const applicant = pid(954);
-const people = [admin, member, cancelled, applicant];
+const suspended = pid(955);
+const grantable = pid(956);
+const people = [admin, member, cancelled, applicant, suspended, grantable];
 
 function pid(n: number): string {
   return `20000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -65,18 +67,24 @@ describe("never without an admin (R42)", () => {
         ('${admin}', 'Synthetic', 'R42 Admin', '+34600000951', true),
         ('${member}', 'Synthetic', 'R42 Member', '+34600000952', true),
         ('${cancelled}', 'Synthetic', 'R42 Cancelled', '+34600000953', true),
-        ('${applicant}', 'Synthetic', 'R42 Applicant', '+34600000954', true);
+        ('${applicant}', 'Synthetic', 'R42 Applicant', '+34600000954', true),
+        ('${suspended}', 'Synthetic', 'R42 Suspended', '+34600000955', true),
+        ('${grantable}', 'Synthetic', 'R42 Grantable', '+34600000956', true);
       insert into public.emails (person_id, address, kind, is_primary)
       values
         ('${admin}', 'synthetic.r42.admin@example.com', 'personal', true),
         ('${member}', 'synthetic.r42.member@example.com', 'personal', true),
         ('${cancelled}', 'synthetic.r42.cancelled@example.com', 'personal', true),
-        ('${applicant}', 'synthetic.r42.applicant@example.com', 'personal', true);
+        ('${applicant}', 'synthetic.r42.applicant@example.com', 'personal', true),
+        ('${suspended}', 'synthetic.r42.suspended@example.com', 'personal', true),
+        ('${grantable}', 'synthetic.r42.grantable@example.com', 'personal', true);
       insert into public.roles (person_id, role) values ('${admin}', 'admin');
       insert into public.memberships (person_id, status, started_at, ends_at, source, note)
       values
         ('${member}', 'member', now() - interval '1 month', now() + interval '11 months', 'manual', 'r42'),
-        ('${cancelled}', 'cancelled', now() - interval '1 month', now() + interval '11 months', 'manual', 'r42');
+        ('${cancelled}', 'cancelled', now() - interval '1 month', now() + interval '11 months', 'manual', 'r42'),
+        ('${suspended}', 'suspended', now() - interval '1 month', now() + interval '11 months', 'manual', 'r42'),
+        ('${grantable}', 'member', now() - interval '1 month', now() + interval '11 months', 'manual', 'r42');
       insert into public.applications (person_id, applied_at, status)
       values ('${applicant}', now() - interval '1 day', 'applied');
     `);
@@ -138,18 +146,22 @@ describe("never without an admin (R42)", () => {
     expect(data).toBe(true);
   });
 
-  it("refuses an unknown email and a cancelled person", async () => {
+  it("refuses an unknown email, a cancelled and a suspended person", async () => {
     await expect(grantAdmin(secret, "synthetic.r42.nobody@example.com")).resolves.toBe("unknown_email");
     await expect(grantAdmin(secret, "synthetic.r42.cancelled@example.com")).resolves.toBe("cancelled");
-    expect(await adminIds()).not.toContain(cancelled);
+    await expect(grantAdmin(secret, "synthetic.r42.suspended@example.com")).resolves.toBe("suspended");
+    const admins = await adminIds();
+    expect(admins).not.toContain(cancelled);
+    expect(admins).not.toContain(suspended);
   });
 
   it("is not callable from the website", async () => {
-    const anon = await anonClient().rpc("grant_admin", { p_email: "synthetic.r42.cancelled@example.com" });
-    expect(anon.error).not.toBeNull();
-    const { session } = await signIn(secret, "synthetic.r42.member@example.com", member);
-    const signedIn = await session.rpc("grant_admin", { p_email: "synthetic.r42.cancelled@example.com" });
-    expect(signedIn.error).not.toBeNull();
-    expect(await adminIds()).not.toContain(cancelled);
+    const target = "synthetic.r42.grantable@example.com";
+    const anon = await anonClient().rpc("grant_admin", { p_email: target });
+    expect(anon.error?.code).toBe("42501");
+    const { session } = await signIn(secret, target, grantable);
+    const signedIn = await session.rpc("grant_admin", { p_email: target });
+    expect(signedIn.error?.code).toBe("42501");
+    expect(await adminIds()).not.toContain(grantable);
   });
 });

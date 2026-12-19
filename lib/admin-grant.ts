@@ -3,9 +3,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // The recovery command (R42): makes an existing person an admin. Runs with
 // the secret key, so only someone with database access can use it.
 
-export type GrantResult = "granted" | "already_admin" | "unknown_email" | "cancelled";
+export type GrantResult = "granted" | "already_admin" | "unknown_email" | "cancelled" | "suspended";
 
-const results: readonly GrantResult[] = ["granted", "already_admin", "unknown_email", "cancelled"];
+const results: readonly GrantResult[] = [
+  "granted",
+  "already_admin",
+  "unknown_email",
+  "cancelled",
+  "suspended",
+];
 
 export function normaliseGrantEmail(value: string | undefined): string | null {
   const email = (value ?? "").trim().toLowerCase();
@@ -23,11 +29,13 @@ export function grantMessage(result: GrantResult, email: string): string {
       return `No person has the email ${email}. They must apply or be imported first.`;
     case "cancelled":
       return `${email} belongs to a cancelled person, who can't sign in. Nothing changed.`;
+    case "suspended":
+      return `${email} belongs to a suspended person, who can't be an admin. Reactivate them first. Nothing changed.`;
   }
 }
 
 export function grantFailed(result: GrantResult): boolean {
-  return result === "unknown_email" || result === "cancelled";
+  return result === "unknown_email" || result === "cancelled" || result === "suspended";
 }
 
 export async function grantAdmin(supabase: SupabaseClient, email: string): Promise<GrantResult> {

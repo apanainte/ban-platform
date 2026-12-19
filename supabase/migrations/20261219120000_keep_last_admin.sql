@@ -3,7 +3,9 @@
 
 -- Refuses any delete that would leave no admin: a delete on roles, or a
 -- person deleted with their roles by cascade. The advisory lock makes two
--- deletes at the same time wait for each other, so both cannot pass.
+-- deletes at the same time wait for each other, so both cannot pass. This
+-- holds under the default isolation level (read committed), where the check
+-- after the lock sees what the other delete committed.
 create function public.keep_last_admin()
 returns trigger
 language plpgsql
@@ -41,7 +43,7 @@ execute function public.keep_last_admin();
 -- Makes the person with this email an admin. Only the service role and
 -- people with database access may call it: npm run admin:grant, or
 -- select public.grant_admin(...) in SQL. Answers one word:
--- granted, already_admin, unknown_email or cancelled.
+-- granted, already_admin, unknown_email, cancelled or suspended.
 create function public.grant_admin(p_email text)
 returns text
 language plpgsql
@@ -66,18 +68,25 @@ begin
     return 'already_admin';
   end if;
 
-  -- A cancelled person gets no sign-in link (R9a), so the role would be useless.
+  -- A cancelled person gets no sign-in link (R9a), so the role would be
+  -- useless. A suspended person must not reach the admin pages (R19).
   select m.status into last_status
   from public.memberships as m
   where m.person_id = target
-  order by m.started_at desc
+  order by m.started_at desc, m.id desc
   limit 1;
 
-  if last_status = 'cancelled' then
-    return 'cancelled';
+  if last_status in ('cancelled', 'suspended') then
+    return last_status;
   end if;
 
-  insert into public.roles (person_id, role) values (target, 'admin');
+  -- Two grants at the same time: the second answers already_admin.
+  insert into public.roles (person_id, role) values (target, 'admin')
+  on conflict do nothing;
+
+  if not found then
+    return 'already_admin';
+  end if;
 
   insert into public.audit_log (actor_id, action, target_person_id, details)
   values (null, 'admin_granted', target, 'By command (R42)');

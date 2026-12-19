@@ -57,7 +57,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R39 | Interest groups | Proposed | Phase 3 | R37, R35 | |
 | R40 | Channels overview for admins | Proposed | Phase 3 | R30, R39 | |
 | R41 | Keep personal data only as long as needed | Proposed | Phase 1 | R13; the board sets the periods | |
-| R42 | Never without an admin | Built | PR 69 | R9, R21 | |
+| R42 | Never without an admin | Built | Phase 1, PR 69 | R9, R21 | |
 
 
 ## The problem
@@ -280,7 +280,7 @@ Every requirement that adds personal data also covers the data download and acco
   - Done when: a new email can't sign in before its link is opened, can after, and an expired or reused link is refused; an address that belongs to another person is refused with the same answer as a new one, so it reveals nothing.
 
 - **R41. Keep personal data only as long as needed** (GDPR data minimisation, Andrei, 2026-12-18). Changes R13, which today only lets an active member delete themselves.
-  - **People who never became or stopped being members** are emptied, as account deletion does it (R13, without the Stripe step when nothing is live), after a period in that state: rejected, applied and never reviewed, accepted and never paid, expired, cancelled. Each emptying is in the audit log, without details. Suspended people are kept until an admin decides.
+  - **People who never became or stopped being members** are emptied, as account deletion does it (R13, without the Stripe step when nothing is live), after a period in that state: rejected, applied and never reviewed, accepted and never paid, expired, cancelled. Each emptying is in the audit log, without details. Suspended people are kept until an admin decides. Admins are never emptied (R42).
   - **Emails in the outbox** are deleted 12 months after they were sent, failed or skipped.
   - **Sign-in link times** are deleted once they no longer count for the limit (R9a).
   - **Local groups** that no person uses and that have no other spellings are deleted.
@@ -290,10 +290,10 @@ Every requirement that adds personal data also covers the data download and acco
 
 - **R42. Never without an admin** (Andrei, 2026-12-19). Changes R9. Without an admin, members still sign in and pay, but nobody can review applications or edit members.
   - **The last admin stays.** Removing the admin role of the last admin is refused, whatever the path: the website, SQL, or deleting the person.
-  - **A recovery command.** `npm run admin:grant -- <email>` makes the person with that email an admin, and says so in the audit log (R21). It needs database access only, so it adds the first admin of a new database and recovers when the admins are gone. The person must exist (applied or imported) and not be cancelled. How to run it: [deploy.md](deploy.md), "Admins".
+  - **A recovery command.** `npm run admin:grant -- <email>` makes the person with that email an admin, and says so in the audit log (R21). It needs database access only, so it adds the first admin of a new database and recovers when the admins are gone. The person must exist (applied or imported) and not be cancelled or suspended. It also recovers an admin who can no longer sign in, for example one whose emails were removed. How to run it: [deploy.md](deploy.md), "Admins".
   - **Recommended, not enforced:** keep at least two admins, for example the secretary and the treasurer.
   - **The board holds database access,** through BAN's role account and the password manager, so recovery never depends on one person (a go-live step in [deploy.md](deploy.md)).
-  - Done when: deleting the last admin's role or person fails; the command grants once, says so on a second run, refuses an unknown email and a cancelled person, writes an audit row, and can't be called from the website; each with a test.
+  - Done when: deleting the last admin's role or person fails; the command grants once, says so on a second run, refuses an unknown email, a cancelled and a suspended person, writes an audit row, and can't be called from the website; each with a test.
 
 ### Phase 2: events
 

@@ -22,11 +22,12 @@ describe("admin:grant (R42)", () => {
     expect(normaliseGrantEmail("two@at@example.com")).toBeNull();
   });
 
-  it("fails only for an unknown email or a cancelled person", () => {
+  it("fails only for an unknown email, a cancelled or a suspended person", () => {
     expect(grantFailed("granted")).toBe(false);
     expect(grantFailed("already_admin")).toBe(false);
     expect(grantFailed("unknown_email")).toBe(true);
     expect(grantFailed("cancelled")).toBe(true);
+    expect(grantFailed("suspended")).toBe(true);
   });
 
   it("says what happened", () => {
@@ -35,6 +36,7 @@ describe("admin:grant (R42)", () => {
     expect(grantMessage("already_admin", email)).toContain("Nothing changed");
     expect(grantMessage("unknown_email", email)).toContain("apply or be imported first");
     expect(grantMessage("cancelled", email)).toContain("cancelled");
+    expect(grantMessage("suspended", email)).toContain("Reactivate them first");
   });
 
   it("calls grant_admin and returns its answer", async () => {

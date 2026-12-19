@@ -26,10 +26,10 @@ The first admin was added in the SQL editor: one `emails` row of kind `personal`
 
 Adding an admin, the first one or after the admins are gone (R42), needs database access only:
 
-- **With the secret key:** `NEXT_PUBLIC_SUPABASE_URL=<project URL> SUPABASE_SECRET_KEY=<secret key> npm run admin:grant -- <email>`. Without them on the command line it uses `.env.local`, which is the local stack. It prints the project it talks to. The secret key is in the Supabase dashboard (Project settings, API keys) and never goes into the repo or a chat.
+- **With the secret key:** run `read -rs SUPABASE_SECRET_KEY && export SUPABASE_SECRET_KEY` and paste the key (it is not shown and stays out of the shell history), then `NEXT_PUBLIC_SUPABASE_URL=<project URL> npm run admin:grant -- <email>`. Without these it uses `.env.local`, which is the local stack. It prints the project it talks to. The secret key is in the Supabase dashboard (Project settings, API keys) and never goes into the repo or a chat.
 - **With SQL:** `select public.grant_admin('<email>');` in the Supabase SQL editor, or `npx supabase db query --remote` from a linked checkout.
 
-The person must have applied or been imported first, and not be cancelled. Removing a role is done in SQL (`delete from public.roles where person_id = ...`); the database refuses it for the last admin. Keep at least two admins, for example the secretary and the treasurer.
+The person must have applied or been imported first, and not be cancelled or suspended. Removing a role is done in SQL (`delete from public.roles where person_id = ...`); the database refuses it for the last admin. Keep at least two admins, for example the secretary and the treasurer.
 
 ## Vercel
 
