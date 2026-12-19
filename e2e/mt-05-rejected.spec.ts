@@ -15,6 +15,7 @@ test("MT-05: a rejected applicant sees only the rejected page", async ({ page, a
   // Nothing else on the page: no member links, only signing out. The top bar
   // and footer (ADR-027) hold only the home link and the contact address.
   await expect(page.getByRole("main").getByRole("link")).toHaveCount(0);
+  await expect(page.getByRole("link")).toHaveCount(2);
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 
   // Every other page sends the person back to this one.

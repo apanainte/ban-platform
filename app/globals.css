@@ -9,7 +9,7 @@
   --line: #e4e5ea;
   --line-soft: #f0f1f4;
   --button-line: #d3d6de;
-  --field-line: #c9ccd5;
+  --field-line: #8a8f9c;
   --error: #9b2c2c;
   --error-bg: #fdecec;
   --body: var(--font-body), system-ui, sans-serif;
@@ -129,6 +129,11 @@ main {
 
 .site-footer a {
   color: #fff;
+}
+
+/* Blue is too dark to see on the footer, so its focus ring is white. */
+.site-footer :focus-visible {
+  outline-color: #fff;
 }
 
 /* Buttons: blue by default; secondary and danger for the quieter ones. */
@@ -336,6 +341,7 @@ dt {
 
 dd {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 article {
