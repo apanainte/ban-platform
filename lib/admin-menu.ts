@@ -1,6 +1,7 @@
 // The admin side menu (R29), in the order the PRD gives. Events joins it in
 // Phase 2. An item is the current page for its own address and the pages
-// under `section`.
+// under `section`. /admin/activity itself is a redirect to the outbox tab, in
+// next.config.ts, so Activity links to the tab directly.
 export const adminMenu = [
   { href: "/admin/dashboard", label: "Dashboard", section: "/admin/dashboard" },
   { href: "/admin", label: "Applications", section: null },

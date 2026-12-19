@@ -5,7 +5,7 @@ test("MT-08: admin menu, dashboard counts, members list and the CSV", async ({ a
   const menu = admin.getByRole("navigation", { name: "Admin" });
   const pages = [
     [/^Dashboard$/, /\/admin\/dashboard$/],
-    [/^Applications( \d+)?$/, /\/admin$/],
+    [/^Applications( \d+ to review)?$/, /\/admin$/],
     [/^Members$/, /\/admin\/members$/],
     [/^Activity$/, /\/admin\/activity\/outbox$/],
   ] as const;

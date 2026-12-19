@@ -26,7 +26,11 @@ async function AdminMenu() {
   if (!session.signedIn || !session.isAdmin) {
     return null;
   }
-  const toReview = await countApplicationsToReview(await createSupabaseServerClient());
+  // The badge is a help, not the page: if the count fails, the menu shows none.
+  const toReview = await countApplicationsToReview(await createSupabaseServerClient()).catch((error: unknown) => {
+    console.error("count of applications failed", error instanceof Error ? error.message : "error");
+    return 0;
+  });
 
   return (
     <nav className="admin-menu" aria-label="Admin">

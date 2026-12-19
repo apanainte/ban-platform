@@ -11,8 +11,15 @@ export function AdminMenuLinks({ toReview }: { toReview: number }) {
   return adminMenu.map((item) => (
     <Link key={item.href} href={item.href} aria-current={isCurrent(item, pathname) ? "page" : undefined}>
       {item.label}
-      {item.href === "/admin" && toReview > 0 ? " " : null}
-      {item.href === "/admin" && toReview > 0 ? <span className="count">{toReview}</span> : null}
+      {item.href === "/admin" && toReview > 0 ? (
+        <>
+          {" "}
+          <span className="count">
+            {toReview}
+            <span className="visually-hidden"> to review</span>
+          </span>
+        </>
+      ) : null}
     </Link>
   ));
 }

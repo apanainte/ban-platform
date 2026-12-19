@@ -13,7 +13,7 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 export async function setInGroupAction(formData: FormData) {
   await requireAdminPage();
   const inGroup = text(formData, "inGroup") === "yes";
-  const back = backPath(formData);
+  const back = backTo(formData);
   try {
     await setInGroup(await createSupabaseServerClient(), {
       personId: text(formData, "personId"),
@@ -23,13 +23,13 @@ export async function setInGroupAction(formData: FormData) {
   } catch (error) {
     fail(error, back);
   }
-  redirect(`${back}saved=${inGroup ? "added" : "removed"}`);
+  redirect(back(`saved=${inGroup ? "added" : "removed"}`));
 }
 
 export async function setInCommunityAction(formData: FormData) {
   await requireAdminPage();
   const inCommunity = text(formData, "inCommunity") === "yes";
-  const back = backPath(formData);
+  const back = backTo(formData);
   try {
     await setInCommunity(await createSupabaseServerClient(), {
       personId: text(formData, "personId"),
@@ -38,7 +38,7 @@ export async function setInCommunityAction(formData: FormData) {
   } catch (error) {
     fail(error, back);
   }
-  redirect(`${back}saved=${inCommunity ? "added" : "removed"}`);
+  redirect(back(`saved=${inCommunity ? "added" : "removed"}`));
 }
 
 export async function clearPendingRemovalAction(formData: FormData) {
@@ -46,9 +46,9 @@ export async function clearPendingRemovalAction(formData: FormData) {
   try {
     await clearPendingRemoval(await createSupabaseServerClient(), text(formData, "pendingId"));
   } catch (error) {
-    fail(error, "/admin/dashboard?");
+    fail(error, toDashboard);
   }
-  redirect("/admin/dashboard?saved=removed");
+  redirect(toDashboard("saved=removed"));
 }
 
 function text(formData: FormData, name: string): string {
@@ -56,16 +56,21 @@ function text(formData: FormData, name: string): string {
   return typeof value === "string" ? value : "";
 }
 
-// Ends with ? or &, ready for one more parameter. Never a path from the form.
-function backPath(formData: FormData): string {
+// Where a tick goes back to, with one parameter. The dashboard opens at its
+// to-do lists, where the message is. Never a path from the form.
+type Back = (param: string) => string;
+
+const toDashboard: Back = (param) => `/admin/dashboard?${param}#to-do`;
+
+function backTo(formData: FormData): Back {
   const personId = text(formData, "personId");
   if (text(formData, "from") === "member" && isPersonId(personId)) {
-    return `/admin/members/${personId}?`;
+    return (param) => `/admin/members/${personId}?${param}`;
   }
-  return "/admin/dashboard?";
+  return toDashboard;
 }
 
-function fail(error: unknown, back: string): never {
+function fail(error: unknown, back: Back): never {
   console.error("tick failed", error instanceof Error ? error.message : "error");
-  redirect(`${back}error=tick`);
+  redirect(back("error=tick"));
 }

@@ -23,7 +23,7 @@ import {
   storedConsent,
 } from "./messages";
 import { clearSignInSends, signIn as openSession, useLocalMailpit } from "./db-test-helpers";
-import { decideApplication, loadOutbox, loadReviewQueue } from "./review";
+import { countApplicationsToReview, decideApplication, loadOutbox, loadReviewQueue } from "./review";
 import { requestSignInLink } from "./sign-in";
 
 const repoRoot = join(fileURLToPath(new URL(".", import.meta.url)), "..");
@@ -531,10 +531,14 @@ describe("apply, review and admin sign-in", () => {
     if (!item) {
       throw new Error("missing application");
     }
+    // The number beside Applications in the menu is the queue's (R29).
+    expect(await countApplicationsToReview(admin)).toBe(queue.length);
     await decideApplication(admin, item.id, "accepted", null);
 
     const again = await loadReviewQueue(admin);
     expect(again.find((row) => row.email === applicantEmail)).toBeUndefined();
+    expect(await countApplicationsToReview(admin)).toBe(again.length);
+    expect(again.length).toBe(queue.length - 1);
 
     const accepted = acceptedEmail("Synthetic");
     const { data } = await secret
