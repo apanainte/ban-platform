@@ -37,7 +37,7 @@ async function AdminMenu() {
       <AdminMenuLinks toReview={toReview} />
       <hr />
       <Link href={pageFor(session)}>
-        {session.state === "accepted" ? "Pay" : session.state === "expired" ? "Renew" : "Membership"}
+        {session.state === "accepted" ? "Pay" : session.state === "expired" ? "Renew" : "Members area"}
       </Link>
       <form action={signOutAction}>
         <button type="submit" className="secondary">

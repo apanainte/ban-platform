@@ -44,15 +44,14 @@ test("MT-04: an accepted person sees only Pay, opens one Checkout, pays and beco
   const personId = await personIdOf(person.email);
   await payByApi(personId);
 
-  await page.goto("/members");
-  await expect(page).toHaveURL(/\/members$/);
+  await page.goto("/members/account/membership");
+  await expect(page).toHaveURL(/\/members\/account\/membership$/);
   const inAYear = new Date();
   inAYear.setUTCFullYear(inAYear.getUTCFullYear() + 1);
   await expect(page.getByText(/You are a member until/)).toContainText(String(inAYear.getUTCFullYear()));
   await expectOutbox(person.email, "welcome");
 
-  await page.goto("/members/account");
-  await expect(page.getByText(/Member number: \d+\./)).toBeVisible();
+  await expect(page.locator('dt:text-is("Member number") + dd')).toHaveText(/^\d+$/);
 });
 
 function sessionIdOf(url: string): string {

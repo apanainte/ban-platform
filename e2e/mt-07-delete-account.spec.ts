@@ -9,7 +9,10 @@ test("MT-07: a member downloads their data, then deletes the account", async ({ 
   const personId = await addMember(admin, member);
   await signIn(page, member.email);
 
+  // My data is the "Login, email and data" tab of My Account; the old
+  // address still leads there.
   await page.goto("/members/my-data");
+  await expect(page).toHaveURL(/\/members\/account\/login$/);
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("link", { name: "Download my data" }).click(),

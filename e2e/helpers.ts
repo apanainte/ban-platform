@@ -247,7 +247,7 @@ export async function addMember(page: Page, person: Applicant): Promise<string> 
 // that arrives at it. Returns the link, so a case can open it again.
 export async function addSecondEmail(page: Page, address: string): Promise<string> {
   const asked = Date.now();
-  await page.goto("/members/account");
+  await page.goto("/members/account/login");
   await page.getByLabel("Add an email", { exact: true }).fill(address);
   await page.getByRole("button", { name: "Send the link" }).click();
   await expect(page).toHaveURL(/saved=add_email/);
