@@ -136,7 +136,15 @@ describe("member page, payments page and name correction (Phase 1)", () => {
     // A member reads only their own payments, so their total is that one.
     expect(await loadIncome(memberSession, day)).toEqual([{ currency: "EUR", cents: 1000, payments: 1 }]);
     expect(await loadIncome(memberSession, new Date("2026-11-30T12:00:00.000Z"))).toEqual([]);
-    expect(await loadIncome(memberSession, new Date("2027-12-02T12:00:00.000Z"))).toEqual([]);
+    expect(await loadIncome(memberSession, new Date("2026-12-01T12:00:00.000Z"))).toEqual([
+      { currency: "EUR", cents: 1000, payments: 1 },
+    ]);
+    expect(await loadIncome(memberSession, new Date("2027-11-30T12:00:00.000Z"))).toEqual([
+      { currency: "EUR", cents: 1000, payments: 1 },
+    ]);
+    // On the anniversary the payment of a year ago is out: a renewal that
+    // day would be the only one counted.
+    expect(await loadIncome(memberSession, new Date("2027-12-01T12:00:00.000Z"))).toEqual([]);
     const all = await loadIncome(adminSession, day);
     const euros = all.find((total) => total.currency === "EUR");
     expect(euros?.cents).toBeGreaterThanOrEqual(1000);

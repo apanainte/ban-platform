@@ -151,10 +151,11 @@ describe("buildDashboard", () => {
 });
 
 describe("yearly income (R16)", () => {
-  it("starts on the same day a year ago, in UTC", () => {
-    expect(incomeSince(new Date("2026-12-19T23:30:00.000Z"))).toBe("2025-12-19");
-    // 29 February a year later has no twin: Date.UTC rolls it to 1 March.
-    expect(incomeSince(new Date("2028-02-29T10:00:00.000Z"))).toBe("2027-03-01");
+  it("starts the day after the same day a year ago, in UTC, so a renewal counts once", () => {
+    expect(incomeSince(new Date("2026-12-19T23:30:00.000Z"))).toBe("2025-12-20");
+    expect(incomeSince(new Date("2026-12-31T00:00:00.000Z"))).toBe("2026-01-01");
+    // 29 February: 30 February of the year before rolls to 2 March.
+    expect(incomeSince(new Date("2028-02-29T10:00:00.000Z"))).toBe("2027-03-02");
   });
 
   it("sums the payments per currency in cents, EUR first, waived payments counted", () => {

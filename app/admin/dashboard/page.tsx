@@ -57,11 +57,11 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Params> }) {
       </ul>
       <h2>Income in the last 12 months</h2>
       <p className="meta">
-        Every payment recorded since {formatUtcDate(new Date(`${incomeSince(now)}T00:00:00.000Z`))}, by
-        Stripe or by hand.
+        Every payment recorded from {formatUtcDate(new Date(`${incomeSince(now)}T00:00:00.000Z`))} to today, by
+        Stripe or by hand. Refunds made in Stripe are not taken off.
       </p>
+      {income.length === 0 ? <p>No payments.</p> : null}
       <ul className="stats">
-        {income.length === 0 ? <li>No payments.</li> : null}
         {income.map((total) => (
           <li key={total.currency} className="stat">
             <strong>{formatMoney(total)}</strong> from {total.payments}{" "}

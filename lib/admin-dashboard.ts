@@ -117,15 +117,21 @@ function byDateThenName(aAt: Date, bAt: Date, a: MemberRow, b: MemberRow): numbe
   return byTime || a.fullName.localeCompare(b.fullName, "en") || a.id.localeCompare(b.id);
 }
 
-// Yearly income on the dashboard (R16; Andrei, 2026-12-19): what was
-// actually paid in the last 12 months, from every recorded payment
-// whatever its method, including payments of people who later deleted
-// their account. "The last 12 months" runs from the same day a year ago
-// to today, in UTC. Totals are kept per currency and summed in cents.
+// Yearly income on the dashboard (R16; Andrei, 2026-12-19): what was paid
+// in the last 12 months, from every recorded payment whatever its method,
+// including payments of people who later deleted their account. Refunds
+// made in Stripe are not recorded, so they are not taken off.
+//
+// "The last 12 months" runs from the day after the same day a year ago up
+// to today, in UTC, both ends included. Both ends are chosen on purpose: a
+// yearly renewal falls on its anniversary, so starting a day later counts
+// it once, never twice. On 29 February the window starts on 2 March of the
+// year before (Date.UTC rolls 30 February forward), so it stays 365 days.
+// Totals are kept per currency and summed in cents.
 export type IncomeTotal = { currency: string; cents: number; payments: number };
 
 export function incomeSince(now: Date): string {
-  const since = new Date(Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), now.getUTCDate()));
+  const since = new Date(Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), now.getUTCDate() + 1));
   return since.toISOString().slice(0, 10);
 }
 
