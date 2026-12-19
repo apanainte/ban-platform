@@ -33,7 +33,7 @@ Rules for every agent working in this repo: Claude Code, Grok Build, Grok Bot, C
 - **The stack is fixed** (docs/ADR.md, ADR-006). Don't add a framework, a database, a hosted service or a heavy dependency without asking in the pull request first. Prefer what Next.js, Supabase and Stripe already offer.
 - Write a test for every rule in the PRD's findings tables that your change touches.
 - **Requirements and decisions are written once.** A requirement lives only in docs/PRD.md and a decision only in docs/ADR.md; elsewhere, point to them by number (R22, ADR-013). Before adding, changing or removing one, search both files for the same subject and resolve any conflict or duplicate in the same pull request.
-- Keep the UI plain. No design work, logos or styling libraries beyond what the skeleton has.
+- Follow the visual design of docs/ADR.md, ADR-027: the board mock-up, in plain CSS. No styling library or UI kit without asking in the pull request first.
 - Don't contact anyone, sign up for any service, or create accounts on Andrei's behalf. If something needs an account, a key or a person, write it in the pull request.
 - **The online demo** (since D) holds synthetic people and Andrei's test addresses only: never a real BAN member's data. Creating projects inside the accounts Andrei connected, when a milestone asks for it, is not creating an account. Its secrets live in Vercel's and Supabase's settings, never in the repo, a pull request or a chat.
 - Code, comments, commits and docs are in English.

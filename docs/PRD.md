@@ -19,12 +19,12 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R2 | After sending | Built | M2 | R1, R22 | |
 | R3 | Applying twice | Built | M2 | R1, R2 | |
 | R4 | Review queue | Built | M2 | R1, R9, R22 | R27, R29 |
-| R5 | Payment | Built | M3 | R4, R7 | |
-| R6 | Add or extend by hand | Built | M3 | R9, R21 | R26, R27, R28, R31 |
-| R7 | Sign-in | Built | M3 | none | |
-| R8 | Not active | Built | M3 | R7 | |
+| R5 | Payment | Built | M3 | R4, R7 | R43 (proposed) |
+| R6 | Add or extend by hand | Built | M3 | R9, R21 | R26, R27, R28, R31, R44 |
+| R7 | Sign-in | Built | M3 | none | R45 |
+| R8 | Not active | Built | M3 | R7 | R43 (proposed) |
 | R9 | Admins | Built | M2 | none | R42 |
-| R9a | Who gets a sign-in link | Built | M7 | R7 | |
+| R9a | Who gets a sign-in link | Built | M7 | R7 | R45 |
 | R10 | Profile | Built | M4 | R7 | R26, R32, R33 |
 | R11 | Mailing lists | Built | M4 | R7 | R39 (proposed) |
 | R12 | WhatsApp community | Built | M4 | R7 | |
@@ -58,6 +58,9 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R40 | Channels overview for admins | Proposed | Phase 3 | R30, R39 | |
 | R41 | Keep personal data only as long as needed | Proposed | Phase 1 | R13; the board sets the periods | |
 | R42 | Never without an admin | Built | Phase 1, PR 69 | R9, R21 | |
+| R43 | Payment failed: update your card | Proposed | Phase 1b | R5, R14 | |
+| R44 | Cash and waived payments | Agreed | Phase 1b | R6, R21 | |
+| R45 | Sign-in code in the same email | Agreed | Phase 1b | R7, R9a | |
 
 
 ## The problem
@@ -254,7 +257,7 @@ How BAN's current statuses map, for the import (R23):
 
 ## Production requirements
 
-From the board testers' feedback (Andrei's notes, 2026-12-18). Phase 1 (R26 to R33) is **Agreed** (Andrei, 2026-12-18); the rest are **Proposed**, and nobody builds them until Andrei agrees the text. They come in phases, by what each depends on. Phase 1 needs nothing from anyone else. Items that need an API, an account or a board decision are under "Later" below.
+From the board testers' feedback (Andrei's notes, 2026-12-18). Phase 1 (R26 to R33) was **Agreed** (Andrei, 2026-12-18) and is built; in Phase 1b, R44 and R45 are **Agreed** (Andrei, 2026-12-19). The rest are **Proposed**, and nobody builds them until Andrei agrees the text. They come in phases, by what each depends on. Phase 1 needs nothing from anyone else. Items that need an API, an account or a board decision are under "Later" below.
 
 Every requirement that adds personal data also covers the data download and account deletion (R13). The import (R23) does not change: it reads none of the new fields, and imported members fill them in themselves.
 
@@ -263,7 +266,7 @@ Every requirement that adds personal data also covers the data download and acco
 - **R26. First name and surname.** The apply form (R1), Add member (R6), the profile (R10), the admin pages, the CSV exports (R20) and the emails (R22) use a first name and a surname in place of one full name. Existing people are split once by the migration, the last word becoming the surname, and an admin can correct it (Andrei, 2026-12-18). Emails greet by first name. The import (R23) already reads "First names" and "Surname" separately. Replaces the line in R1 that leaves the split out.
   - Done when: an application with first name and surname stores both, admins see "First Surname", the CSV exports have both, my-data has both, and an empty first name or surname is refused.
   - Decided: a first name and a surname are required for everyone (Andrei, 2026-12-19). A person whose old name was one word keeps an empty surname until they next save My Account (R32), which asks for one; an admin can also add it on the member page (R31).
-- **R27. Current location and birthday.** Asked on the apply form and on Add member, shown in the review queue, editable by the member (R32). The import (R23) leaves them empty. Both are required (Andrei, 2026-12-18). Location is a city and a country. The birthday is a day and a month; no year is asked or stored. Nationality is not asked: BAN has no use for it (BAN president, via Andrei, 2026-12-18). The consent text (R1) says why each is kept; for the birthday: "to send you a birthday greeting"; for the location: "so members can find BAN members near them" (wording to confirm with the board). Adds to the fields of R1. The greeting email itself is not a requirement yet.
+- **R27. Current location and birthday.** Asked on the apply form and on Add member, shown in the review queue, editable by the member (R32). The import (R23) leaves them empty. Both are required (Andrei, 2026-12-18). Location is a city and a country. The birthday is a day and a month; no year is asked or stored. Nationality is not asked: BAN has no use for it (BAN president, via Andrei, 2026-12-18). The consent text (R1) says why each is kept; for the birthday: "to send you a birthday greeting"; for the location: "so members can find BAN members near them" (wording to confirm with the board). Adds to the fields of R1. The greeting email itself is not a requirement yet. The board mock-up asks nationality, a full birth date and Instagram; none of them is adopted (Andrei, 2026-12-19; Instagram: R32).
   - Done when: an application without location, day or month is refused, and an impossible date (31 April) too; 29 February is accepted; no year is stored; the fields are shown to admins, in my-data, and cleared when the account is deleted (R13).
 - **R28. Consent on Add member.** Add member (R6) has a required checkbox: "I have this person's written consent to add them." Ticking it writes a consent row naming the admin, and the audit log (R21).
   - Done when: Add member is refused without the tick; with it, the consent row and the audit row exist.
@@ -295,6 +298,24 @@ Every requirement that adds personal data also covers the data download and acco
   - **The board holds database access,** through BAN's role account and the password manager, so recovery never depends on one person (a go-live step in [deploy.md](deploy.md)).
   - Done when: deleting the last admin's role or person fails; the command grants once, says so on a second run, refuses an unknown email, a cancelled and a suspended person, writes an audit row, and can't be called from the website; each with a test.
 
+### Phase 1b: from the board mock-up
+
+What Andrei took from the board mock-up (ADR-027) on 2026-12-19. It comes after Phase 1 and before Phase 2, and needs nothing from anyone else. The mock-up points that were not adopted are noted next to the requirement they keep (R27, Later).
+
+- **R43. Payment failed: update your card** (from the board mock-up's "Payment retrying"; Andrei, 2026-12-19). When a yearly renewal fails, Stripe retries the card for a few weeks while the end date stays where it is (R14, ADR-004). During those retries the member's page says "Your renewal payment failed" and links to the Stripe Customer Portal to update the card, instead of offering a new payment. If a retry succeeds, the end date moves on as for any renewal. Changes R5 and R8 for this case only: while Stripe retries, the member gets the notice and the portal link, not the Renew that R5 and R8 offer today; once Stripe stops retrying, R5 and R8 hold again. No new status and no grace period.
+  - No email of our own: Stripe's failed-payment email to the member is enough (Andrei, 2026-12-19). It must be switched on in Stripe's settings, in test mode now and in BAN's account at go-live.
+  - Done when: a member whose renewal failed and is being retried sees the notice and the portal link, not Renew; after a successful retry the notice is gone and the end date has moved; after the last failed retry they see Renew as today.
+
+- **R44. Cash and waived payments** (from the board mock-up; Andrei, 2026-12-19). Changes R6. On the payments page (R31) an admin can also record a payment **in cash**, for example at an event, or **waive** the fee for a year, for example for an honorary member: a â‚¬0 payment marked "waived by the board". Both need an end date and a note, move the end date like any recorded payment, and take no bank reference. They write the "renewed" or welcome email as R6 says, and are in the audit log (R21). The methods are then bank transfer, cash, waived and manual; manual stays for any other case.
+  - Done when: a cash payment and a waived year each save with their method, note and end date, show on the member page and in the audit log; a waiver without a note is refused; a waived year shows as â‚¬0 on the payments page, the member page and the members table (last payment, R17).
+
+- **R45. Sign-in code in the same email** (from the board mock-up; Andrei, 2026-12-19). Changes R7 and R9a. The sign-in email carries the link and a 6-digit code.
+  - **The link opens a page with a "Sign in" button,** and only the button signs in. Some email systems, often company ones, open every link in an email to check it before the person sees it; with the button, that check uses up neither the link nor the code (Andrei, 2026-12-19).
+  - **The code:** once the member has given their email, the sign-in page also takes the code, so a member who reads the email on another device, or whose link opens in the wrong browser or app, types the code where they want to be signed in. The link and the code are one sign-in: whichever is used first signs in, once, within the link's lifetime, and the other then no longer works.
+  - Every rule of R9a holds for the code too: the page answers the same for any address, and a wrong or expired code gets one answer, "That code is not right or has expired", whatever the address.
+  - At most 5 wrong codes per email in 15 minutes; then that code no longer works and the member asks for a new email. A code stopped by the limit gets the same answer as a wrong one, and an unknown address gets that answer for every code, as fast, so the limit itself shows nothing.
+  - Done when: opening the link without pressing the button signs nobody in and leaves the link and the code working; pressing the button signs in; the code alone signs in; a used, expired or sixth-tried code is refused with the same answer; an unknown address gets the same answer, as fast, for its first and its sixth code; the R9a tests still pass, with the code added.
+
 ### Phase 2: events
 
 Free events only. Paid events wait for BAN's Stripe (Later).
@@ -321,10 +342,12 @@ Depends on Phase 1 (the fields to show) and Phase 2 (a group's meetings are even
 Not numbered until they are specified.
 
 - **Sign-in with LinkedIn or Facebook.** Needs developer apps owned by BAN, and a design that keeps R9a: sign-in accounts never hold a real address. See ADR-013.
-- **New statuses** such as paused or fees due: after the board answers on a grace period ([go-live-decisions.md](go-live-decisions.md), question 1) and says what "paused" means.
+- **New statuses** such as fees due: after the board answers on a grace period ([go-live-decisions.md](go-live-decisions.md), question 1). A failed renewal is covered by R43. **"Paused"**, shown in the board mock-up, is not planned: with a yearly fee a member who takes a break lets the membership end and renews later (Andrei, 2026-12-19). It comes back only if the board asks for it.
 - **BAN's Stripe account, linking Stripe customers and past payments** (R24 and R25, Deferred; text in PR 48), with the move to the real database. Paid events follow.
-- **Connecting the BEST Private Area:** BEST has no known API. Until it has one, the optional link (R1) stays.
-- **Vouching by three members:** each named member gets a link to confirm. Low priority (Andrei, 2026-12-18); needs the directory (R38). WhatsApp messages need the WhatsApp Business API, so email first.
+- **Connecting the BEST Private Area:** BEST has no known API. Until it has one, the optional link (R1) stays. Even with an API, the Private Area only proves someone was in BEST: an admin still reviews every application before payment (ADR-001). The board mock-up's instant join without review is not adopted (Andrei, 2026-12-19).
+- **A @bestalumni.net address for every member, and Google Groups kept in sync automatically** (from the board mock-up): both need admin access to BAN's Google Workspace and a board decision on the existing @bestalumni.net accounts. Until then members use their own addresses and admins update the groups from the to-do lists (R6, R18, ADR-005; Andrei, 2026-12-19).
+- **Card saved when applying, charged on approval** (from the board mock-up): would remove "accepted but never paid", but needs more Stripe work and a saved card can fail by the time it is charged. Later; until then people pay after approval, through the link (R5; Andrei, 2026-12-19).
+- **Vouching by three members:** each named member gets a link to confirm. Low priority (Andrei, 2026-12-18); needs the directory (R38). WhatsApp messages need the WhatsApp Business API, so email first. The board mock-up has it in its first phase; it stays here, and until then the admin decides alone, helped by the answer to "How are you connected?" (R1, R4; Andrei, 2026-12-19).
 - **Dropped: a "Needs you" ticket box** on the dashboard (Andrei, 2026-12-18): hard to build robustly and to extend as automations grow. R40 and the to-do lists (R18) cover it.
 
 ## Milestones
@@ -350,7 +373,7 @@ The MVP was built in these milestones, all merged. Their full plans and "Done wh
 - Syncing the Google Groups automatically.
 - Inviting new BEST alumni to join as soon as they become alumni, only with their consent.
 - A free guest level and a LinkedIn sync. Events are now proposed as R34 to R36.
-- Visual design and logo: the board has a mock-up. Until then the UI stays plain.
+- Visual design: the board mock-up is adopted (Andrei, 2026-12-19; ADR-027). Its screens are rebuilt in steps; where it differs from a requirement here, this file wins until Andrei changes it.
 - Going live: BAN's Stripe account and live mode, domain and hosting. The sign-in fix (M7) is built.
 - A note for the BAN board on where the platform stands and what it must decide: [docs/go-live-decisions.md](go-live-decisions.md). The technical steps to go live are in [docs/deploy.md](deploy.md), "Going live".
 
