@@ -42,6 +42,8 @@ test("MT-08: admin menu, dashboard counts, members list and the CSV", async ({ a
     await expect(admin.getByText(new RegExp(`^${count} (person|people)`))).toBeVisible();
   }
   await admin.goto("/admin/dashboard");
+  await expect(admin.getByRole("heading", { name: "Income in the last 12 months" })).toBeVisible();
+  await expect(admin.locator("li.stat").first()).toContainText(/€[\d,]+\.\d{2} from \d+ payments?/);
   await admin.getByRole("link", { name: /^Applications to review: \d+$/ }).click();
   await expect(admin).toHaveURL(/\/admin$/);
 
@@ -67,6 +69,7 @@ test("MT-08: admin menu, dashboard counts, members list and the CSV", async ({ a
 
   // 50 a page, page 2, and a row opens that person's page.
   await admin.goto("/admin/members?state=all");
+  await expect(admin.locator("thead th")).toHaveText(["Name", "Emails", "Local groups", "End date", "State"]);
   await expect(admin.locator("tbody tr")).toHaveCount(50);
   await admin.getByRole("link", { name: "Next 50" }).click();
   await expect(admin.getByText(/page 2 of \d+/)).toBeVisible();

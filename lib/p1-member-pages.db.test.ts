@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { loadIncome } from "./admin-dashboard";
 import { loadMemberDetails, loadPayments } from "./admin-member-page";
 import { addMember, loadPerson, recordPayment, setName } from "./admin-membership";
 import { addMemberConsentStatement, addMemberConsentVersion } from "./messages";
@@ -128,6 +129,26 @@ describe("member page, payments page and name correction (Phase 1)", () => {
       .eq("target_person_id", member)
       .eq("action", "record_payment");
     expect(audit).toHaveLength(1);
+  });
+
+  it("counts that payment in the yearly income, which only an admin sees in full (R16)", async () => {
+    const day = new Date("2026-12-19T12:00:00.000Z");
+    // A member reads only their own payments, so their total is that one.
+    expect(await loadIncome(memberSession, day)).toEqual([{ currency: "EUR", cents: 1000, payments: 1 }]);
+    expect(await loadIncome(memberSession, new Date("2026-11-30T12:00:00.000Z"))).toEqual([]);
+    expect(await loadIncome(memberSession, new Date("2026-12-01T12:00:00.000Z"))).toEqual([
+      { currency: "EUR", cents: 1000, payments: 1 },
+    ]);
+    expect(await loadIncome(memberSession, new Date("2027-11-30T12:00:00.000Z"))).toEqual([
+      { currency: "EUR", cents: 1000, payments: 1 },
+    ]);
+    // On the anniversary the payment of a year ago is out: a renewal that
+    // day would be the only one counted.
+    expect(await loadIncome(memberSession, new Date("2027-12-01T12:00:00.000Z"))).toEqual([]);
+    const all = await loadIncome(adminSession, day);
+    const euros = all.find((total) => total.currency === "EUR");
+    expect(euros?.cents).toBeGreaterThanOrEqual(1000);
+    expect(euros?.payments).toBeGreaterThanOrEqual(1);
   });
 
   it("adds a member only with the consent box, and records who ticked it (R28)", async () => {

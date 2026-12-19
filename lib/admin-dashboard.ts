@@ -116,3 +116,63 @@ function byDateThenName(aAt: Date, bAt: Date, a: MemberRow, b: MemberRow): numbe
   const byTime = aAt.getTime() - bAt.getTime();
   return byTime || a.fullName.localeCompare(b.fullName, "en") || a.id.localeCompare(b.id);
 }
+
+// Yearly income on the dashboard (R16; Andrei, 2026-12-19): what was paid
+// in the last 12 months, from every recorded payment whatever its method,
+// including payments of people who later deleted their account. Refunds
+// made in Stripe are not recorded, so they are not taken off.
+//
+// "The last 12 months" runs from the day after the same day a year ago up
+// to today, in UTC, both ends included. Both ends are chosen on purpose: a
+// yearly renewal falls on its anniversary, so starting a day later counts
+// it once, never twice. On 29 February the window starts on 2 March of the
+// year before (Date.UTC rolls 30 February forward), so it stays 365 days.
+// Totals are kept per currency and summed in cents.
+export type IncomeTotal = { currency: string; cents: number; payments: number };
+
+export function incomeSince(now: Date): string {
+  const since = new Date(Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), now.getUTCDate() + 1));
+  return since.toISOString().slice(0, 10);
+}
+
+export function sumIncome(rows: readonly { amount: number | string; currency: string }[]): IncomeTotal[] {
+  const totals = new Map<string, IncomeTotal>();
+  for (const row of rows) {
+    const total = totals.get(row.currency) ?? { currency: row.currency, cents: 0, payments: 0 };
+    total.cents += Math.round(Number(row.amount) * 100);
+    total.payments += 1;
+    totals.set(row.currency, total);
+  }
+  // EUR, the membership currency, first; any other after it by code.
+  return [...totals.values()].sort((a, b) =>
+    a.currency === b.currency ? 0 : a.currency === "EUR" ? -1 : b.currency === "EUR" ? 1 : a.currency.localeCompare(b.currency),
+  );
+}
+
+const incomePageSize = 1000;
+
+export async function loadIncome(supabase: SupabaseClient, now: Date): Promise<IncomeTotal[]> {
+  const since = incomeSince(now);
+  const today = now.toISOString().slice(0, 10);
+  const rows: { amount: number | string; currency: string }[] = [];
+  for (let from = 0; ; from += incomePageSize) {
+    const { data, error } = await supabase
+      .from("payments")
+      .select("amount, currency")
+      .gte("paid_on", since)
+      .lte("paid_on", today)
+      .order("id")
+      .range(from, from + incomePageSize - 1);
+    if (error) {
+      throw error;
+    }
+    rows.push(...(data ?? []));
+    if ((data ?? []).length < incomePageSize) {
+      return sumIncome(rows);
+    }
+  }
+}
+
+export function formatMoney(total: IncomeTotal): string {
+  return new Intl.NumberFormat("en-GB", { style: "currency", currency: total.currency }).format(total.cents / 100);
+}
