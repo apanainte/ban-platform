@@ -1,0 +1,32 @@
+import { expect, test } from "./fixtures";
+import { accept, applicant, apply, applicationCard, expectOutbox, reject } from "./helpers";
+
+// MT-03 (R4).
+test("MT-03: the admin sees every field, accepts one and rejects another", async ({ page, admin }) => {
+  const person = applicant("mt03");
+  await apply(page, person);
+
+  await admin.goto("/admin");
+  const card = applicationCard(admin, person.email);
+  await expect(card.getByRole("heading", { name: `${person.firstName} ${person.surname}` })).toBeVisible();
+  await expect(card).toContainText(`Email: ${person.email}`);
+  await expect(card).toContainText("Lives in: Valencia, Spain");
+  await expect(card).toContainText("Birthday: 12 May");
+  await expect(card).toContainText("WhatsApp: +34600000042");
+  await expect(card).toContainText("BEST alumnus: Yes");
+  await expect(card).toContainText("Local groups: Lisbon");
+  await expect(card).toContainText("Comments: Synthetic end-to-end test.");
+  const linkedin = card.getByRole("link", { name: person.linkedinUrl });
+  await expect(linkedin).toHaveAttribute("href", person.linkedinUrl ?? "");
+
+  await accept(admin, person.email);
+  const accepted = await expectOutbox(person.email, "accepted");
+  expect(accepted.body).toContain("http://127.0.0.1:3000/");
+
+  const other = applicant("mt03-reject");
+  await apply(page, other);
+  const reason = "Synthetic reason that only admins may read";
+  await reject(admin, other.email, reason);
+  const rejected = await expectOutbox(other.email, "rejected");
+  expect(rejected.body).not.toContain(reason);
+});

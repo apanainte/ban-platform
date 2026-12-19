@@ -1,4 +1,4 @@
-# Dependency updates (docs/ADR.md, ADR-024).
+# Dependency updates (docs/ADR.md, ADR-026).
 # Weekly, grouped, few pull requests. Security updates are switched on
 # in the repo settings and are not limited by this file.
 version: 2
