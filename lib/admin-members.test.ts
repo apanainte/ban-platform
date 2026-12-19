@@ -4,8 +4,10 @@ import {
   activeMemberHeader,
   activeMemberRows,
   activeMembersFileName,
+  countByState,
   filterMembers,
   loadMembers,
+  membersHref,
   pageOf,
   parseMemberQuery,
   stateLabels,
@@ -77,6 +79,39 @@ describe("filterMembers", () => {
       "Dita",
     ]);
     expect(rows.map((row) => row.id)).toEqual(["c", "b", "a"]);
+  });
+});
+
+describe("countByState (state chips)", () => {
+  it("counts every state, all included, among the people the search matches", () => {
+    const counts = countByState([ana, bea, cio], "");
+    expect(counts).toEqual({
+      all: 3,
+      applied: 0,
+      accepted: 1,
+      rejected: 0,
+      active: 1,
+      expired: 1,
+      suspended: 0,
+      cancelled: 0,
+    });
+    expect(countByState([ana, bea, cio], "example.com")).toMatchObject({ all: 2, active: 1, accepted: 1, expired: 0 });
+  });
+
+  it("gives each chip the number its list shows", () => {
+    const members = [ana, bea, cio];
+    const counts = countByState(members, "");
+    for (const state of ["active", "expired", "accepted"] as const) {
+      expect(filterMembers(members, { q: "", state, sort: "soonest" })).toHaveLength(counts[state]);
+    }
+  });
+});
+
+describe("membersHref", () => {
+  it("keeps the search and sort, and adds the page only after page 1", () => {
+    const query = { q: "ana", state: "active" as const, sort: "latest" as const };
+    expect(membersHref(query)).toBe("/admin/members?q=ana&state=active&sort=latest");
+    expect(membersHref(query, 2)).toBe("/admin/members?q=ana&state=active&sort=latest&page=2");
   });
 });
 

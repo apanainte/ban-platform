@@ -3,6 +3,7 @@ import { expect, test } from "./fixtures";
 // MT-08 (R16, R17, R20, R29, R30).
 test("MT-08: admin menu, dashboard counts, members list and the CSV", async ({ admin }) => {
   const menu = admin.getByRole("navigation", { name: "Admin" });
+  const filters = admin.getByRole("navigation", { name: "Filter by state" });
   const pages = [
     [/^Dashboard$/, /\/admin\/dashboard$/],
     [/^Applications( \d+ to review)?$/, /\/admin$/],
@@ -35,24 +36,30 @@ test("MT-08: admin menu, dashboard counts, members list and the CSV", async ({ a
     const count = Number((await link.textContent())?.match(/(\d+)$/)?.[1]);
     await link.click();
     await expect(admin).toHaveURL(new RegExp(`state=${state}`));
-    await expect(admin.getByLabel("State")).toHaveValue(state);
+    const chip = filters.locator('[aria-current="page"]');
+    await expect(chip).toHaveAttribute("href", new RegExp(`state=${state}`));
+    await expect(chip.locator(".count")).toHaveText(String(count));
     await expect(admin.getByText(new RegExp(`^${count} (person|people)`))).toBeVisible();
   }
   await admin.goto("/admin/dashboard");
   await admin.getByRole("link", { name: /^Applications to review: \d+$/ }).click();
   await expect(admin).toHaveURL(/\/admin$/);
 
-  // Filter by each state with the board words.
+  // Filter by each state chip, with the board words: the list shows the
+  // chip's number, and a search keeps the chosen state.
   await admin.goto("/admin/members");
-  const states = await admin.getByLabel("State").locator("option").evaluateAll((options) =>
-    options.map((option) => (option as HTMLOptionElement).value),
-  );
-  for (const state of states) {
-    await admin.getByLabel("State").selectOption(state);
-    await admin.getByRole("button", { name: "Show" }).click();
-    await expect(admin).toHaveURL(new RegExp(`state=${state}`));
-    await expect(admin.getByText(/^\d+ (person|people)/)).toBeVisible();
+  await expect(filters.getByRole("link")).toHaveCount(8);
+  for (let index = 0; index < 8; index += 1) {
+    const chip = filters.getByRole("link").nth(index);
+    const count = Number(await chip.locator(".count").textContent());
+    await chip.click();
+    await expect(filters.getByRole("link").nth(index)).toHaveAttribute("aria-current", "page");
+    await expect(admin.getByText(new RegExp(`^${count} (person|people)`))).toBeVisible();
   }
+  await filters.getByRole("link", { name: /^active/ }).click();
+  await admin.getByLabel("Name or email").fill("example.com");
+  await admin.getByRole("button", { name: "Show" }).click();
+  await expect(admin).toHaveURL(/state=active/);
 
   // 50 a page, page 2, and a row opens that person's page.
   await admin.goto("/admin/members?state=all");
@@ -65,6 +72,13 @@ test("MT-08: admin menu, dashboard counts, members list and the CSV", async ({ a
   await expect(admin).toHaveURL(/\/admin\/members\/[0-9a-f-]{36}$/);
   await expect(admin.getByRole("heading", { level: 1 })).toHaveText(name);
   await expect(menu).toBeVisible();
+  // The member page and the payments page are two tabs.
+  const tabs = admin.getByRole("navigation", { name: "Member" });
+  await expect(tabs.getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("link", { name: "Payments" }).click();
+  await expect(admin).toHaveURL(/\/admin\/members\/[0-9a-f-]{36}\/payments$/);
+  await expect(tabs.getByRole("link", { name: "Payments" })).toHaveAttribute("aria-current", "page");
+  await expect(admin.getByRole("heading", { level: 1 })).toHaveText(name);
 
   // The active members CSV, with first name and surname.
   const csv = await admin.request.get("/admin/members/active.csv");

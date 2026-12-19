@@ -39,10 +39,10 @@ test("MT-09: Add member needs consent; name and payment show on the member page 
   await expect(admin.getByText("The name is saved.")).toBeVisible();
   await expect(admin.getByRole("heading", { level: 1 })).toHaveText("Synthetic Tester Corrected");
 
-  // No payment form on the member page; record a bank transfer on the payments page.
+  // No payment form on the Profile tab; record a bank transfer on the Payments tab.
   await expect(admin.getByRole("button", { name: "Record the payment" })).toHaveCount(0);
   await expect(admin.getByLabel("Amount")).toHaveCount(0);
-  await admin.getByRole("link", { name: "Record a payment or set the end date" }).click();
+  await admin.getByRole("navigation", { name: "Member" }).getByRole("link", { name: "Payments" }).click();
   await admin.getByLabel("Amount", { exact: true }).fill("10");
   await admin.getByLabel("Date paid", { exact: true }).fill(isoDate(0));
   await admin.getByLabel("Bank reference", { exact: true }).fill("SYNTHETIC-REF-09");
@@ -53,7 +53,7 @@ test("MT-09: Add member needs consent; name and payment show on the member page 
   await admin.getByRole("button", { name: "Record the payment" }).click();
   await expect(admin.getByText("The payment is recorded.")).toBeVisible();
 
-  await admin.goto(memberUrl);
+  await admin.goto(`${memberUrl}/payments`);
   await expect(admin.locator("table").first()).toContainText("10");
   await expect(admin.locator("table").first()).toContainText(/Bank transfer/i);
 

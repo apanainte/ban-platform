@@ -38,8 +38,8 @@ Which tests check each Built or Agreed requirement in [PRD.md](PRD.md), and the 
 | R27 | Required, impossible date refused, 29 Feb kept, no year, in my-data, cleared on delete | `location-birthday.test.ts`, `m3.db.test.ts`, `m4-my-data.db.test.ts` | MT-01 | Full |
 | R28 | Add member refused without the tick, consent and audit rows | `p1-member-pages.db.test.ts` | MT-09 | Full |
 | R29 | Menu order, every link exists, the current page marked, the number beside Applications is the queue's | `admin-menu.test.ts`, `m2.db.test.ts` | MT-08 | Partly |
-| R30 | Filter by state with board words, 50 a page | `admin-members.test.ts` | MT-08 | Partly |
-| R31 | Payment on payments page shows on member page, audited | `p1-member-pages.db.test.ts` | MT-09 | Partly |
+| R30 | Filter chips by state with board words and counts, 50 a page | `admin-members.test.ts` | MT-08 | Partly |
+| R31 | Payment on the Payments tab shows in its history, audited; Profile and Payments tabs | `p1-member-pages.db.test.ts` | MT-09 | Partly |
 | R32 | Fields validated, saved, in my-data | `member-area.test.ts`, `m4.db.test.ts`, `m4-my-data.db.test.ts` | MT-06 | Partly |
 | R33 | Signs in only after the link, 24 h, one use, same answer for a taken address | `add-email.test.ts`, `p1-add-email.db.test.ts` | MT-11 | Full |
 | R42 | Last admin kept (role and person), command grants once, refuses unknown, cancelled and suspended, audit row, not callable from the website | `r42-admins.db.test.ts`, `admin-grant.test.ts` | | Full |
@@ -55,7 +55,7 @@ The end-to-end tests check each gap below that names a manual case (MT-xx), but 
 - **R16, R29, R30:** the counts link to the right filter, every admin page shows the menu, and a row opens its member page: by hand only (MT-08).
 - **R21:** the audit page (`/admin/activity/audit`) itself has no test (MT-10).
 - **R22:** the outbox page that admins read has no test (MT-01).
-- **R31:** "an email address never appears in an admin URL" and "the member page has no payment form" have no test (MT-09).
+- **R31:** "an email address never appears in an admin URL" and "the Profile tab has no payment form" are checked by hand only (MT-09).
 - **R32:** "shows after a reload" is checked only by hand (MT-06).
 
 ## Manual cases
