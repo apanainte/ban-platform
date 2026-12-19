@@ -1,25 +1,22 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { loadMemberDetails, loadPayments, type MemberDetails } from "@/lib/admin-member-page";
+import { loadMemberDetails, type MemberDetails } from "@/lib/admin-member-page";
 import { loadPerson, type AdminPerson } from "@/lib/admin-membership";
 import { loadPersonGroups, type PersonGroups } from "@/lib/admin-todo";
-import { formatUtcDate } from "@/lib/messages";
 import { requireAdminPage } from "@/lib/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { setInCommunityAction, setInGroupAction } from "../../todo/actions";
 import { reactivateAction, setNameAction, suspendAction } from "../actions";
 import { Notice } from "../notice";
-import { StateChip } from "../state-chip";
-import { PaymentsTable } from "./payments-table";
+import { MemberHead } from "./member-head";
 
 type Params = Promise<{ id: string }>;
 type Search = Promise<{ error?: string; saved?: string }>;
 
-// One person, opened from the members list (R31). All editing of a person
-// happens here, except payments and the end date, which are on the
-// payments page.
+// One person, opened from the members list (R31): the Profile tab. All
+// editing of a person happens here, except payments and the end date,
+// which are on the Payments tab.
 export default function MemberPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   return (
     <main>
@@ -40,24 +37,16 @@ async function Member({ params, searchParams }: { params: Params; searchParams: 
   if (!person || !details) {
     notFound();
   }
-  const [groups, payments] = await Promise.all([loadPersonGroups(supabase, id), loadPayments(supabase, id)]);
+  const groups = await loadPersonGroups(supabase, id);
 
   return (
     <>
-      <p>
-        <Link href="/admin/members">Members</Link>
-      </p>
-      <h1>{person.fullName}</h1>
+      <MemberHead person={person} memberNumber={details.memberNumber} current="Profile" />
       <Notice error={error} saved={saved} active={person.state === "active"} />
       <Details person={person} details={details} />
       <NameForm personId={id} details={details} />
-      <h2>Payments</h2>
-      <PaymentsTable payments={payments} />
-      <p>
-        <Link href={`/admin/members/${id}/payments`}>Record a payment or set the end date</Link>
-      </p>
-      <SuspendForms person={person} />
       <GroupTicks personId={id} groups={groups} />
+      <SuspendForms person={person} />
     </>
   );
 }
@@ -65,13 +54,6 @@ async function Member({ params, searchParams }: { params: Params; searchParams: 
 function Details({ person, details }: { person: AdminPerson; details: MemberDetails }) {
   return (
     <dl>
-      <dt>State</dt>
-      <dd>
-        <StateChip state={person.state} />
-        {person.endsAt ? `, end date ${formatUtcDate(person.endsAt)}` : ""}
-      </dd>
-      <dt>Member number</dt>
-      <dd>{details.memberNumber ?? "none"}</dd>
       <dt>Emails</dt>
       <dd>{person.emails.join(", ") || "none"}</dd>
       <dt>WhatsApp</dt>

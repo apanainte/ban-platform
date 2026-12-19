@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { LocationBirthdayFields } from "@/app/location-birthday-fields";
@@ -6,7 +7,8 @@ import { requireAdminPage } from "@/lib/require-admin";
 import { addMemberAction } from "../actions";
 import { Notice } from "../notice";
 
-// Add a member who never applied (R6), opened from the members list.
+// Add a member who never applied (R6), opened from the members list. The
+// title and words follow the board mock-up.
 export default function NewMemberPage({
   searchParams,
 }: {
@@ -14,7 +16,14 @@ export default function NewMemberPage({
 }) {
   return (
     <main>
-      <h1>Add a member who never applied</h1>
+      <p>
+        <Link href="/admin/members">← Members</Link>
+      </p>
+      <h1>Add a member</h1>
+      <p>
+        For someone who didn&apos;t apply online, for example who paid by bank transfer or at an
+        event. They get the welcome email.
+      </p>
       <Suspense fallback={<p>Loading…</p>}>
         <AddMember searchParams={searchParams} />
       </Suspense>

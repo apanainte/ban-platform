@@ -45,8 +45,8 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R27 | Location and birthday | Built | Phase 1, PR 57, PR 61 | none | |
 | R28 | Consent on Add member | Built | Phase 1, PR 60 | R6 | |
 | R29 | Admin side menu | Built | Phase 1, PR 58; mock-up menu, step 3 | none | |
-| R30 | Members list with pages and a page per member | Built | Phase 1, PR 60 | R17, R29 | |
-| R31 | Member page and payments page | Built | Phase 1, PR 59 | R30 | |
+| R30 | Members list with pages and a page per member | Built | Phase 1, PR 60; state chips, mock-up step 4 | R17, R29 | |
+| R31 | Member page and payments page | Built | Phase 1, PR 59; tabs, mock-up step 4 | R30 | |
 | R32 | My Account | Built | Phase 1, PR 61 | R10 | |
 | R33 | Add an email | Built | Phase 1, PR 62 | R32 | |
 | R34 | Events for admins | Proposed | Phase 2 | R29 | |
@@ -273,11 +273,11 @@ Every requirement that adds personal data also covers the data download and acco
   - Done when: Add member is refused without the tick; with it, the consent row and the audit row exist.
 - **R29. Admin side menu.** The admin pages share one menu on the left: Dashboard, with the to-do lists (R16, R18); Applications (the review queue, R4), with the number waiting; Members; and Activity, whose two tabs are the outbox (R22) and the audit log (R21). The current page is marked. Events joins it in Phase 2. The old addresses of To do, Outbox and Audit lead to their new place. (Menu of the board mock-up, Andrei, 2026-12-19; it replaces To do, Outbox and Audit as menu items.)
   - Done when: every admin page shows the menu with its own item marked, each link opens its page, the number beside Applications is the number in the review queue, and the old addresses redirect.
-- **R30. Members list.** The members table (R17) gets a filter by status, with the board's words next to the platform's (`accepted` is "payment pending", Andrei, 2026-12-18), and shows 50 people a page. It stays a list: each row opens the member's page (R31), where all editing happens.
-  - Done when: each filter returns only people in that state; with 500 synthetic people the list loads 50 at a time; a row opens that person's page.
+- **R30. Members list.** The members table (R17) gets a filter by status, with the board's words next to the platform's (`accepted` is "payment pending", Andrei, 2026-12-18), and shows 50 people a page. The filter is a row of chips above the list, one per state plus All, each with the number of people it lists; the search keeps the chosen state (board mock-up, Andrei, 2026-12-19). It stays a list: each row opens the member's page (R31), where all editing happens.
+  - Done when: each filter returns only people in that state, and its chip shows that number; with 500 synthetic people the list loads 50 at a time; a row opens that person's page.
   - "Paused" and other new statuses wait for the board (see Later; Andrei, 2026-12-18).
-- **R31. Member page and payments page.** Each person has a page at `/admin/members/<id>`, opened from the members list: details, emails, local groups, the group and community ticks (R18), suspend and reactivate (R19). Recording a payment and setting the end date (R6) move to `/admin/members/<id>/payments`. The search by email on `/admin/people` is replaced by these pages.
-  - Done when: a payment recorded on the payments page shows on the member page and in the audit log; the member page has no payment form; an email address never appears in an admin URL.
+- **R31. Member page and payments page.** Each person has a page at `/admin/members/<id>`, opened from the members list: details, emails, local groups, the group and community ticks (R18), suspend and reactivate (R19). Recording a payment and setting the end date (R6) move to `/admin/members/<id>/payments`. The search by email on `/admin/people` is replaced by these pages. As in the board mock-up (Andrei, 2026-12-19), both pages share a top with the name, member number, end date and state, and are two tabs: Profile (the member page) and Payments (the payment history and the two forms).
+  - Done when: a payment recorded on the Payments tab shows in its payment history and in the audit log; the Profile tab has no payment form; an email address never appears in an admin URL.
 - **R32. My Account.** A button at the top right, with the member's first name, opens My Account. It replaces the Profile page (R10) and adds: location and birthday (R27), a LinkedIn profile URL and the BEST Private Area link, all editable. No Instagram URL: no requirement uses it (data minimisation, Andrei, 2026-12-18). The membership, its end date and the payments stay on the Membership page.
   - Done when: each field saves and shows after a reload, and appears in my-data (R13).
 - **R33. Add an email.** A member adds an email in My Account. It can sign in only after the member opens a link sent to that address, valid for 24 hours. Replaces the R10 rule that a member can't add an email, which held only because the platform sent no email then.

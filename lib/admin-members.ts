@@ -188,6 +188,34 @@ export function filterMembers(
     .sort((a, b) => compareMembers(a, b, query.sort));
 }
 
+// The state chips above the members list (R30, mock-up step 4): how many
+// people match the search in each state, so a chip shows what clicking it
+// will list.
+export function countByState(
+  members: readonly MemberRow[],
+  q: string,
+): Record<MemberStateFilter, number> {
+  const counts = Object.fromEntries(memberStates.map((state) => [state, 0])) as Record<
+    MemberStateFilter,
+    number
+  >;
+  for (const member of filterMembers(members, { q, state: "all", sort: "soonest" })) {
+    counts.all += 1;
+    counts[member.state] += 1;
+  }
+  return counts;
+}
+
+// A link to the members list, keeping the search and sort; page 1 unless
+// a page is given.
+export function membersHref(query: Omit<MemberQuery, "page">, page = 1): string {
+  const params = new URLSearchParams({ q: query.q, state: query.state, sort: query.sort });
+  if (page > 1) {
+    params.set("page", String(page));
+  }
+  return `/admin/members?${params}`;
+}
+
 export function activeMemberRows(members: readonly MemberRow[]): string[][] {
   return members
     .filter((member) => member.state === "active")

@@ -2,14 +2,17 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import {
+  countByState,
   filterMembers,
   loadMembers,
   memberStates,
+  membersHref,
   pageOf,
   parseMemberQuery,
   stateLabels,
   type MemberQuery,
   type MemberRow,
+  type MemberStateFilter,
 } from "@/lib/admin-members";
 import { formatUtcDate } from "@/lib/messages";
 import { requireAdminPage } from "@/lib/require-admin";
@@ -23,13 +26,17 @@ export default function MembersPage({
 }) {
   return (
     <main>
-      <h1>Members</h1>
-      <p>
-        <Link href="/admin/members/new">Add a member who never applied</Link>
-      </p>
-      <p>
-        <a href="/admin/members/active.csv">Active members CSV</a>
-      </p>
+      <div className="page-head">
+        <h1>Members</h1>
+        <p className="actions">
+          <a className="button secondary" href="/admin/members/active.csv">
+            Active members CSV
+          </a>
+          <Link className="button" href="/admin/members/new">
+            Add a member
+          </Link>
+        </p>
+      </div>
       <Suspense fallback={<p>Loading members…</p>}>
         <Members searchParams={searchParams} />
       </Suspense>
@@ -52,23 +59,12 @@ async function Members({
 
   return (
     <>
-      <form method="get" key={`${query.q}\0${query.state}\0${query.sort}`}>
+      <StateChips query={query} counts={countByState(members, query.q)} />
+      <form method="get" className="inline" key={`${query.q}\0${query.state}\0${query.sort}`}>
+        <input type="hidden" name="state" value={query.state} />
         <label>
           Name or email
           <input name="q" type="search" defaultValue={query.q} />
-        </label>
-        <label>
-          State
-          <select name="state" defaultValue={query.state}>
-            <option value="all">All</option>
-            {memberStates
-              .filter((state) => state !== "all")
-              .map((state) => (
-                <option key={state} value={state}>
-                  {stateLabels[state]}
-                </option>
-              ))}
-          </select>
         </label>
         <label>
           Sort
@@ -138,12 +134,30 @@ async function Members({
   );
 }
 
+// R30: one chip per state, with the board's words and how many people
+// match the search; the chip of the list shown is marked.
+function StateChips({ query, counts }: { query: MemberQuery; counts: Record<MemberStateFilter, number> }) {
+  return (
+    <nav aria-label="Filter by state" className="filters">
+      {memberStates.map((state) => (
+        <Link
+          key={state}
+          href={membersHref({ ...query, state })}
+          aria-current={state === query.state ? "page" : undefined}
+        >
+          {state === "all" ? "All" : stateLabels[state]} <span className="count">{counts[state]}</span>
+          <span className="visually-hidden">{counts[state] === 1 ? " person" : " people"}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 function PageLinks({ query, page, pages }: { query: MemberQuery; page: number; pages: number }) {
   if (pages <= 1) {
     return null;
   }
-  const href = (to: number) =>
-    `/admin/members?${new URLSearchParams({ q: query.q, state: query.state, sort: query.sort, page: String(to) })}`;
+  const href = (to: number) => membersHref(query, to);
   return (
     <nav>
       {page > 1 ? <Link href={href(page - 1)}>Previous 50</Link> : null}

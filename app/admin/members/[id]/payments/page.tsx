@@ -1,22 +1,20 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { loadPayments } from "@/lib/admin-member-page";
+import { loadMemberDetails, loadPayments } from "@/lib/admin-member-page";
 import { loadPerson } from "@/lib/admin-membership";
-import { formatUtcDate } from "@/lib/messages";
 import { requireAdminPage } from "@/lib/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { recordPaymentAction, setEndDateAction } from "../../actions";
 import { Notice } from "../../notice";
-import { StateChip } from "../../state-chip";
+import { MemberHead } from "../member-head";
 import { PaymentsTable } from "../payments-table";
 
 type Params = Promise<{ id: string }>;
 type Search = Promise<{ error?: string; saved?: string }>;
 
-// Recording a payment and setting the end date (R6), moved off the member
-// page (R31).
+// A member's Payments tab (R31): the payment history, recording a payment
+// and setting the end date (R6).
 export default function MemberPaymentsPage({
   params,
   searchParams,
@@ -39,8 +37,8 @@ async function MemberPayments({ params, searchParams }: { params: Params; search
   const { id } = await params;
   const { error, saved } = await searchParams;
   const supabase = await createSupabaseServerClient();
-  const person = await loadPerson(supabase, id);
-  if (!person) {
+  const [person, details] = await Promise.all([loadPerson(supabase, id), loadMemberDetails(supabase, id)]);
+  if (!person || !details) {
     notFound();
   }
   const payments = await loadPayments(supabase, id);
@@ -48,15 +46,9 @@ async function MemberPayments({ params, searchParams }: { params: Params; search
 
   return (
     <>
-      <p>
-        <Link href={`/admin/members/${id}`}>Back to {person.fullName}</Link>
-      </p>
-      <h1>Payments: {person.fullName}</h1>
+      <MemberHead person={person} memberNumber={details.memberNumber} current="Payments" />
       <Notice error={error} saved={saved} />
-      <p>
-        State: <StateChip state={person.state} />
-        {person.endsAt ? `, end date ${formatUtcDate(person.endsAt)}` : ""}
-      </p>
+      <h2>Payment history</h2>
       <PaymentsTable payments={payments} />
 
       <h2>Record a payment</h2>
