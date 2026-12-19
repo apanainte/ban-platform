@@ -350,7 +350,7 @@ The MVP was built in these milestones, all merged. Their full plans and "Done wh
 - Syncing the Google Groups automatically.
 - Inviting new BEST alumni to join as soon as they become alumni, only with their consent.
 - A free guest level and a LinkedIn sync. Events are now proposed as R34 to R36.
-- Visual design and logo: the board has a mock-up. Until then the UI stays plain.
+- Visual design: the board mock-up is adopted (Andrei, 2026-12-19; ADR-027). Its screens are rebuilt in steps; where it differs from a requirement here, this file wins until Andrei changes it.
 - Going live: BAN's Stripe account and live mode, domain and hosting. The sign-in fix (M7) is built.
 - A note for the BAN board on where the platform stands and what it must decide: [docs/go-live-decisions.md](go-live-decisions.md). The technical steps to go live are in [docs/deploy.md](deploy.md), "Going live".
 

@@ -37,6 +37,7 @@ The decisions behind the platform, MVP and production. The stack, the environmen
 | ADR-020 | Privacy enforced in the database | Proposed | R37, R38 |
 | ADR-021 | Hosting and backups for production | Proposed | go-live |
 | ADR-023 | A daily database job deletes what is kept too long | Proposed | R41 |
+| ADR-027 | The board mock-up sets the visual design, in plain CSS | Accepted | all pages |
 
 ## Accepted decisions
 
@@ -218,6 +219,13 @@ Proposed, 2026-12-18. For R41.
 - **Options:** a daily job inside the database (Supabase's `pg_cron`); a scheduled GitHub Actions workflow calling a function, as in ADR-022; an admin button.
 - **Proposal:** `pg_cron` runs one `security definer` function each night, which reuses the account deletion code (ADR-014) and the periods R41 sets. It needs no secret outside the database and runs wherever the database runs.
 - **Trade-off:** `pg_cron` must be turned on in each Supabase project, and the job is tested only on the local stack; an admin button would forget to run.
+
+### ADR-027. The board mock-up sets the visual design, in plain CSS
+
+Accepted, Andrei, 2026-12-19. For every page.
+- **Why:** the board has a mock-up of the members area in BEST's colours ("BAN members area – redesign demo", by Marco, December 2026), and the plain pages of the MVP look unfinished to members and testers.
+- **Decision:** the mock-up is the design reference: its colours, fonts, spacing, cards, buttons, status chips and page layout. It is rebuilt in our own pages, not copied: the mock-up is a simulated prototype. Styles live in plain CSS (`app/globals.css`), with no styling library. The fonts (Hanken Grotesk, Bricolage Grotesque) are served from our own site with `next/font`, so no visitor's browser calls Google. Text keeps readable contrast (WCAG AA). The BAN logo is used once the board provides the file. Where the mock-up differs from a requirement, the PRD wins until Andrei changes it; the differences are listed in the merge plan.
+- **Trade-off:** one look across the platform that the board recognises, at the cost of CSS to maintain and end-to-end tests to update when labels move; no component library means every component is written by hand.
 
 ## System reference
 
