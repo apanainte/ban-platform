@@ -324,6 +324,22 @@ td {
   max-width: 18rem;
 }
 
+/* A table with few columns fills the page and wraps its cells; it scrolls
+   only on a narrow screen. */
+.scroll > table.fits {
+  width: 100%;
+  min-width: 40rem;
+}
+
+table.fits .chip {
+  white-space: normal;
+}
+
+/* A name or a date stays on one line. */
+table.fits td.nowrap {
+  white-space: nowrap;
+}
+
 th {
   color: var(--muted);
   font-size: 13px;
@@ -453,7 +469,8 @@ ul.stats {
   list-style: none;
 }
 
-ul.stats a {
+ul.stats a,
+ul.stats li.stat {
   display: block;
   height: 100%;
   padding: 1rem 1.1rem;
@@ -461,6 +478,12 @@ ul.stats a {
   border-radius: 14px;
   font-weight: 600;
   text-decoration: none;
+}
+
+ul.stats li.stat strong {
+  display: block;
+  font-family: var(--heading);
+  font-size: 24px;
 }
 
 ul.stats a:hover {

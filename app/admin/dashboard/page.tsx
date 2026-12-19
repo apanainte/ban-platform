@@ -1,7 +1,14 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
-import { buildDashboard, loadLeftEvents, monthStartUtc } from "@/lib/admin-dashboard";
+import {
+  buildDashboard,
+  formatMoney,
+  incomeSince,
+  loadIncome,
+  loadLeftEvents,
+  monthStartUtc,
+} from "@/lib/admin-dashboard";
 import { loadMembers, type MemberRow } from "@/lib/admin-members";
 import { buildTodo, loadPendingRemovals } from "@/lib/admin-todo";
 import { formatUtcDate } from "@/lib/messages";
@@ -28,10 +35,11 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
   const now = new Date();
   const supabase = await createSupabaseServerClient();
-  const [members, events, pending] = await Promise.all([
+  const [members, events, pending, income] = await Promise.all([
     loadMembers(supabase, now),
     loadLeftEvents(supabase, monthStartUtc(now)),
     loadPendingRemovals(supabase),
+    loadIncome(supabase, now),
   ]);
   const dashboard = buildDashboard(members, events, now);
   const month = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(now);
@@ -46,6 +54,20 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Params> }) {
         <li><Link href="/admin/members?state=active">Active: {counts.active}</Link></li>
         <li><Link href="/admin/members?state=expired">Expired: {counts.expired}</Link></li>
         <li><Link href="/admin/members?state=suspended">Suspended: {counts.suspended}</Link></li>
+      </ul>
+      <h2>Income in the last 12 months</h2>
+      <p className="meta">
+        Every payment recorded since {formatUtcDate(new Date(`${incomeSince(now)}T00:00:00.000Z`))}, by
+        Stripe or by hand.
+      </p>
+      <ul className="stats">
+        {income.length === 0 ? <li>No payments.</li> : null}
+        {income.map((total) => (
+          <li key={total.currency} className="stat">
+            <strong>{formatMoney(total)}</strong> from {total.payments}{" "}
+            {total.payments === 1 ? "payment" : "payments"}
+          </li>
+        ))}
       </ul>
       <h2>Joined in {month}</h2>
       <SimpleTable

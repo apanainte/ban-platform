@@ -55,7 +55,6 @@ async function Members({
   const members = await loadMembers(await createSupabaseServerClient(), new Date());
   const matching = filterMembers(members, query);
   const { rows: shown, page, pages } = pageOf(matching, query.page);
-  const listNames = members[0]?.lists.map((list) => list.name) ?? [];
 
   return (
     <>
@@ -83,47 +82,27 @@ async function Members({
       </p>
       <PageLinks query={query} page={page} pages={pages} />
       <div className="scroll">
-        <table>
+        <table className="fits">
           <thead>
             <tr>
               <th>Name</th>
               <th>Emails</th>
-              <th>WhatsApp number</th>
               <th>Local groups</th>
-              <th>State</th>
               <th>End date</th>
-              <th>Last payment</th>
-              {listNames.map((name) => (
-                <th key={name}>{name}</th>
-              ))}
-              <th>WhatsApp</th>
+              <th>State</th>
             </tr>
           </thead>
           <tbody>
             {shown.map((member) => (
               <tr key={member.id}>
-                <td>
+                <td className="nowrap">
                   <PersonName member={member} />
                 </td>
                 <td>{member.emails.join(", ")}</td>
-                <td>{member.whatsappNumber ?? ""}</td>
                 <td>{member.localGroups.join(", ")}</td>
+                <td className="nowrap">{member.endsAt ? formatUtcDate(member.endsAt) : ""}</td>
                 <td>
                   <StateChip state={member.state} />
-                </td>
-                <td>{member.endsAt ? formatUtcDate(member.endsAt) : ""}</td>
-                <td>{paymentText(member)}</td>
-                {member.lists.map((list) => (
-                  <td key={list.name}>
-                    wants it: {list.wantsIt ? "yes" : "no"}
-                    <br />
-                    in group: {list.inGroup ? "yes" : "no"}
-                  </td>
-                ))}
-                <td>
-                  invite opened: {member.whatsapp.inviteOpenedAt ? formatUtcDate(member.whatsapp.inviteOpenedAt) : "no"}
-                  <br />
-                  in community: {member.whatsapp.inCommunityAt ? formatUtcDate(member.whatsapp.inCommunityAt) : "no"}
                 </td>
               </tr>
             ))}
@@ -168,13 +147,4 @@ function PageLinks({ query, page, pages }: { query: MemberQuery; page: number; p
 
 function PersonName({ member }: { member: MemberRow }) {
   return <Link href={`/admin/members/${member.id}`}>{member.fullName}</Link>;
-}
-
-function paymentText(member: MemberRow): string {
-  const payment = member.lastPayment;
-  if (!payment) {
-    return "";
-  }
-  const date = formatUtcDate(new Date(`${payment.paidOn}T00:00:00.000Z`));
-  return `${date}, ${payment.amount} ${payment.currency}`;
 }

@@ -31,7 +31,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R13 | My data (GDPR) | Built | M4, M5 | R7 | R27, R32; R37, R41 (proposed); admin note dropped, 2026-12-18 |
 | R14 | Yearly renewal | Built | M3 | R5 | |
 | R15 | Payment events are safe to repeat | Built | M3 | R5 | |
-| R16 | Dashboard | Built | M5 | R9 | R29; R34 (proposed) |
+| R16 | Dashboard | Built | M5; income, mock-up merge | R9 | R29; R34 (proposed) |
 | R17 | Members table | Built | M5 | R9 | R26, R30; R40 (proposed) |
 | R18 | Lists and WhatsApp to-do | Built | M5 | R11, R12, R17 | R29, R31 |
 | R19 | Suspend and reactivate | Built | M5 | R9, R21 | R31 |
@@ -45,7 +45,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R27 | Location and birthday | Built | Phase 1, PR 57, PR 61 | none | |
 | R28 | Consent on Add member | Built | Phase 1, PR 60 | R6 | |
 | R29 | Admin side menu | Built | Phase 1, PR 58; mock-up menu, step 3 | none | |
-| R30 | Members list with pages and a page per member | Built | Phase 1, PR 60; state chips, mock-up step 4 | R17, R29 | |
+| R30 | Members list with pages and a page per member | Built | Phase 1, PR 60; state chips and five columns, mock-up merge | R17, R29 | |
 | R31 | Member page and payments page | Built | Phase 1, PR 59; tabs, mock-up step 4 | R30 | |
 | R32 | My Account | Built | Phase 1, PR 61 | R10 | |
 | R33 | Add an email | Built | Phase 1, PR 62 | R32 | |
@@ -212,6 +212,7 @@ How BAN's current statuses map, for the import (R23):
   - **Joined this month:** the start of a person's first membership; a renewal is not joining.
   - **Left this month,** only while the person is still in that state (a member suspended then reactivated is not listed): expired, dated by the end date; suspended, by the latest suspension; deleted, by the deletion, as "Deleted member".
   - **Expiring in 30 days:** active members by end date, soonest first, including those who will renew.
+  - **Income in the last 12 months:** the sum of every payment recorded from the same day a year ago to today, by Stripe or by hand, per currency, with the number of payments; payments of people who later deleted their account count too (board mock-up; Andrei, 2026-12-19).
   - **To do:** the lists of R18, below the counts (R29).
 - **R17. Members table** on `/admin/members` (R30 changes this; R40 proposes a change). One row per person: name, emails, WhatsApp, local groups, state, end date, last payment (date and amount), each mailing list (wants it / is in the group), WhatsApp (invite opened / in the community). Sort by end date, filter by state, search by name or email.
 - **R18. Lists and WhatsApp to-do,** on the dashboard (R16). Group and community membership can't be read automatically, so admins tick "in the group" or "in the community" after adding or removing someone by hand.
@@ -273,7 +274,7 @@ Every requirement that adds personal data also covers the data download and acco
   - Done when: Add member is refused without the tick; with it, the consent row and the audit row exist.
 - **R29. Admin side menu.** The admin pages share one menu on the left: Dashboard, with the to-do lists (R16, R18); Applications (the review queue, R4), with the number waiting; Members; and Activity, whose two tabs are the outbox (R22) and the audit log (R21). The current page is marked. Events joins it in Phase 2. The old addresses of To do, Outbox and Audit lead to their new place. (Menu of the board mock-up, Andrei, 2026-12-19; it replaces To do, Outbox and Audit as menu items.)
   - Done when: every admin page shows the menu with its own item marked, each link opens its page, the number beside Applications is the number in the review queue, and the old addresses redirect.
-- **R30. Members list.** The members table (R17) gets a filter by status, with the board's words next to the platform's (`accepted` is "payment pending", Andrei, 2026-12-18), and shows 50 people a page. The filter is a row of chips above the list, one per state plus All, each with the number of people it lists; the search keeps the chosen state (board mock-up, Andrei, 2026-12-19). It stays a list: each row opens the member's page (R31), where all editing happens.
+- **R30. Members list.** The members table (R17) gets a filter by status, with the board's words next to the platform's (`accepted` is "payment pending", Andrei, 2026-12-18), and shows 50 people a page. The filter is a row of chips above the list, one per state plus All, each with the number of people it lists; the search keeps the chosen state (board mock-up, Andrei, 2026-12-19). The table shows five columns, as in the mock-up: name, emails, local groups, end date and state (Andrei, 2026-12-19). The other R17 columns move off the list: WhatsApp and the last payment are on the member page and its Payments tab (R31), and the mailing lists and WhatsApp community are its group ticks and the to-do lists (R18). It stays a list: each row opens the member's page (R31), where all editing happens.
   - Done when: each filter returns only people in that state, and its chip shows that number; with 500 synthetic people the list loads 50 at a time; a row opens that person's page.
   - "Paused" and other new statuses wait for the board (see Later; Andrei, 2026-12-18).
 - **R31. Member page and payments page.** Each person has a page at `/admin/members/<id>`, opened from the members list: details, emails, local groups, the group and community ticks (R18), suspend and reactivate (R19). Recording a payment and setting the end date (R6) move to `/admin/members/<id>/payments`. The search by email on `/admin/people` is replaced by these pages. As in the board mock-up (Andrei, 2026-12-19), both pages share a top with the name, member number, end date and state, and are two tabs: Profile (the member page) and Payments (the payment history and the two forms).

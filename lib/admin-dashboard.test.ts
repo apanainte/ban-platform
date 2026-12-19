@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MemberRow } from "./admin-members";
-import { buildDashboard, monthStartUtc, type LeftEvent } from "./admin-dashboard";
+import { buildDashboard, formatMoney, incomeSince, monthStartUtc, sumIncome, type LeftEvent } from "./admin-dashboard";
 
 const now = new Date("2026-06-15T12:00:00.000Z");
 const start = new Date("2026-06-01T00:00:00.000Z");
@@ -147,5 +147,32 @@ describe("buildDashboard", () => {
     expect(dashboard.joined.map((row) => row.member.fullName)).toEqual(["Cio", "Ana", "Bea"]);
     expect(dashboard.left.map((row) => row.member.fullName)).toEqual(["Dan", "Eve"]);
     expect(dashboard.expiringSoon.map((row) => row.fullName)).toEqual(["Cio", "Ana", "Bea"]);
+  });
+});
+
+describe("yearly income (R16)", () => {
+  it("starts on the same day a year ago, in UTC", () => {
+    expect(incomeSince(new Date("2026-12-19T23:30:00.000Z"))).toBe("2025-12-19");
+    // 29 February a year later has no twin: Date.UTC rolls it to 1 March.
+    expect(incomeSince(new Date("2028-02-29T10:00:00.000Z"))).toBe("2027-03-01");
+  });
+
+  it("sums the payments per currency in cents, EUR first, waived payments counted", () => {
+    const totals = sumIncome([
+      { amount: 10, currency: "EUR" },
+      { amount: "10.00", currency: "EUR" },
+      { amount: 0, currency: "EUR" },
+      { amount: 0.1, currency: "EUR" },
+      { amount: 0.2, currency: "EUR" },
+      { amount: 12.5, currency: "USD" },
+      { amount: 8, currency: "CHF" },
+    ]);
+    expect(totals).toEqual([
+      { currency: "EUR", cents: 2030, payments: 5 },
+      { currency: "CHF", cents: 800, payments: 1 },
+      { currency: "USD", cents: 1250, payments: 1 },
+    ]);
+    expect(formatMoney(totals[0]!)).toBe("€20.30");
+    expect(sumIncome([])).toEqual([]);
   });
 });
