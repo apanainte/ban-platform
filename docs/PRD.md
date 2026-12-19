@@ -57,7 +57,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R39 | Interest groups | Proposed | Phase 3 | R37, R35 | |
 | R40 | Channels overview for admins | Proposed | Phase 3 | R30, R39 | |
 | R41 | Keep personal data only as long as needed | Proposed | Phase 1 | R13; the board sets the periods | |
-| R42 | Never without an admin | Built | PR_NUM | R9, R21 | |
+| R42 | Never without an admin | Built | PR 69 | R9, R21 | |
 
 
 ## The problem
