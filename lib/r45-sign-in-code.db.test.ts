@@ -55,14 +55,14 @@ async function freshEmail(secret: SupabaseClient): Promise<{ tokenHash: string; 
   throw new Error("no sign-in mail");
 }
 
-async function failureCount(secret: SupabaseClient, address: string): Promise<number> {
+async function triesCount(secret: SupabaseClient, address: string): Promise<number> {
   const { data } = await secret.from("emails").select("id").eq("address", address).maybeSingle();
   if (!data) {
-    const { count } = await secret.from("sign_in_code_failures").select("id", { count: "exact", head: true });
+    const { count } = await secret.from("sign_in_code_tries").select("id", { count: "exact", head: true });
     return count ?? 0;
   }
   const { count } = await secret
-    .from("sign_in_code_failures")
+    .from("sign_in_code_tries")
     .select("id", { count: "exact", head: true })
     .eq("email_id", data.id);
   return count ?? 0;
@@ -94,7 +94,7 @@ describe("sign-in code in the same email (R45)", () => {
   });
 
   beforeEach(() => {
-    execute(`delete from public.sign_in_code_failures
+    execute(`delete from public.sign_in_code_tries
       where email_id in (select id from public.emails where address like 'synthetic.r45.%');`);
   });
 
@@ -110,7 +110,7 @@ describe("sign-in code in the same email (R45)", () => {
     expect(data.user?.email).toMatch(/@users\.invalid$/);
     const link = await anonClient().auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
     expect(link.error).not.toBeNull();
-    expect(await failureCount(secret, memberEmail)).toBe(0);
+    expect(await triesCount(secret, memberEmail)).toBe(0);
   });
 
   it("refuses the code once the link was used", async () => {
@@ -125,21 +125,46 @@ describe("sign-in code in the same email (R45)", () => {
     for (let attempt = 0; attempt < signInCodeMaxFailures; attempt += 1) {
       expect(await verifySignInCode(secret, anonClient(), memberEmail, wrongCode(code))).toBe(false);
     }
-    expect(await failureCount(secret, memberEmail)).toBe(signInCodeMaxFailures);
+    expect(await triesCount(secret, memberEmail)).toBe(signInCodeMaxFailures);
     // The sixth try is the right code, and it is refused like a wrong one.
     const browser = anonClient();
     expect(await verifySignInCode(secret, browser, memberEmail, code)).toBe(false);
     expect((await browser.auth.getUser()).data.user).toBeNull();
 
-    const before = await failureCount(secret, unknownEmail);
+    const before = await triesCount(secret, unknownEmail);
     for (let attempt = 0; attempt <= signInCodeMaxFailures; attempt += 1) {
       expect(await verifySignInCode(secret, anonClient(), unknownEmail, "123456")).toBe(false);
     }
-    expect(await failureCount(secret, unknownEmail)).toBe(before);
+    expect(await triesCount(secret, unknownEmail)).toBe(before);
+  });
+
+  it("gives the code of a new email five fresh tries", async () => {
+    const first = await freshEmail(secret);
+    for (let attempt = 0; attempt < signInCodeMaxFailures; attempt += 1) {
+      expect(await verifySignInCode(secret, anonClient(), memberEmail, wrongCode(first.code))).toBe(false);
+    }
+    // A new email: the wrong tries before it no longer count, so its code
+    // is checked and signs in.
+    const { code } = await freshEmail(secret);
+    const browser = anonClient();
+    expect(await verifySignInCode(secret, browser, memberEmail, code)).toBe(true);
+    expect((await browser.auth.getUser()).data.user).not.toBeNull();
+  });
+
+  it("lets at most five of many tries sent at the same time through", async () => {
+    const { code } = await freshEmail(secret);
+    const wrong = Array.from({ length: 10 }, () =>
+      verifySignInCode(secret, anonClient(), memberEmail, wrongCode(code)),
+    );
+    expect(await Promise.all(wrong)).toEqual(Array(10).fill(false));
+    // Only five were counted, so only five reached Supabase.
+    expect(await triesCount(secret, memberEmail)).toBe(signInCodeMaxFailures);
+    // And the right code after them is refused.
+    expect(await verifySignInCode(secret, anonClient(), memberEmail, code)).toBe(false);
   });
 
   it("refuses a code for a person who may not sign in", async () => {
     expect(await verifySignInCode(secret, anonClient(), cancelledEmail, "123456")).toBe(false);
-    expect(await failureCount(secret, cancelledEmail)).toBe(0);
+    expect(await triesCount(secret, cancelledEmail)).toBe(0);
   });
 });

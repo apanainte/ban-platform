@@ -287,7 +287,7 @@ Every requirement that adds personal data also covers the data download and acco
 - **R41. Keep personal data only as long as needed** (GDPR data minimisation, Andrei, 2026-12-18). Changes R13, which today only lets an active member delete themselves.
   - **People who never became or stopped being members** are emptied, as account deletion does it (R13, without the Stripe step when nothing is live), after a period in that state: rejected, applied and never reviewed, accepted and never paid, expired, cancelled. Each emptying is in the audit log, without details. Suspended people are kept until an admin decides. Admins are never emptied (R42).
   - **Emails in the outbox** are deleted 12 months after they were sent, failed or skipped.
-  - **Sign-in link times** are deleted once they no longer count for the limit (R9a).
+  - **Sign-in link times** and **wrong sign-in code times** are deleted once they no longer count for their limits (R9a, R45).
   - **Local groups** that no person uses and that have no other spellings are deleted.
   - **Payments** keep amount, date and invoice, without personal data (R13), for the period the board sets for accounting.
   - Open, for the board: the period for each state (proposed: 12 months after rejection, expiry or the last unanswered step) and for payments. The board's GDPR person signs these off before real data goes in.
@@ -315,8 +315,8 @@ What Andrei took from the board mock-up (ADR-027) on 2026-12-19. It comes after 
   - **The link opens a page with a "Sign in" button,** and only the button signs in. Some email systems, often company ones, open every link in an email to check it before the person sees it; with the button, that check uses up neither the link nor the code (Andrei, 2026-12-19).
   - **The code:** once the member has given their email, the sign-in page also takes the code, so a member who reads the email on another device, or whose link opens in the wrong browser or app, types the code where they want to be signed in. The link and the code are one sign-in: whichever is used first signs in, once, within the link's lifetime, and the other then no longer works.
   - Every rule of R9a holds for the code too: the page answers the same for any address, and a wrong or expired code gets one answer, "That code is not right or has expired", whatever the address.
-  - At most 5 wrong codes per email in 15 minutes; then that code no longer works and the member asks for a new email. A code stopped by the limit gets the same answer as a wrong one, and an unknown address gets that answer for every code, as fast, so the limit itself shows nothing.
-  - Done when: opening the link without pressing the button signs nobody in and leaves the link and the code working; pressing the button signs in; the code alone signs in; a used, expired or sixth-tried code is refused with the same answer; an unknown address gets the same answer, as fast, for its first and its sixth code; the R9a tests still pass, with the code added.
+  - At most 5 wrong codes per email in 15 minutes, counted from the latest sign-in email; then that code no longer works and the member asks for a new email, whose code gets 5 fresh tries. A code stopped by the limit gets the same answer as a wrong one, and an unknown address gets that answer for every code, as fast, so the limit itself shows nothing.
+  - Done when: opening the link without pressing the button signs nobody in and leaves the link and the code working; pressing the button signs in; the code alone signs in; a used, expired or sixth-tried code is refused with the same answer, also when the tries are sent at the same time; after a new email its code signs in; an unknown address gets the same answer, as fast, for its first and its sixth code; the R9a tests still pass, with the code added.
 
 ### Phase 2: events
 

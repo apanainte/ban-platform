@@ -47,18 +47,15 @@ export function confirmLink(siteUrl: string, tokenHash: string): string {
   return url.toString();
 }
 
-// R45: at most 5 wrong codes per email row in 15 minutes. A try exactly
-// 15 minutes ago no longer counts.
-export const signInCodeWindowMs = 15 * 60 * 1000;
+// R45: at most 5 wrong codes per email row, since the latest sign-in email
+// and within 15 minutes. The database counts them, in
+// reserve_sign_in_code_try; this is the same number, for the tests.
 export const signInCodeMaxFailures = 5;
 // Every code check answers after at least this long, so a known address,
-// which waits for Supabase, is not slower than an unknown one (ADR-028).
+// which waits for Supabase, is usually not slower than an unknown one
+// (ADR-028). It is a floor, not a ceiling: a check slower than this (a cold
+// start, a slow Supabase) still shows. Keep it well above a normal check.
 export const signInCodeMinMs = 1500;
-
-export function signInCodeTriesAllow(failedAt: readonly Date[], now: Date): boolean {
-  const since = now.getTime() - signInCodeWindowMs;
-  return failedAt.filter((at) => at.getTime() > since).length < signInCodeMaxFailures;
-}
 
 // Six digits; spaces a member types between them are ignored.
 export function cleanSignInCode(raw: string): string | null {
@@ -300,18 +297,18 @@ export async function verifySignInCode(
     return false;
   }
 
-  const since = new Date(now.getTime() - signInCodeWindowMs).toISOString();
-  const failures = await secret
-    .from("sign_in_code_failures")
-    .select("tried_at")
-    .eq("email_id", person.emailId)
-    .gt("tried_at", since);
-  if (failures.error) {
-    throw failures.error;
+  // One try is reserved before the code is checked. After 5 wrong codes
+  // nothing is checked, so even the right code no longer works; the member
+  // asks for a new email, which starts a fresh count (ADR-028).
+  const reserved = await secret.rpc("reserve_sign_in_code_try", {
+    p_email_id: person.emailId,
+    p_at: now.toISOString(),
+  });
+  if (reserved.error) {
+    throw reserved.error;
   }
-  // After 5 wrong codes the code is not checked at all, so even the right
-  // one no longer works; the member asks for a new email.
-  if (!signInCodeTriesAllow((failures.data ?? []).map((row) => new Date(row.tried_at)), now)) {
+  const tryId = reserved.data as string | null;
+  if (!tryId) {
     return false;
   }
 
@@ -320,13 +317,12 @@ export async function verifySignInCode(
     ? await auth.auth.verifyOtp({ email: internalAuthEmail(person.emailId), token: code, type: "magiclink" })
     : null;
   if (verified && !verified.error) {
+    // A right code is not a wrong try.
+    const released = await secret.from("sign_in_code_tries").delete().eq("id", tryId);
+    if (released.error) {
+      console.error("sign-in code try release failed", released.error.name ?? "error");
+    }
     return true;
-  }
-  const recorded = await secret
-    .from("sign_in_code_failures")
-    .insert({ email_id: person.emailId, tried_at: now.toISOString() });
-  if (recorded.error) {
-    throw recorded.error;
   }
   return false;
 }

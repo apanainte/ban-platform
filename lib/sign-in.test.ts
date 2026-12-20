@@ -3,9 +3,6 @@ import { signInMessage } from "./messages";
 import {
   cleanSignInCode,
   confirmLink,
-  signInCodeMaxFailures,
-  signInCodeTriesAllow,
-  signInCodeWindowMs,
   signInFormAnswer,
   signInHourMax,
   signInMail,
@@ -33,22 +30,6 @@ describe("signInSendAllowed", () => {
     expect(signInSendAllowed(five, now)).toBe(false);
     const exactlyOneHour = [1, 2, 3, 4, 5].map(() => ago(60 * 60_000));
     expect(signInSendAllowed(exactlyOneHour, now)).toBe(true);
-  });
-});
-
-// R45: at most 5 wrong codes per email in 15 minutes.
-describe("signInCodeTriesAllow", () => {
-  it("allows up to four wrong codes and stops at the fifth", () => {
-    expect(signInCodeMaxFailures).toBe(5);
-    const four = [1, 2, 3, 4].map((m) => ago(m * 60 * 1000));
-    expect(signInCodeTriesAllow(four, now)).toBe(true);
-    expect(signInCodeTriesAllow([...four, ago(30 * 1000)], now)).toBe(false);
-  });
-
-  it("forgets a wrong code exactly 15 minutes old", () => {
-    const five = [1, 2, 3, 4].map((m) => ago(m * 60 * 1000));
-    expect(signInCodeTriesAllow([...five, ago(signInCodeWindowMs)], now)).toBe(true);
-    expect(signInCodeTriesAllow([...five, ago(signInCodeWindowMs - 1)], now)).toBe(false);
   });
 });
 
