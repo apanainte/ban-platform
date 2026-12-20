@@ -207,14 +207,15 @@ describe("email texts", () => {
   });
 
   it("writes the sign-in link email as written in docs/emails.md", () => {
-    const magic = "http://127.0.0.1:3000/auth/confirm?token_hash=abc&type=magiclink";
-    expect(signInLinkEmail(name, magic)).toEqual(
+    const magic = "http://127.0.0.1:3000/sign-in/confirm?token_hash=abc";
+    expect(signInLinkEmail(name, magic, "123456")).toEqual(
       emailFromDoc("## 8. Sign-in link", "## 9.", {
         "{{name}}": name,
         "{{magic_link}}": magic,
+        "{{code}}": "123456",
       }),
     );
-    expect(signInLinkEmail(name, magic).body).not.toContain("@users.invalid");
+    expect(signInLinkEmail(name, magic, "123456").body).not.toContain("@users.invalid");
   });
 
   it("writes the add-email message as written in docs/emails.md", () => {

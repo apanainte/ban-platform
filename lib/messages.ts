@@ -46,17 +46,23 @@ export function signInLink(): string {
 
 // The magic link is the confirm URL, not the sign-in page. Wording follows
 // the other emails.
-export function signInLinkEmail(name: string, magicLink: string): EmailMessage {
+// R45: the link and the code are one sign-in; whichever is used first
+// signs in, and the other then no longer works.
+export function signInLinkEmail(name: string, magicLink: string, code: string): EmailMessage {
   return {
     subject: "BEST Alumni Network - Your sign-in link",
     body: withSignOff([
       `Dear ${name},`,
       "Use this link to sign in. It can be used once, and then it expires.",
       magicLink,
+      `Or type this code on the sign-in page: ${code}`,
+      "The link and the code work once, whichever you use first.",
       "If you did not ask for this link, you can ignore this email.",
     ]),
   };
 }
+
+export const signInCodeError = "That code is not right or has expired.";
 
 // R33. Sent straight by SMTP, like a sign-in link (ADR-018).
 export function addEmailEmail(name: string, link: string): EmailMessage {

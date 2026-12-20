@@ -11,7 +11,7 @@ export default function SignInPage({
     <main>
       <h1>Sign in to BAN</h1>
       <p className="muted">
-        No password: we email you a sign-in link. Use any email BAN knows.
+        No password: we email you a sign-in link and a code. Use any email BAN knows.
       </p>
       <Suspense fallback={null}>
         <SignInNotice searchParams={searchParams} />

@@ -44,6 +44,7 @@ Which tests check each Built or Agreed requirement in [PRD.md](PRD.md), and the 
 | R33 | Signs in only after the link, 24 h, one use, same answer for a taken address | `add-email.test.ts`, `p1-add-email.db.test.ts` | MT-11 | Full |
 | R42 | Last admin kept (role and person), command grants once, refuses unknown, cancelled and suspended, audit row, not callable from the website | `r42-admins.db.test.ts`, `admin-grant.test.ts` | | Full |
 | R44 | Cash and waived (€0) payments recorded, end date moved, email and audit; waived refuses an amount; no bank reference; waived not counted as income | `r44-cash-waived.db.test.ts`, `admin-membership.test.ts` | | Full |
+| R45 | Link opens a page and only its button signs in (GET checks nothing, post from another site refused); the code alone signs in; link and code are one sign-in; the right code refused after 5 wrong ones; same answer, after the same minimum time, for an unknown address, which stores nothing | `r45-sign-in-code.db.test.ts`, `app/auth/confirm/route.test.ts`, `app/sign-in/actions.test.ts`, `sign-in.test.ts`, `messages.test.ts` | | Full |
 
 ## Gaps
 

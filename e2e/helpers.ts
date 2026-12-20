@@ -117,15 +117,17 @@ export async function linkFromMail(address: string, path: string, after: number)
   return link;
 }
 
-// Asks for a sign-in link on the sign-in page and opens it from Mailpit.
+// Asks for a sign-in link on the sign-in page, opens it from Mailpit and
+// presses "Sign in": opening the link alone signs nobody in (R45).
 export async function signIn(page: Page, address: string): Promise<void> {
   const asked = Date.now();
   await page.goto("/sign-in");
   await page.getByLabel("Email", { exact: true }).fill(address);
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
   await expect(page.getByText("sign-in link", { exact: false }).last()).toBeVisible();
-  const link = await linkFromMail(address, "/auth/confirm", asked);
+  const link = await linkFromMail(address, "/sign-in/confirm", asked);
   await page.goto(link);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).not.toHaveURL(/\/sign-in/);
 }
 
@@ -275,7 +277,7 @@ async function signInLinkCount(address: string): Promise<number> {
   for (const message of await mailpitMessages(address)) {
     const response = await fetch(new URL(`/api/v1/message/${message.ID}`, mailpitUrl));
     const body = (await response.json()) as { Text?: string };
-    if ((body.Text ?? "").includes("/auth/confirm")) {
+    if ((body.Text ?? "").includes("/sign-in/confirm")) {
       count += 1;
     }
   }

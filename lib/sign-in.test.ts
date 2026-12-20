@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { signInMessage } from "./messages";
 import {
+  cleanSignInCode,
   confirmLink,
   signInFormAnswer,
   signInHourMax,
@@ -32,6 +33,17 @@ describe("signInSendAllowed", () => {
   });
 });
 
+describe("cleanSignInCode", () => {
+  it("takes six digits, with or without spaces, and nothing else", () => {
+    expect(cleanSignInCode("042917")).toBe("042917");
+    expect(cleanSignInCode(" 042 917 ")).toBe("042917");
+    expect(cleanSignInCode("42917")).toBeNull();
+    expect(cleanSignInCode("0429170")).toBeNull();
+    expect(cleanSignInCode("04291a")).toBeNull();
+    expect(cleanSignInCode("")).toBeNull();
+  });
+});
+
 describe("signInMailShouldSend", () => {
   it("sends a reserved domain only to the local catcher", () => {
     expect(signInMailShouldSend("synthetic.person.01@example.com", "smtp.gmail.com")).toBe(false);
@@ -46,10 +58,12 @@ describe("signInMailShouldSend", () => {
 describe("sign-in mail", () => {
   it("addresses the real email and puts the confirm link in the body", () => {
     const magic = confirmLink("http://127.0.0.1:3000", "tok+en");
-    expect(magic).toBe("http://127.0.0.1:3000/auth/confirm?token_hash=tok%2Ben&type=magiclink");
-    const mail = signInMail("synthetic.person.01@example.com", "Synthetic Person 01", magic);
+    // R45: the link opens the page with the "Sign in" button.
+    expect(magic).toBe("http://127.0.0.1:3000/sign-in/confirm?token_hash=tok%2Ben");
+    const mail = signInMail("synthetic.person.01@example.com", "Synthetic Person 01", magic, "042917");
     expect(mail.to).toBe("synthetic.person.01@example.com");
     expect(mail.text).toContain(magic);
+    expect(mail.text).toContain("042917");
     expect(mail.text).not.toContain("@users.invalid");
     expect(mail.subject).toBe("BEST Alumni Network - Your sign-in link");
   });

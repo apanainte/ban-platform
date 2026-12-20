@@ -39,11 +39,28 @@ export function signInSendAllowed(sentAt: readonly Date[], now: Date): boolean {
   return inMinute < 1 && inHour < signInHourMax;
 }
 
+// R45: the link opens a page with a "Sign in" button. Only the button
+// checks the token, so a mail scanner that opens the link uses up nothing.
 export function confirmLink(siteUrl: string, tokenHash: string): string {
-  const url = new URL("/auth/confirm", siteUrl);
+  const url = new URL("/sign-in/confirm", siteUrl);
   url.searchParams.set("token_hash", tokenHash);
-  url.searchParams.set("type", "magiclink");
   return url.toString();
+}
+
+// R45: at most 5 wrong codes per email row, since the latest sign-in email
+// and within 15 minutes. The database counts them, in
+// reserve_sign_in_code_try; this is the same number, for the tests.
+export const signInCodeMaxFailures = 5;
+// Every code check answers after at least this long, so a known address,
+// which waits for Supabase, is usually not slower than an unknown one
+// (ADR-028). It is a floor, not a ceiling: a check slower than this (a cold
+// start, a slow Supabase) still shows. Keep it well above a normal check.
+export const signInCodeMinMs = 1500;
+
+// Six digits; spaces a member types between them are ignored.
+export function cleanSignInCode(raw: string): string | null {
+  const code = raw.replace(/\s+/g, "");
+  return /^\d{6}$/.test(code) ? code : null;
 }
 
 // Reserved domains bounce on a real mail server. The local catcher still
@@ -62,8 +79,9 @@ export function signInMail(
   to: string,
   name: string,
   magicLink: string,
+  code: string,
 ): { to: string; subject: string; text: string } {
-  const message = signInLinkEmail(name, magicLink);
+  const message = signInLinkEmail(name, magicLink, code);
   return { to, subject: message.subject, text: message.body };
 }
 
@@ -120,8 +138,13 @@ export async function requestSignInLink(
   try {
     const userId = await ensureAuthUser(secret, person.emailId);
     await linkAuthUser(secret, person.id, userId, person.emailId);
-    const tokenHash = await magicToken(secret, person.emailId);
-    const mail = signInMail(person.address, person.firstName, confirmLink(requireSiteUrl(), tokenHash));
+    const token = await magicToken(secret, person.emailId);
+    const mail = signInMail(
+      person.address,
+      person.firstName,
+      confirmLink(requireSiteUrl(), token.tokenHash),
+      token.code,
+    );
     await sendSignInMail(mail);
     return { sent: true };
   } catch (error) {
@@ -237,16 +260,71 @@ async function ensureAuthUser(secret: SupabaseClient, emailId: string): Promise<
   throw created.error ?? new Error("auth user missing");
 }
 
-async function magicToken(secret: SupabaseClient, emailId: string): Promise<string> {
+// The link and the code come from the same call and are the same one-time
+// token (ADR-028).
+async function magicToken(
+  secret: SupabaseClient,
+  emailId: string,
+): Promise<{ tokenHash: string; code: string }> {
   const generated = await secret.auth.admin.generateLink({
     type: "magiclink",
     email: internalAuthEmail(emailId),
   });
   const tokenHash = generated.data?.properties?.hashed_token;
-  if (generated.error || !tokenHash) {
+  const code = generated.data?.properties?.email_otp;
+  if (generated.error || !tokenHash || !code) {
     throw generated.error ?? new Error("auth user missing");
   }
-  return tokenHash;
+  return { tokenHash, code };
+}
+
+// R45: checks a code typed on the sign-in page. `auth` is the client that
+// writes the session cookies. Returns true only when the person is signed
+// in; every other case is the same false, whatever the address.
+export async function verifySignInCode(
+  secret: SupabaseClient,
+  auth: SupabaseClient,
+  rawEmail: string,
+  rawCode: string,
+  now = new Date(),
+): Promise<boolean> {
+  const email = normaliseEmail(rawEmail);
+  if (!email) {
+    return false;
+  }
+  const person = await findPerson(secret, email);
+  if (!person || !mayReceiveSignInLink(person.membershipStatus)) {
+    return false;
+  }
+
+  // One try is reserved before the code is checked. After 5 wrong codes
+  // nothing is checked, so even the right code no longer works; the member
+  // asks for a new email, which starts a fresh count (ADR-028).
+  const reserved = await secret.rpc("reserve_sign_in_code_try", {
+    p_email_id: person.emailId,
+    p_at: now.toISOString(),
+  });
+  if (reserved.error) {
+    throw reserved.error;
+  }
+  const tryId = reserved.data as string | null;
+  if (!tryId) {
+    return false;
+  }
+
+  const code = cleanSignInCode(rawCode);
+  const verified = code
+    ? await auth.auth.verifyOtp({ email: internalAuthEmail(person.emailId), token: code, type: "magiclink" })
+    : null;
+  if (verified && !verified.error) {
+    // A right code is not a wrong try.
+    const released = await secret.from("sign_in_code_tries").delete().eq("id", tryId);
+    if (released.error) {
+      console.error("sign-in code try release failed", released.error.name ?? "error");
+    }
+    return true;
+  }
+  return false;
 }
 
 async function linkAuthUser(
