@@ -28,7 +28,7 @@ async function Success() {
       ) : null}
       {session.state === "active" ? (
         <p>
-          <Link href="/members">Go to your membership</Link>
+          <Link href="/members/account/membership">Go to your membership</Link>
         </p>
       ) : (
         <p>
