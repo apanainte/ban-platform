@@ -60,7 +60,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R42 | Never without an admin | Built | Phase 1, PR 69 | R9, R21 | |
 | R43 | Payment failed: update your card | Proposed | Phase 1b | R5, R14 | |
 | R44 | Cash and waived payments | Built | Phase 1b | R6, R21 | |
-| R45 | Sign-in code in the same email | Agreed | Phase 1b | R7, R9a | |
+| R45 | Sign-in code in the same email | Built | Phase 1b | R7, R9a | |
 
 
 ## The problem

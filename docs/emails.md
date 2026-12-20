@@ -146,7 +146,7 @@ If you have already renewed, you can ignore this email.
 
 See you somewhere in Europe!
 
-## 8. Sign-in link (sent at once, not stored in the outbox, M7)
+## 8. Sign-in link (sent at once, not stored in the outbox, M7, R45)
 
 **Subject:** BEST Alumni Network - Your sign-in link
 
@@ -155,6 +155,10 @@ Dear {{name}},
 Use this link to sign in. It can be used once, and then it expires.
 
 {{magic_link}}
+
+Or type this code on the sign-in page: {{code}}
+
+The link and the code work once, whichever you use first.
 
 If you did not ask for this link, you can ignore this email.
 
