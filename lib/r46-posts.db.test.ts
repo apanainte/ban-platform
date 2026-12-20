@@ -3,17 +3,21 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { anonClient, deleteSessionAuthUsersSql, execute, loadLocalEnv, secretClient, signIn } from "./db-test-helpers";
 import { deletePost, loadPosts, publishPost } from "./posts";
 
-// R46: posts from the board. Synthetic people 951 to 953.
+// R46: posts from the board. Synthetic people 951 to 955.
 const admin = "20000000-0000-4000-8000-000000000951";
 const member = "20000000-0000-4000-8000-000000000952";
 const expired = "20000000-0000-4000-8000-000000000953";
-const people = [admin, member, expired];
+const suspended = "20000000-0000-4000-8000-000000000954";
+const applicant = "20000000-0000-4000-8000-000000000955";
+const people = [admin, member, expired, suspended, applicant];
 
 describe("posts from the board (R46)", () => {
   let secret: SupabaseClient;
   let adminSession: SupabaseClient;
   let memberSession: SupabaseClient;
   let expiredSession: SupabaseClient;
+  let suspendedSession: SupabaseClient;
+  let applicantSession: SupabaseClient;
 
   function cleanUp(): void {
     const ids = people.map((id) => `'${id}'`).join(", ");
@@ -32,21 +36,30 @@ describe("posts from the board (R46)", () => {
       insert into public.people (id, first_name, surname, best_alumnus) values
         ('${admin}', 'Synthetic', 'R46 Admin', true),
         ('${member}', 'Synthetic', 'R46 Member', true),
-        ('${expired}', 'Synthetic', 'R46 Expired', true);
+        ('${expired}', 'Synthetic', 'R46 Expired', true),
+        ('${suspended}', 'Synthetic', 'R46 Suspended', true),
+        ('${applicant}', 'Synthetic', 'R46 Applicant', true);
       insert into public.emails (person_id, address, kind, is_primary) values
         ('${admin}', 'synthetic.r46.admin@example.com', 'personal', true),
         ('${member}', 'synthetic.r46.member@example.com', 'personal', true),
-        ('${expired}', 'synthetic.r46.expired@example.com', 'personal', true);
+        ('${expired}', 'synthetic.r46.expired@example.com', 'personal', true),
+        ('${suspended}', 'synthetic.r46.suspended@example.com', 'personal', true),
+        ('${applicant}', 'synthetic.r46.applicant@example.com', 'personal', true);
       insert into public.roles (person_id, role) values ('${admin}', 'admin');
       insert into public.memberships (person_id, status, started_at, ends_at, source, note) values
         ('${admin}', 'member', now() - interval '1 month', now() + interval '11 months', 'manual', 'r46'),
         ('${member}', 'member', now() - interval '1 month', now() + interval '11 months', 'manual', 'r46'),
-        ('${expired}', 'member', now() - interval '13 months', now() - interval '1 month', 'manual', 'r46');
+        ('${expired}', 'member', now() - interval '13 months', now() - interval '1 month', 'manual', 'r46'),
+        ('${suspended}', 'suspended', now() - interval '1 month', now() + interval '11 months', 'manual', 'r46');
+      -- The applicant has an application and no membership.
+      insert into public.applications (person_id, applied_at, status) values ('${applicant}', now(), 'applied');
     `);
     secret = secretClient();
     adminSession = (await signIn(secret, "synthetic.r46.admin@example.com", admin)).session;
     memberSession = (await signIn(secret, "synthetic.r46.member@example.com", member)).session;
     expiredSession = (await signIn(secret, "synthetic.r46.expired@example.com", expired)).session;
+    suspendedSession = (await signIn(secret, "synthetic.r46.suspended@example.com", suspended)).session;
+    applicantSession = (await signIn(secret, "synthetic.r46.applicant@example.com", applicant)).session;
   });
 
   afterAll(() => {
@@ -61,8 +74,10 @@ describe("posts from the board (R46)", () => {
     const mine = (await loadPosts(memberSession)).find((post) => post.id === id);
     expect(mine).toMatchObject({ title: "R46 Volunteers wanted", body: "Two hours a month.\nFrom anywhere." });
     expect((await loadPosts(adminSession)).some((post) => post.id === id)).toBe(true);
-    // An expired member and a visitor read nothing.
-    expect((await loadPosts(expiredSession)).some((post) => post.id === id)).toBe(false);
+    // An expired or suspended member, an applicant and a visitor read nothing.
+    expect(await loadPosts(expiredSession)).toEqual([]);
+    expect(await loadPosts(suspendedSession)).toEqual([]);
+    expect(await loadPosts(applicantSession)).toEqual([]);
     const visitor = await anonClient().from("posts").select("id");
     expect(visitor.data ?? []).toEqual([]);
 

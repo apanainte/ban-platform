@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { isPersonId } from "@/lib/admin-membership";
+import { isUuid } from "@/lib/admin-membership";
 import { deletePost, publishPost, validatePost } from "@/lib/posts";
 import { requireAdminPage } from "@/lib/require-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
@@ -30,8 +30,7 @@ export async function publishPostAction(formData: FormData) {
 export async function deletePostAction(formData: FormData) {
   await requireAdminPage();
   const postId = String(formData.get("postId") ?? "");
-  // Post ids are UUIDs, like person ids.
-  if (!isPersonId(postId)) {
+  if (!isUuid(postId)) {
     redirect(`${postsPath}?error=delete`);
   }
   try {

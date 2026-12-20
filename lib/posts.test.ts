@@ -17,6 +17,15 @@ describe("validatePost", () => {
     expect(validatePost({ title: "t".repeat(postTitleMax + 1), body: "b" })).toBeNull();
     expect(validatePost({ title: "t", body: "b".repeat(postBodyMax + 1) })).toBeNull();
   });
+
+  it("counts a CRLF line break as one character and stores it as a newline", () => {
+    const body = `${"b".repeat(postBodyMax - 21)}${"\r\nb".repeat(10)}`;
+    expect(body.length).toBe(postBodyMax + 9);
+    const valid = validatePost({ title: "Title", body });
+    expect(valid?.body.length).toBe(postBodyMax - 1);
+    expect(valid?.body).not.toContain("\r");
+    expect(validatePost({ title: "Title", body: "One\rTwo" })?.body).toBe("One\nTwo");
+  });
 });
 
 describe("whatsappText", () => {

@@ -17,9 +17,16 @@ export type Post = {
 
 export type PostInput = { title: string; body: string };
 
+// Browsers send a textarea's line breaks as CRLF but count each one as a
+// single character against maxLength, so breaks become "\n" before the
+// length is measured; otherwise a post near the limit would be refused.
+function normaliseLineBreaks(value: string): string {
+  return value.replace(/\r\n?/g, "\n");
+}
+
 export function validatePost(input: PostInput): PostInput | null {
-  const title = input.title.trim();
-  const body = input.body.trim();
+  const title = normaliseLineBreaks(input.title).trim();
+  const body = normaliseLineBreaks(input.body).trim();
   if (title.length === 0 || title.length > postTitleMax || body.length === 0 || body.length > postBodyMax) {
     return null;
   }

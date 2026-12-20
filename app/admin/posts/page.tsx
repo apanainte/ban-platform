@@ -80,7 +80,7 @@ async function Posts({ searchParams }: { searchParams: Promise<Params> }) {
               <p className="muted">{formatUtcDateTime(new Date(post.publishedAt))} UTC</p>
               <p className="post-body">{post.body}</p>
               <p>
-                <CopyButton text={whatsappText(post)} label={`Copy "${post.title}" for WhatsApp`} />
+                <CopyButton text={whatsappText(post)} label={`Copy for WhatsApp: ${post.title}`} />
               </p>
               <details>
                 <summary>Take it down</summary>

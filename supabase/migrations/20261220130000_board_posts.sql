@@ -19,23 +19,10 @@ grant select on table public.posts to authenticated;
 grant select, insert, update, delete on table public.posts to service_role;
 
 -- Active members and admins read the posts; nobody else does. Active is
--- judged on the latest membership, as everywhere else.
+-- judged on the latest membership by the shared helper, as everywhere else.
 create policy posts_select on public.posts
   for select to authenticated
-  using (
-    public.is_admin()
-    or exists (
-      select 1
-      from (
-        select m.status, m.ends_at
-        from public.memberships as m
-        where m.person_id = public.current_person_id()
-        order by m.started_at desc, m.id desc
-        limit 1
-      ) as latest
-      where public.is_active_member(latest.status, latest.ends_at, now())
-    )
-  );
+  using (public.is_admin() or public.person_is_active(public.current_person_id(), now()));
 
 create function public.admin_publish_post(p_title text, p_body text)
 returns uuid
