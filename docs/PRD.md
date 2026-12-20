@@ -19,10 +19,10 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R2 | After sending | Built | M2 | R1, R22 | |
 | R3 | Applying twice | Built | M2 | R1, R2 | |
 | R4 | Review queue | Built | M2 | R1, R9, R22 | R27, R29 |
-| R5 | Payment | Built | M3 | R4, R7 | R43 (proposed) |
+| R5 | Payment | Built | M3 | R4, R7 | R43 |
 | R6 | Add or extend by hand | Built | M3 | R9, R21 | R26, R27, R28, R31, R44 |
 | R7 | Sign-in | Built | M3 | none | R45 |
-| R8 | Not active | Built | M3 | R7 | R43 (proposed) |
+| R8 | Not active | Built | M3 | R7 | R43 |
 | R9 | Admins | Built | M2 | none | R42 |
 | R9a | Who gets a sign-in link | Built | M7 | R7 | R45 |
 | R10 | Profile | Built | M4 | R7 | R26, R32, R33 |
@@ -58,7 +58,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R40 | Channels overview for admins | Proposed | Phase 3 | R30, R39 | |
 | R41 | Keep personal data only as long as needed | Proposed | Phase 1 | R13; the board sets the periods | |
 | R42 | Never without an admin | Built | Phase 1, PR 69 | R9, R21 | |
-| R43 | Payment failed: update your card | Proposed | Phase 1b | R5, R14 | |
+| R43 | Payment failed: update your card | Built | Phase 1b | R5, R14 | |
 | R44 | Cash and waived payments | Built | Phase 1b | R6, R21 | |
 | R45 | Sign-in code in the same email | Built | Phase 1b | R7, R9a | |
 
@@ -259,7 +259,7 @@ How BAN's current statuses map, for the import (R23):
 
 ## Production requirements
 
-From the board testers' feedback (Andrei's notes, 2026-12-18). Phase 1 (R26 to R33) was **Agreed** (Andrei, 2026-12-18) and is built; in Phase 1b, R44 and R45 are **Agreed** (Andrei, 2026-12-19). The rest are **Proposed**, and nobody builds them until Andrei agrees the text. They come in phases, by what each depends on. Phase 1 needs nothing from anyone else. Items that need an API, an account or a board decision are under "Later" below.
+From the board testers' feedback (Andrei's notes, 2026-12-18). Phase 1 (R26 to R33) was **Agreed** (Andrei, 2026-12-18) and is built; in Phase 1b, R44 and R45 are **Agreed** (Andrei, 2026-12-19) and R43 too (Andrei, 2026-12-20, "let's finish Phase 1"); all three are built. The rest are **Proposed**, and nobody builds them until Andrei agrees the text. They come in phases, by what each depends on. Phase 1 needs nothing from anyone else. Items that need an API, an account or a board decision are under "Later" below.
 
 Every requirement that adds personal data also covers the data download and account deletion (R13). The import (R23) does not change: it reads none of the new fields, and imported members fill them in themselves.
 
@@ -304,7 +304,7 @@ Every requirement that adds personal data also covers the data download and acco
 
 What Andrei took from the board mock-up (ADR-027) on 2026-12-19. It comes after Phase 1 and before Phase 2, and needs nothing from anyone else. The mock-up points that were not adopted are noted next to the requirement they keep (R27, Later).
 
-- **R43. Payment failed: update your card** (from the board mock-up's "Payment retrying"; Andrei, 2026-12-19). When a yearly renewal fails, Stripe retries the card for a few weeks while the end date stays where it is (R14, ADR-004). During those retries the member's page says "Your renewal payment failed" and links to the Stripe Customer Portal to update the card, instead of offering a new payment. If a retry succeeds, the end date moves on as for any renewal. Changes R5 and R8 for this case only: while Stripe retries, the member gets the notice and the portal link, not the Renew that R5 and R8 offer today; once Stripe stops retrying, R5 and R8 hold again. No new status and no grace period.
+- **R43. Payment failed: update your card** (from the board mock-up's "Payment retrying"; Andrei, 2026-12-19; agreed 2026-12-20). When a yearly renewal fails, Stripe retries the card for a few weeks while the end date stays where it is (R14, ADR-004). During those retries the member's page says "Your renewal payment failed" and links to the Stripe Customer Portal to update the card, instead of offering a new payment. If a retry succeeds, the end date moves on as for any renewal. Changes R5 and R8 for this case only: while Stripe retries, the member gets the notice and the portal link, not the Renew that R5 and R8 offer today; once Stripe stops retrying, R5 and R8 hold again. No new status and no grace period.
   - No email of our own: Stripe's failed-payment email to the member is enough (Andrei, 2026-12-19). It must be switched on in Stripe's settings, in test mode now and in BAN's account at go-live.
   - Done when: a member whose renewal failed and is being retried sees the notice and the portal link, not Renew; after a successful retry the notice is gone and the end date has moved; after the last failed retry they see Renew as today.
 

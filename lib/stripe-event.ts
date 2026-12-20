@@ -27,12 +27,24 @@ export type SubscriptionDeleted = {
   subscriptionId: string;
 };
 
+// R43: a yearly renewal whose payment failed. retrying is true while Stripe
+// will try the card again (the invoice names its next attempt).
+export type RenewalPaymentFailed = {
+  kind: "invoice.payment_failed";
+  personId: string;
+  subscriptionId: string;
+  invoiceId: string;
+  failedAt: Date;
+  retrying: boolean;
+};
+
 export type ParsedStripeEvent =
   | { kind: "store" }
   | { kind: "invalid"; reason: string }
   | InvoicePaid
   | CheckoutCompleted
-  | SubscriptionDeleted;
+  | SubscriptionDeleted
+  | RenewalPaymentFailed;
 
 type Json = Record<string, unknown>;
 
@@ -42,6 +54,7 @@ const personIdPattern =
 export function parseStripeEvent(event: {
   id?: string;
   type?: string;
+  created?: number;
   livemode?: boolean;
   data?: { object?: unknown };
 }): ParsedStripeEvent {
@@ -55,6 +68,9 @@ export function parseStripeEvent(event: {
 
   if (event.type === "invoice.paid") {
     return parseInvoice(object);
+  }
+  if (event.type === "invoice.payment_failed") {
+    return parsePaymentFailed(object, event.created);
   }
   if (event.type === "checkout.session.completed") {
     return {
@@ -108,6 +124,31 @@ function parseInvoice(invoice: Json): ParsedStripeEvent {
     currency,
     paidOn,
     invoiceId,
+  };
+}
+
+function parsePaymentFailed(invoice: Json, created: number | undefined): ParsedStripeEvent {
+  // Only a renewal counts. The first payment happens on the Checkout page,
+  // where the member sees the failure and tries again.
+  if (invoice.billing_reason !== "subscription_cycle") {
+    return { kind: "store" };
+  }
+  const personId = asPersonId(personIdFromInvoice(invoice));
+  if (!personId) {
+    return { kind: "store" };
+  }
+  const subscriptionId = subscriptionIdFromInvoice(invoice);
+  const invoiceId = asText(invoice.id);
+  if (!subscriptionId || !invoiceId || typeof created !== "number") {
+    return { kind: "invalid", reason: "invoice is incomplete" };
+  }
+  return {
+    kind: "invoice.payment_failed",
+    personId,
+    subscriptionId,
+    invoiceId,
+    failedAt: new Date(created * 1000),
+    retrying: typeof invoice.next_payment_attempt === "number",
   };
 }
 

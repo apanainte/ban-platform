@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createMembershipCheckout } from "@/lib/checkout";
 import { pageFor } from "@/lib/person-state";
 import { readPersonState } from "@/lib/read-person-state";
+import { renewalIsRetrying } from "@/lib/renewal-retry";
 import { requireSiteUrl } from "@/lib/site";
 import { createStripe } from "@/lib/stripe";
 import { createSecretClient } from "@/lib/supabase-secret";
@@ -19,6 +20,11 @@ export async function startCheckoutAction() {
   }
 
   const destination = pageFor(session);
+  // R43: while Stripe retries a failed renewal, a new payment could charge
+  // twice; the Renew page offers the card update instead.
+  if (session.state === "expired" && (await renewalIsRetrying(supabase, session.personId))) {
+    redirect(destination);
+  }
   const secret = createSecretClient();
   const [{ data, error }, person] = await Promise.all([
     supabase
