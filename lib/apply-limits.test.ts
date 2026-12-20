@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { clientAddress, clientHash } from "./apply-limits";
 import { spamTrapField, spamTrapFilled } from "./spam-trap";
 
-// R46, ADR-029.
-describe("limits on the application form (R46)", () => {
+// R47, ADR-029.
+describe("limits on the application form (R47)", () => {
   it("takes the address Vercel sets on Vercel", () => {
     const headers = new Headers({ "x-real-ip": "192.0.2.1", "x-forwarded-for": "10.0.0.1, 192.0.2.9" });
     expect(clientAddress(headers, true)).toBe("192.0.2.1");

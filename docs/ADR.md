@@ -35,7 +35,7 @@ The decisions behind the platform, MVP and production. The stack, the environmen
 | ADR-018 | A new email is proved by our own link | Accepted | R33 |
 | ADR-027 | The board mock-up sets the visual design, in plain CSS | Accepted | all pages |
 | ADR-028 | The sign-in code comes from the same Supabase call as the link | Accepted; supersedes part of ADR-013 | R7, R9a, R45 |
-| ADR-029 | The application form is limited in the database, with no outside service | Accepted | R46 |
+| ADR-029 | The application form is limited in the database, with no outside service | Accepted | R47 |
 | ADR-019 | Event images in Supabase Storage | Proposed | R34 |
 | ADR-020 | Privacy enforced in the database | Proposed | R37, R38 |
 | ADR-021 | Hosting and backups for production | Proposed | go-live |
@@ -241,7 +241,7 @@ Accepted, Andrei, 2026-12-19. For R7, R9a, R45. Supersedes the "magic link only"
 
 ### ADR-029. The application form is limited in the database, with no outside service
 
-Accepted, Andrei, 2026-12-20, from the security review. For R46.
+Accepted, Andrei, 2026-12-20, from the security review. For R47.
 - **Options:** a CAPTCHA service (Cloudflare Turnstile, hCaptcha); a rate-limit service (Upstash); our own counter in Postgres.
 - **Decision:** our own counter, like the sign-in limits (ADR-013): `reserve_apply_try`, a service-role function, locks the table, counts the tries of the last hour for the connection and in all, and counts one before the form is saved. A hidden field catches simple scripts. The "already applied" email is skipped when the outbox already has one to that address from the last 24 hours.
 - **The connection:** on Vercel, `x-real-ip`, which Vercel sets; elsewhere (Cloud Run), the last `x-forwarded-for` entry, the one the host adds. Only its sha-256 hash is stored, and rows are deleted after a day. If the host puts a load balancer in front, every visitor may share one key; the overall limit still holds.
@@ -297,7 +297,7 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 | `email_confirmations` | An address a member asked to add, waiting for its link to be opened: the hash of the link token and when it expires (R33, ADR-018). Deleted when used or past its 24 hours |
 | `sign_in_link_sends` | When a sign-in link was sent to each email row, for the limit of one a minute and five an hour (since M7) |
 | `sign_in_code_tries` | When a sign-in code was typed for each email row and was wrong, for the limit of five (R45, ADR-028) |
-| `apply_form_tries` | When the application form was sent, with the sha-256 hash of the connection, for the limits of R46 (ADR-029). Deleted after a day |
+| `apply_form_tries` | When the application form was sent, with the sha-256 hash of the connection, for the limits of R47 (ADR-029). Deleted after a day |
 | `applications` | The application: date, status, which admin reviewed it and when. The rejection reason is only in `audit_log`, which only admins read |
 | `emails` | Several per person, one primary; the sign-in identity. Each has a kind: `personal` or `ban` (an @bestalumni.net address) |
 | `memberships` | Status (PRD, "Statuses"), start date, end date, source (`stripe`, `manual`, `import`), Stripe customer and subscription IDs, a replaced subscription still to cancel in Stripe |
@@ -311,8 +311,9 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 | `outbox` | Every email the platform writes: to, template, subject, body, date, and its delivery (pending, sent, failed or skipped) with the time it was sent (R22) |
 | `audit_log` | Every admin action |
 | `stripe_events` | IDs of processed webhook events, so a repeated event is ignored |
+| `posts` | Posts from the board: title, message, when, which admin (R46). Active members and admins read them; only `admin_publish_post` and `admin_delete_post` write them |
 | `renewal_retries` | Failed renewal invoices while Stripe retries them, and when they stopped; an empty invoice marks an ended subscription (R43). The member reads their own; in the data download and removed with the account (R13) |
 
 **Table privileges (since M2).** `anon` may only read; row-level security decides which rows. `authenticated` gets only the writes a policy allows: in M2, update `applications` and insert into `outbox` and `audit_log`. A table created later gets only `select` for both. A migration that adds a policy for a new write also grants that write, or the write fails with "permission denied".
 
-**Database functions (since M3).** A write that touches several tables goes through one `security definer` function. The admin ones (set the end date, record a payment, add a member, and since M5 suspend, reactivate and the three ticks) check `is_admin()` themselves and write `audit_log`; `authenticated` may call them. The ones only server code calls (`apply_stripe_event`, `clear_pending_subscription_cancel`, `link_auth_user`, `remember_stripe_customer`, since R42 `grant_admin`, and since R46 `reserve_apply_try` and `member_request_email`) are for the service role only. A new function revokes `execute` from `public` and `anon`, since Supabase grants it by default.
+**Database functions (since M3).** A write that touches several tables goes through one `security definer` function. The admin ones (set the end date, record a payment, add a member, and since M5 suspend, reactivate and the three ticks) check `is_admin()` themselves and write `audit_log`; `authenticated` may call them. The ones only server code calls (`apply_stripe_event`, `clear_pending_subscription_cancel`, `link_auth_user`, `remember_stripe_customer`, since R42 `grant_admin`, and since R47 `reserve_apply_try` and `member_request_email`) are for the service role only. A new function revokes `execute` from `public` and `anon`, since Supabase grants it by default.

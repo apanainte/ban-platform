@@ -106,7 +106,7 @@ export function ApplyForm() {
       </label>
       {state.errors.agreement ? <p className="error">{state.errors.agreement}</p> : null}
 
-      {/* R46: a spam trap. People never see or reach it; scripts fill it in. */}
+      {/* R47: a spam trap. People never see or reach it; scripts fill it in. */}
       <div className="spam-trap" aria-hidden="true">
         <label>
           Website

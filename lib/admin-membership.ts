@@ -371,9 +371,13 @@ function requireNote(note: string): void {
   }
 }
 
+export function isUuid(value: string): boolean {
+  return uuidPattern.test(value);
+}
+
 // Admin pages find a person by ID, never by email (ADR-017).
 export function isPersonId(value: string): boolean {
-  return uuidPattern.test(value);
+  return isUuid(value);
 }
 
 function requirePersonId(personId: string): void {

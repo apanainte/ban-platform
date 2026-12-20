@@ -163,7 +163,7 @@ export function applicant(label: string): Applicant {
 }
 
 export async function fillApplication(page: Page, person: Applicant): Promise<void> {
-  // R46 allows 5 forms an hour from one connection; every test applies from
+  // R47 allows 5 forms an hour from one connection; every test applies from
   // this machine, so the local counter starts empty for each form.
   const cleared = await db().from("apply_form_tries").delete().gte("tried_at", "1970-01-01");
   if (cleared.error) {

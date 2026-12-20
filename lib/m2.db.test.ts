@@ -523,7 +523,7 @@ describe("apply, review and admin sign-in", () => {
       { template: "already_applied", subject: already.subject, body: already.body },
     ]);
 
-    // R46: sending the form again the same day writes no second email.
+    // R47: sending the form again the same day writes no second email.
     expect(await submitApplication(secret, application(applicantEmail, madrid))).toBe("known");
     const again = await secret
       .from("outbox")

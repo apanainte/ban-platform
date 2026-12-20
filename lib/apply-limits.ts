@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-// R46, ADR-029: limits on the application form. The spam trap is in
+// R47, ADR-029: limits on the application form. The spam trap is in
 // spam-trap.ts, which the form in the browser also reads.
 
 // The address the request came from. On Vercel, x-real-ip is set by Vercel

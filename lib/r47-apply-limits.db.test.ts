@@ -3,11 +3,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { clientHash, reserveApplyTry } from "./apply-limits";
 import { anonClient, loadLocalEnv, secretClient } from "./db-test-helpers";
 
-// R46, ADR-029: limits on the application form. The tries use times in
+// R47, ADR-029: limits on the application form. The tries use times in
 // 2031, so other tests and the local site do not change the counts.
 const base = Date.parse("2031-03-01T10:00:00Z");
 
-describe("limits on the application form (R46)", () => {
+describe("limits on the application form (R47)", () => {
   let secret: SupabaseClient;
 
   beforeAll(() => {

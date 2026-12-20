@@ -46,7 +46,8 @@ Which tests check each Built or Agreed requirement in [PRD.md](PRD.md), and the 
 | R43 | A failed renewal Stripe retries shows the notice and the card link instead of Renew, to that member only; a paid retry, the last failed try or an ended subscription removes it, in either order of events; an old subscription ending keeps it; a failure older than 30 days is ignored; a failed first payment or an old subscription changes nothing; in the data download and gone with the account | `r43-renewal-retry.db.test.ts`, `stripe.test.ts` | | Partly |
 | R44 | Cash and waived (€0) payments recorded, end date moved, email and audit; waived refuses an amount; no bank reference; waived not counted as income | `r44-cash-waived.db.test.ts`, `admin-membership.test.ts` | | Full |
 | R45 | Link opens a page and only its button signs in (GET checks nothing, post from another site refused); the code alone signs in; link and code are one sign-in; the right code refused after 5 wrong ones; same answer, after the same minimum time, for an unknown address, which stores nothing | `r45-sign-in-code.db.test.ts`, `app/auth/confirm/route.test.ts`, `app/sign-in/actions.test.ts`, `sign-in.test.ts`, `messages.test.ts` | | Full |
-| R46 | Sixth form an hour from one connection and fifty-first in all refused, also at the same time; one "already applied" email a day per address; a filled-in hidden field saves nothing; only a hash of the connection stored; the function closed to the browser | `r46-apply-limits.db.test.ts`, `apply-limits.test.ts`, `app/apply/actions.test.ts`, `m2.db.test.ts` | | Full |
+| R46 | An admin publishes, active members read, expired members, visitors and non-admins don't; empty or too long refused; take down; audited; menu has Posts | `r46-posts.db.test.ts`, `posts.test.ts`, `admin-menu.test.ts` | MT-08 | Partly |
+| R47 | Sixth form an hour from one connection and fifty-first in all refused, also at the same time; one "already applied" email a day per address; a filled-in hidden field saves nothing; only a hash of the connection stored; the function closed to the browser | `r47-apply-limits.db.test.ts`, `apply-limits.test.ts`, `app/apply/actions.test.ts`, `m2.db.test.ts` | | Full |
 
 ## Gaps
 
@@ -56,6 +57,7 @@ The end-to-end tests check each gap below that names a manual case (MT-xx), but 
 - **R6:** "Renew stays refused while a live subscription is live": `checkout.test.ts` tests an `incomplete` and a `past_due` subscription, not an `active` one.
 - **R8:** the page texts and the board's contact address are checked only by hand (MT-05).
 - **R43:** that the Renew page shows the notice and "Update your card" instead of Renew is checked only by hand; no manual case covers it yet, since a failed renewal needs Stripe test clocks.
+- **R46:** that the home page shows the posts, and the "Copy for WhatsApp" button, are checked only by hand.
 - **R13:** the warning shown before deleting (what stays on "to remove") is checked only by hand (MT-07).
 - **R16, R29, R30:** the counts link to the right filter, every admin page shows the menu, and a row opens its member page: by hand only (MT-08).
 - **R21:** the audit page (`/admin/activity/audit`) itself has no test (MT-10).

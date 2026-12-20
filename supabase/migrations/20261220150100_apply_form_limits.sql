@@ -1,4 +1,4 @@
--- Limits on the application form (docs/PRD.md, R46; docs/ADR.md, ADR-029),
+-- Limits on the application form (docs/PRD.md, R47; docs/ADR.md, ADR-029),
 -- 2026-12-20, from the security review.
 -- Each sent form is counted here before it is saved: at most 5 an hour from
 -- one connection and 50 an hour in all, so a script cannot use the form to

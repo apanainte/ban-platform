@@ -17,7 +17,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 |---|---|---|---|---|---|
 | R1 | Application form | Built | M2, PR 50 | none | R26, R27 |
 | R2 | After sending | Built | M2 | R1, R22 | |
-| R3 | Applying twice | Built | M2 | R1, R2 | R46 |
+| R3 | Applying twice | Built | M2 | R1, R2 | R47 |
 | R4 | Review queue | Built | M2 | R1, R9, R22 | R27, R29 |
 | R5 | Payment | Built | M3 | R4, R7 | R43 |
 | R6 | Add or extend by hand | Built | M3 | R9, R21 | R26, R27, R28, R31, R44 |
@@ -61,7 +61,8 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R43 | Payment failed: update your card | Built | Phase 1b | R5, R14 | |
 | R44 | Cash and waived payments | Built | Phase 1b | R6, R21 | |
 | R45 | Sign-in code in the same email | Built | Phase 1b | R7, R9a | |
-| R46 | Limits on the application form | Built | Security review | R1, R3 | |
+| R46 | Posts from the board | Built | Phase 1b | R21, R29 | |
+| R47 | Limits on the application form | Built | Security review | R1, R3 | |
 
 
 ## The problem
@@ -260,7 +261,7 @@ How BAN's current statuses map, for the import (R23):
 
 ## Production requirements
 
-From the board testers' feedback (Andrei's notes, 2026-12-18). Phase 1 (R26 to R33) was **Agreed** (Andrei, 2026-12-18) and is built; in Phase 1b, R44 and R45 are **Agreed** (Andrei, 2026-12-19) and R43 too (Andrei, 2026-12-20, "let's finish Phase 1"); all three are built. The rest are **Proposed**, and nobody builds them until Andrei agrees the text. They come in phases, by what each depends on. Phase 1 needs nothing from anyone else. Items that need an API, an account or a board decision are under "Later" below.
+From the board testers' feedback (Andrei's notes, 2026-12-18). Phase 1 (R26 to R33) was **Agreed** (Andrei, 2026-12-18) and is built; in Phase 1b, R44 and R45 are **Agreed** (Andrei, 2026-12-19) and R43 and R46 too (Andrei, 2026-12-20, "let's finish Phase 1"); all four are built. The rest are **Proposed**, and nobody builds them until Andrei agrees the text. They come in phases, by what each depends on. Phase 1 needs nothing from anyone else. Items that need an API, an account or a board decision are under "Later" below.
 
 Every requirement that adds personal data also covers the data download and account deletion (R13). The import (R23) does not change: it reads none of the new fields, and imported members fill them in themselves.
 
@@ -273,7 +274,7 @@ Every requirement that adds personal data also covers the data download and acco
   - Done when: an application without location, day or month is refused, and an impossible date (31 April) too; 29 February is accepted; no year is stored; the fields are shown to admins, in my-data, and cleared when the account is deleted (R13).
 - **R28. Consent on Add member.** Add member (R6) has a required checkbox: "I have this person's written consent to add them." Ticking it writes a consent row naming the admin, and the audit log (R21).
   - Done when: Add member is refused without the tick; with it, the consent row and the audit row exist.
-- **R29. Admin side menu.** The admin pages share one menu on the left: Dashboard, with the to-do lists (R16, R18); Applications (the review queue, R4), with the number waiting; Members; and Activity, whose two tabs are the outbox (R22) and the audit log (R21). The current page is marked. Events joins it in Phase 2. The old addresses of To do, Outbox and Audit lead to their new place. (Menu of the board mock-up, Andrei, 2026-12-19; it replaces To do, Outbox and Audit as menu items.)
+- **R29. Admin side menu.** The admin pages share one menu on the left: Dashboard, with the to-do lists (R16, R18); Applications (the review queue, R4), with the number waiting; Members; Posts (R46); and Activity, whose two tabs are the outbox (R22) and the audit log (R21). The current page is marked. Events joins it in Phase 2. The old addresses of To do, Outbox and Audit lead to their new place. (Menu of the board mock-up, Andrei, 2026-12-19; it replaces To do, Outbox and Audit as menu items.)
   - Done when: every admin page shows the menu with its own item marked, each link opens its page, the number beside Applications is the number in the review queue, and the old addresses redirect.
 - **R30. Members list.** The members table (R17) gets a filter by status, with the board's words next to the platform's (`accepted` is "payment pending", Andrei, 2026-12-18), and shows 50 people a page. The filter is a row of chips above the list, one per state plus All, each with the number of people it lists; the search keeps the chosen state (board mock-up, Andrei, 2026-12-19). The table shows five columns, as in the mock-up: name, emails, local groups, end date and state (Andrei, 2026-12-19). The other R17 columns move off the list: WhatsApp and the last payment are on the member page and its Payments tab (R31), and the mailing lists and WhatsApp community are its group ticks and the to-do lists (R18). It stays a list: each row opens the member's page (R31), where all editing happens.
   - Done when: each filter returns only people in that state, and its chip shows that number; with 500 synthetic people the list loads 50 at a time; a row opens that person's page.
@@ -319,9 +320,16 @@ What Andrei took from the board mock-up (ADR-027) on 2026-12-19. It comes after 
   - At most 5 wrong codes per email in 15 minutes, counted from the latest sign-in email; then that code no longer works and the member asks for a new email, whose code gets 5 fresh tries. A code stopped by the limit gets the same answer as a wrong one, and an unknown address gets that answer for every code, as fast, so the limit itself shows nothing.
   - Done when: opening the link without pressing the button signs nobody in and leaves the link and the code working; pressing the button signs in; the code alone signs in; a used, expired or sixth-tried code is refused with the same answer, also when the tries are sent at the same time; after a new email its code signs in; an unknown address gets the same answer, as fast, for its first and its sixth code; the R9a tests still pass, with the code added.
 
+- **R46. Posts from the board** (from the board mock-up; Andrei, 2026-12-20, "let's finish Phase 1"). Changes R29 (the menu gains Posts).
+  - **Posts page for admins:** an admin writes a post, a title of up to 120 characters and a message of up to 4,000, and publishes it. Published posts are listed newest first. A post published by mistake can be taken down. Publishing and taking down are in the audit log (R21) with the title.
+  - **On the member home page:** active members see the five newest posts under "From the board", above the WhatsApp and mailing-list cards, with the date and the line breaks the admin typed. Nobody else sees them: not an expired, suspended or cancelled member, an applicant or a visitor.
+  - **WhatsApp:** WhatsApp lets no software post in a community, so each published post has a "Copy for WhatsApp" button; the admin pastes the text into the community's announcements.
+  - Not in this requirement: emailing a post to members, a teaser on the public site, polls and attached documents, all shown in the mock-up. Each needs its own decision.
+  - Done when: an admin publishes a post and an active member sees it on the home page; an expired member, a non-admin writing one and an empty or too long post are refused; taking a post down hides it; both are audited.
+
 ### Security review (2026-12-20)
 
-- **R46. Limits on the application form** (from the security review; agreed by Andrei, 2026-12-20). Changes R3. The form is public and every sent form writes an email, so a script could send many emails from BAN's mailbox and use up its daily sending limit, which would also stop sign-in emails. So:
+- **R47. Limits on the application form** (from the security review; agreed by Andrei, 2026-12-20). Changes R3. The form is public and every sent form writes an email, so a script could send many emails from BAN's mailbox and use up its daily sending limit, which would also stop sign-in emails. So:
   - At most **5 sent forms an hour from one connection**, and **50 an hour in all**. Over a limit, the page says "Too many applications were sent in the last hour. Please try again later." and nothing is saved or sent. A form with errors does not count.
   - For a known address (R3), at most **one "already applied" email a day**; the page still answers as R3 says.
   - A **hidden field** people never see; a form that fills it in gets the normal page, and nothing is saved or sent.

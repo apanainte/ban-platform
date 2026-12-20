@@ -68,7 +68,7 @@ export async function submitApplication(
   };
   const already = alreadyAppliedEmail(row.first_name ?? value.firstName, place, now);
 
-  // R46: at most one such email per address a day, however often the form
+  // R47: at most one such email per address a day, however often the form
   // is sent with it. The page answers the same either way (R3).
   const { data: recent, error: recentError } = await secret
     .from("outbox")

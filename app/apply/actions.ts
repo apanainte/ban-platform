@@ -19,7 +19,7 @@ export async function submitApplicationAction(
   _previous: ApplyState,
   formData: FormData,
 ): Promise<ApplyState> {
-  // R46: a filled-in spam trap gets the normal page; nothing is saved.
+  // R47: a filled-in spam trap gets the normal page; nothing is saved.
   if (spamTrapFilled(formData)) {
     redirect("/apply/received");
   }
