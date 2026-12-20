@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { sendPendingOutbox } from "@/lib/outbox-mailer";
 import {
   addMember,
+  isManualPaymentMethod,
   isPersonId,
   parseAmount,
   parseCurrency,
@@ -43,7 +44,8 @@ export async function recordPaymentAction(formData: FormData) {
   after(sendPendingOutbox);
   const personId = personIdFrom(formData);
   const method = String(formData.get("method") ?? "");
-  const amount = parseAmount(String(formData.get("amount") ?? ""));
+  // A waived year is always a payment of zero (R44).
+  const amount = method === "waived" ? 0 : parseAmount(String(formData.get("amount") ?? ""));
   const currency = parseCurrency(String(formData.get("currency") ?? "EUR"));
   const paidOn = String(formData.get("paidOn") ?? "");
   const endsAt = parseUtcDate(String(formData.get("endsAt") ?? ""));
@@ -51,7 +53,7 @@ export async function recordPaymentAction(formData: FormData) {
   const note = String(formData.get("note") ?? "");
   const back = `${memberPath(personId)}/payments?`;
   if (
-    (method !== "bank_transfer" && method !== "manual") ||
+    !isManualPaymentMethod(method) ||
     amount === null ||
     !currency ||
     !parseUtcDate(paidOn) ||

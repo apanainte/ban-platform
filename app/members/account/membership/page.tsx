@@ -11,6 +11,8 @@ import { AccountTabs } from "../account-tabs";
 const methods: Record<string, string> = {
   stripe: "Card (Stripe)",
   bank_transfer: "Bank transfer",
+  cash: "Cash",
+  waived: "Waived by the board",
   manual: "Recorded by the board",
 };
 

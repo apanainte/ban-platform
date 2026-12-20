@@ -58,7 +58,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Params> }) {
       <h2>Income in the last 12 months</h2>
       <p className="meta">
         Every payment recorded from {formatUtcDate(new Date(`${incomeSince(now)}T00:00:00.000Z`))} to today, by
-        Stripe or by hand. Refunds made in Stripe are not taken off.
+        Stripe or by hand. Waived years are not counted, and refunds made in Stripe are not taken off.
       </p>
       {income.length === 0 ? <p>No payments.</p> : null}
       <ul className="stats">

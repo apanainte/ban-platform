@@ -4,6 +4,8 @@ import { formatUtcDate } from "@/lib/messages";
 const methodText: Record<string, string> = {
   stripe: "Stripe",
   bank_transfer: "Bank transfer",
+  cash: "Cash",
+  waived: "Waived by the board",
   manual: "Manual",
 };
 
@@ -24,7 +26,9 @@ export function PaymentsTable({ payments }: { payments: AdminPayment[] }) {
       <tbody>
         {payments.map((payment, index) => (
           <tr key={`${payment.paidOn}-${index}`}>
-            <td>{formatUtcDate(new Date(`${payment.paidOn}T00:00:00.000Z`))}</td>
+            <td>
+              {formatUtcDate(new Date(`${payment.paidOn}T00:00:00.000Z`))}
+            </td>
             <td>
               {payment.amount} {payment.currency}
             </td>

@@ -205,11 +205,25 @@ export async function setEndDate(
   }
 }
 
+// R6 and R44: the ways an admin can record a payment by hand. "manual"
+// stays for any other case.
+export const manualPaymentMethods = ["bank_transfer", "cash", "waived", "manual"] as const;
+export type ManualPaymentMethod = (typeof manualPaymentMethods)[number];
+
+export function isManualPaymentMethod(value: string): value is ManualPaymentMethod {
+  return (manualPaymentMethods as readonly string[]).includes(value);
+}
+
+// Only a bank transfer has a bank reference; cash and waived take none (R44).
+export function takesBankReference(method: ManualPaymentMethod): boolean {
+  return method === "bank_transfer" || method === "manual";
+}
+
 export async function recordPayment(
   supabase: SupabaseClient,
   input: {
     personId: string;
-    method: "bank_transfer" | "manual";
+    method: ManualPaymentMethod;
     amount: number;
     currency: string;
     paidOn: string;
@@ -221,11 +235,14 @@ export async function recordPayment(
   await assertAdmin(supabase);
   requireNote(input.note);
   requirePersonId(input.personId);
-  if (input.method !== "bank_transfer" && input.method !== "manual") {
+  if (!isManualPaymentMethod(input.method)) {
     throw new Error("invalid method");
   }
   if (input.method === "bank_transfer" && input.bankReference.trim().length === 0) {
     throw new Error("bank reference required");
+  }
+  if (input.method === "waived" && input.amount !== 0) {
+    throw new Error("waived amount must be 0");
   }
   const person = await loadPerson(supabase, input.personId);
   if (!person) {
@@ -239,7 +256,7 @@ export async function recordPayment(
     p_amount: input.amount,
     p_currency: input.currency,
     p_paid_on: input.paidOn,
-    p_bank_reference: input.bankReference.trim(),
+    p_bank_reference: takesBankReference(input.method) ? input.bankReference.trim() : "",
     p_ends_at: input.endsAt.toISOString(),
     p_note: input.note.trim(),
     p_welcome_subject: welcome.subject,
