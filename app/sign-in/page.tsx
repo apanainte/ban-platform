@@ -9,13 +9,16 @@ export default function SignInPage({
 }) {
   return (
     <main>
-      <h1>Sign in</h1>
+      <h1>Sign in to BAN</h1>
+      <p className="muted">
+        No password: we email you a sign-in link. Use any email BAN knows.
+      </p>
       <Suspense fallback={null}>
         <SignInNotice searchParams={searchParams} />
       </Suspense>
       <SignInForm />
       <p>
-        <Link href="/">Back</Link>
+        Not a member yet? <Link href="/apply">Join BAN</Link>
       </p>
     </main>
   );
@@ -30,5 +33,9 @@ async function SignInNotice({
   if (!params.error) {
     return null;
   }
-  return <p>This sign-in link is not valid or has expired.</p>;
+  return (
+    <p className="error" role="alert">
+      This sign-in link is not valid or has expired.
+    </p>
+  );
 }

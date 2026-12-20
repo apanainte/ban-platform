@@ -15,6 +15,8 @@ export function ApplyForm() {
     <form action={action}>
       {state.errors.form ? <p className="error">{state.errors.form}</p> : null}
 
+      <h2>About you</h2>
+
       <label>
         First name
         <input name="firstName" autoComplete="given-name" required />
@@ -41,6 +43,7 @@ export function ApplyForm() {
       </label>
       {state.errors.whatsapp ? <p className="error">{state.errors.whatsapp}</p> : null}
 
+      <h2>Your time in BEST</h2>
       <fieldset>
         <legend>Are you a BEST alumnus?</legend>
         <label>
@@ -69,6 +72,7 @@ export function ApplyForm() {
       <p>{localGroupsHint} Required if you are a BEST alumnus.</p>
       {state.errors.localGroups ? <p className="error">{state.errors.localGroups}</p> : null}
 
+      <h2>More about you</h2>
       <label>
         LinkedIn profile URL (optional)
         <input name="linkedinUrl" type="url" placeholder="https://www.linkedin.com/in/…" />
@@ -87,6 +91,7 @@ export function ApplyForm() {
       </label>
       {state.errors.comments ? <p className="error">{state.errors.comments}</p> : null}
 
+      <h2>Your agreement</h2>
       <label>
         <input type="checkbox" name="consent" value="yes" required /> {consentStatement}
       </label>

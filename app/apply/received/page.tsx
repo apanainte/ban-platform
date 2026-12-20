@@ -4,7 +4,7 @@ import { applicationReceivedText } from "@/lib/messages";
 export default function ApplicationReceivedPage() {
   return (
     <main>
-      <h1>Application</h1>
+      <h1>Application sent</h1>
       <p>{applicationReceivedText}</p>
       <p>
         <Link href="/">Back</Link>
