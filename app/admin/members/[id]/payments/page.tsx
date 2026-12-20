@@ -58,13 +58,18 @@ async function MemberPayments({ params, searchParams }: { params: Params; search
           Method
           <select name="method" defaultValue="bank_transfer">
             <option value="bank_transfer">Bank transfer</option>
+            <option value="cash">Cash</option>
+            <option value="waived">Waived by the board</option>
             <option value="manual">Manual</option>
           </select>
         </label>
         <label>
           Amount
-          <input name="amount" type="number" min="0" step="0.01" required />
+          <input name="amount" type="number" min="0" step="0.01" aria-describedby="amount-hint" />
         </label>
+        <p id="amount-hint" className="muted">
+          Leave it empty for a waived year: it is recorded as €0, and any other amount is refused.
+        </p>
         <label>
           Currency
           <input name="currency" type="text" defaultValue="EUR" maxLength={3} required />
@@ -75,8 +80,11 @@ async function MemberPayments({ params, searchParams }: { params: Params; search
         </label>
         <label>
           Bank reference
-          <input name="bankReference" type="text" />
+          <input name="bankReference" type="text" aria-describedby="reference-hint" />
         </label>
+        <p id="reference-hint" className="muted">
+          Required for a bank transfer. Cash and waived payments take none.
+        </p>
         <label>
           Membership end date
           <input name="endsAt" type="date" required />

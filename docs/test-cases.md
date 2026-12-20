@@ -43,6 +43,7 @@ Which tests check each Built or Agreed requirement in [PRD.md](PRD.md), and the 
 | R32 | Fields validated, saved, in my-data; three tabs | `member-area.test.ts`, `m4.db.test.ts`, `m4-my-data.db.test.ts` | MT-06 | Partly |
 | R33 | Signs in only after the link, 24 h, one use, same answer for a taken address | `add-email.test.ts`, `p1-add-email.db.test.ts` | MT-11 | Full |
 | R42 | Last admin kept (role and person), command grants once, refuses unknown, cancelled and suspended, audit row, not callable from the website | `r42-admins.db.test.ts`, `admin-grant.test.ts` | | Full |
+| R44 | Cash and waived (€0) payments recorded, end date moved, email and audit; waived refuses an amount; no bank reference; waived not counted as income | `r44-cash-waived.db.test.ts`, `admin-membership.test.ts` | | Full |
 
 ## Gaps
 

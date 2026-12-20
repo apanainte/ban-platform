@@ -119,8 +119,9 @@ function byDateThenName(aAt: Date, bAt: Date, a: MemberRow, b: MemberRow): numbe
 
 // Yearly income on the dashboard (R16; Andrei, 2026-12-19): what was paid
 // in the last 12 months, from every recorded payment whatever its method,
-// including payments of people who later deleted their account. Refunds
-// made in Stripe are not recorded, so they are not taken off.
+// including payments of people who later deleted their account. A waived
+// year (R44) is not a payment of money, so it is not counted. Refunds made
+// in Stripe are not recorded, so they are not taken off.
 //
 // "The last 12 months" runs from the day after the same day a year ago up
 // to today, in UTC, both ends included. Both ends are chosen on purpose: a
@@ -161,6 +162,7 @@ export async function loadIncome(supabase: SupabaseClient, now: Date): Promise<I
       .select("amount, currency")
       .gte("paid_on", since)
       .lte("paid_on", today)
+      .neq("method", "waived")
       .order("id")
       .range(from, from + incomePageSize - 1);
     if (error) {

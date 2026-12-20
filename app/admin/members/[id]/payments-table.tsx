@@ -4,6 +4,8 @@ import { formatUtcDate } from "@/lib/messages";
 const methodText: Record<string, string> = {
   stripe: "Stripe",
   bank_transfer: "Bank transfer",
+  cash: "Cash",
+  waived: "Waived by the board",
   manual: "Manual",
 };
 
