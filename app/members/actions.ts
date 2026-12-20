@@ -139,8 +139,11 @@ export async function addEmailAction(formData: FormData) {
   redirect(`${loginPath}?saved=add_email`);
 }
 
+// Also for an expired member whose renewal Stripe is still retrying (R43):
+// the Renew page sends them here to update the card.
 export async function openPortalAction() {
-  const session = await requireStates(["active"]);
+  const session = await requireStates(["active", "expired"]);
+  const back = session.state === "expired" ? "/renew?error=portal" : `${membershipPath}?error=portal`;
   const supabase = await createSupabaseServerClient();
   let result: PortalResult;
   try {
@@ -150,10 +153,10 @@ export async function openPortalAction() {
       siteUrl: requireSiteUrl(),
     });
   } catch (error) {
-    fail("portal", error instanceof Error ? error.message : "error", `${membershipPath}?error=portal`);
+    fail("portal", error instanceof Error ? error.message : "error", back);
   }
   if (!result.ok) {
-    fail("portal", result.reason, `${membershipPath}?error=portal`);
+    fail("portal", result.reason, back);
   }
   redirect(result.url);
 }

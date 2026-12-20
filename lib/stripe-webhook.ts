@@ -54,6 +54,23 @@ export async function handleStripeWebhook(input: {
     };
   }
 
+  if (parsed.kind === "invoice.payment_failed") {
+    // R43: no email of our own; Stripe writes to the member.
+    const { error } = await input.secret.rpc("apply_renewal_payment_failed", {
+      p_event_id: event.id,
+      p_person_id: parsed.personId,
+      p_subscription_id: parsed.subscriptionId,
+      p_invoice_id: parsed.invoiceId,
+      p_failed_at: parsed.failedAt.toISOString(),
+      p_retrying: parsed.retrying,
+    });
+    if (error) {
+      console.error("stripe event failed", error.message);
+      return { status: 500, body: "Event was not applied." };
+    }
+    return { status: 200, body: "ok" };
+  }
+
   // A person_id that is a valid UUID but not in people is treated like an
   // event that is not ours: stored with no person, logged, answered 200.
   const bodies = await emailBodies(input.secret, parsed);
@@ -85,6 +102,19 @@ export async function handleStripeWebhook(input: {
   if (error) {
     console.error("stripe event failed", error.message);
     return { status: 500, body: "Event was not applied." };
+  }
+
+  // R43: a paid renewal or an ended subscription ends the retries notice.
+  // Also on a repeated event, so a retry by Stripe finishes the job.
+  if (personId && (parsed.kind === "invoice.paid" || parsed.kind === "customer.subscription.deleted")) {
+    const { error: retryError } = await input.secret
+      .from("renewal_retries")
+      .delete()
+      .eq("person_id", personId);
+    if (retryError) {
+      console.error("stripe event failed", retryError.message);
+      return { status: 500, body: "Event was not applied." };
+    }
   }
 
   const result = (data ?? {}) as ApplyResult;

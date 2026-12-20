@@ -159,3 +159,52 @@ describe("parseStripeEvent", () => {
     ).toEqual({ kind: "invalid", reason: "live mode event" });
   });
 });
+
+// R43: a failed yearly renewal.
+describe("parseStripeEvent for invoice.payment_failed", () => {
+  const person = "20000000-0000-4000-8000-000000000941";
+  const invoice = (extra: Record<string, unknown>) => ({
+    id: "in_fail",
+    billing_reason: "subscription_cycle",
+    next_payment_attempt: 1797000000,
+    parent: { subscription_details: { subscription: "sub_fail", metadata: { person_id: person } } },
+    ...extra,
+  });
+  const failed = (object: Record<string, unknown>) => ({
+    id: "evt_fail",
+    type: "invoice.payment_failed",
+    created: 1796000000,
+    livemode: false,
+    data: { object },
+  });
+
+  it("reads a renewal that Stripe will retry", () => {
+    expect(parseStripeEvent(failed(invoice({})))).toEqual({
+      kind: "invoice.payment_failed",
+      personId: person,
+      subscriptionId: "sub_fail",
+      invoiceId: "in_fail",
+      failedAt: new Date(1796000000 * 1000),
+      retrying: true,
+    });
+  });
+
+  it("marks the last try, when Stripe names no next attempt", () => {
+    const parsed = parseStripeEvent(failed(invoice({ next_payment_attempt: null })));
+    expect(parsed).toMatchObject({ kind: "invoice.payment_failed", retrying: false });
+  });
+
+  it("only stores a failed first payment or an invoice that is not ours", () => {
+    expect(parseStripeEvent(failed(invoice({ billing_reason: "subscription_create" })))).toEqual({ kind: "store" });
+    expect(parseStripeEvent(failed(invoice({ parent: null })))).toEqual({ kind: "store" });
+  });
+
+  it("refuses a renewal without its subscription or the event time", () => {
+    expect(
+      parseStripeEvent(failed(invoice({ parent: { subscription_details: { metadata: { person_id: person } } } }))),
+    ).toEqual({ kind: "invalid", reason: "invoice is incomplete" });
+    const noTime: { created?: number } = failed(invoice({}));
+    delete noTime.created;
+    expect(parseStripeEvent(noTime)).toEqual({ kind: "invalid", reason: "invoice is incomplete" });
+  });
+});
