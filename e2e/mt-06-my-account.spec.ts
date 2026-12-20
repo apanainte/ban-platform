@@ -52,25 +52,31 @@ test("MT-06: a member edits My Account, removes an email, changes a list and ope
     emails.filter({ hasText: member.email }).getByRole("button", { name: "Remove" }),
   ).toHaveCount(0);
 
-  // A list off and on (or on and off), and the choice is kept.
+  // A list off and on (or on and off), and the choice is kept. The lists
+  // are a card on the home page; the old address leads there.
   await page.goto("/members/lists");
-  const row = page.locator("tbody tr").first();
-  const before = (await row.locator("td").last().textContent())?.trim().startsWith("On") ? "On" : "Off";
+  await expect(page).toHaveURL(/\/members(#lists)?$/);
+  const row = page.locator("#lists li").first();
+  const state = row.locator(".chip");
+  const before = ((await state.textContent()) ?? "").trim() === "On" ? "On" : "Off";
   const after = before === "On" ? "Off" : "On";
   await row.getByRole("button").click();
   await expect(page.getByText("Your choice is saved.")).toBeVisible();
-  await expect(row.locator("td").last()).toContainText(after);
+  await expect(state).toHaveText(after);
   await page.reload();
-  await expect(row.locator("td").last()).toContainText(after);
+  await expect(state).toHaveText(after);
   await row.getByRole("button").click();
-  await expect(row.locator("td").last()).toContainText(before);
+  await expect(state).toHaveText(before);
 
   // The invite opens (WHATSAPP_INVITE_URL; the outside page is not loaded).
   await page.route("https://chat.whatsapp.com/**", (route) =>
     route.fulfill({ status: 200, contentType: "text/html", body: "<h1>Invite</h1>" }),
   );
-  await page.goto("/members/whatsapp");
-  await page.getByRole("button", { name: "Join the WhatsApp community" }).click();
+  await page.goto("/members");
+  await page
+    .locator("#whatsapp")
+    .getByRole("button", { name: "Join the WhatsApp community" })
+    .click();
   await page.waitForURL(/^https:\/\/chat\.whatsapp\.com\//);
 
   // The admin sees the person under WhatsApp "to add".

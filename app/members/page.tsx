@@ -3,45 +3,151 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { AccountNav } from "@/app/account-nav";
 import { requireStates } from "@/lib/guard";
+import {
+  loadInviteOpenedAt,
+  loadLists,
+  loadMemberEmails,
+  whatsappInviteUrl,
+} from "@/lib/member-area";
 import { formatUtcDate } from "@/lib/messages";
+import { createSupabaseServerClient } from "@/lib/supabase-server";
+import { openWhatsAppAction, setListAction } from "./actions";
 
-// The member home page. The mock-up's cards for the mailing lists and the
-// WhatsApp community come next (step 6 of the mock-up merge); the
-// membership and payments are in My Account (R32).
-export default function MembersPage() {
+// The member home page, as in the mock-up: the WhatsApp community (R12) and
+// the mailing lists (R11) as two cards. The membership, payments, emails and
+// data are in My Account (R32).
+type Params = { error?: string; saved?: string };
+
+export default function MembersPage({
+  searchParams,
+}: {
+  searchParams: Promise<Params>;
+}) {
   return (
     <main>
       <Suspense fallback={<p>Loading…</p>}>
-        <Home />
+        <Home searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Home() {
+async function Home({ searchParams }: { searchParams: Promise<Params> }) {
   await connection();
   const session = await requireStates(["active"]);
+  const params = await searchParams;
+  const supabase = await createSupabaseServerClient();
+  const [lists, opened, emails] = await Promise.all([
+    loadLists(supabase, session.personId),
+    loadInviteOpenedAt(supabase, session.personId),
+    loadMemberEmails(supabase, session.personId),
+  ]);
+  const primary = emails.find((email) => email.isPrimary)?.address;
   const until = session.endsAt ? formatUtcDate(session.endsAt) : "";
+  // Only whether the link is set reaches the page, never the link itself.
+  const linkIsSet = whatsappInviteUrl() !== null;
+
   return (
     <>
       <AccountNav session={session} />
       <h1>Good to see you, {session.firstName}</h1>
       <p className="meta">
         <span className="chip chip-green">Active</span>
-        <span>You are a member until {until}.</span>
+        <span>
+          You are a member until {until}.{" "}
+          <Link href="/members/account/membership">
+            Membership and payments
+          </Link>
+        </span>
       </p>
-      <ul>
-        <li>
-          <Link href="/members/lists">Mailing lists</Link>: choose the lists you want.
-        </li>
-        <li>
-          <Link href="/members/whatsapp">WhatsApp community</Link>: the invite link.
-        </li>
-        <li>
-          <Link href="/members/account">My Account</Link>: your details, your membership and
-          payments, your emails and your data.
-        </li>
-      </ul>
+      {params.error === "save" ? (
+        <p className="error" role="alert">
+          Your choice could not be saved. Try again in a moment.
+        </p>
+      ) : null}
+      {params.error === "whatsapp" ? (
+        <p className="error" role="alert">
+          The invite could not be opened. Try again in a moment.
+        </p>
+      ) : null}
+      {params.saved === "list" ? (
+        <p className="notice" role="status">
+          Your choice is saved.
+        </p>
+      ) : null}
+
+      <div className="home-cards">
+        <article id="whatsapp" aria-labelledby="whatsapp-title">
+          <h2 id="whatsapp-title">WhatsApp community</h2>
+          <p className="muted">
+            Only for active members. Board news and quick questions live here.
+          </p>
+          {opened ? (
+            <p>You first opened the invite on {formatUtcDate(opened)}.</p>
+          ) : null}
+          {linkIsSet ? (
+            <form action={openWhatsAppAction}>
+              <button
+                type="submit"
+                className={opened ? "secondary" : undefined}
+              >
+                Join the WhatsApp community
+              </button>
+            </form>
+          ) : (
+            <p>The invite link is not set yet.</p>
+          )}
+        </article>
+
+        <article id="lists" aria-labelledby="lists-title">
+          <h2 id="lists-title">Mailing lists</h2>
+          <p className="muted">
+            {primary ? <>Sent to {primary}. </> : null}An admin adds you to a
+            list you turn on in Google Groups, and removes you from one you turn
+            off.
+          </p>
+          {lists.length === 0 ? <p>There are no lists yet.</p> : null}
+          <ul className="lists">
+            {lists.map((list) => (
+              <li key={list.id}>
+                <span>
+                  <strong>{list.name}</strong>
+                  {list.description ? (
+                    <span className="muted">{list.description}</span>
+                  ) : null}
+                  <span className="muted">{list.groupAddress}</span>
+                </span>
+                <form action={setListAction}>
+                  <input type="hidden" name="listId" value={list.id} />
+                  <input
+                    type="hidden"
+                    name="wants"
+                    value={list.wantsIt ? "off" : "on"}
+                  />
+                  <span
+                    className={
+                      list.wantsIt ? "chip chip-green" : "chip chip-grey"
+                    }
+                  >
+                    {list.wantsIt ? "On" : "Off"}
+                  </span>
+                  <button
+                    type="submit"
+                    className="secondary"
+                    aria-label={`${list.wantsIt ? "Turn off" : "Turn on"} ${list.name}`}
+                  >
+                    {list.wantsIt ? "Turn off" : "Turn on"}
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+          <p className="muted">
+            To leave every list at once, see{" "}
+            <Link href="/members/account/login">Login, email and data</Link>.
+          </p>
+        </article>
+      </div>
     </>
   );
 }

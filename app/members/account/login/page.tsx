@@ -93,7 +93,6 @@ async function Login({ searchParams }: { searchParams: Promise<Params> }) {
 
       <h2>Mailing lists</h2>
       <form action={turnOffListsAction}>
-        <input type="hidden" name="from" value="login" />
         <p>
           <button type="submit" className="secondary">
             Turn off every list
