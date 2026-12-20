@@ -12,8 +12,7 @@ vi.mock("next/server", () => ({
 }));
 
 vi.mock("@/lib/sign-in", async () => {
-  const actual =
-    await vi.importActual<typeof import("@/lib/sign-in")>("@/lib/sign-in");
+  const actual = await vi.importActual<typeof import("@/lib/sign-in")>("@/lib/sign-in");
   return {
     ...actual,
     requestSignInLink: (...args: unknown[]) => requestSignInLink(...args),
@@ -35,9 +34,7 @@ describe("requestSignInAction", () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    requestSignInLink.mockImplementation(() =>
-      gate.then(() => ({ sent: true })),
-    );
+    requestSignInLink.mockImplementation(() => gate.then(() => ({ sent: true })));
 
     const form = new FormData();
     form.set("email", "synthetic.person.01@example.com");

@@ -25,10 +25,7 @@ export async function submitApplicationAction(
   try {
     await submitApplication(createSecretClient(), parsed.value);
   } catch (error) {
-    console.error(
-      "application submit failed",
-      error instanceof Error ? error.name : "error",
-    );
+    console.error("application submit failed", error instanceof Error ? error.name : "error");
     return { errors: { form: "Something went wrong. Please try again." } };
   }
 

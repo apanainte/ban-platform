@@ -16,8 +16,6 @@ export async function requestSignInAction(
   formData: FormData,
 ): Promise<SignInState> {
   const email = String(formData.get("email") ?? "");
-  after(() =>
-    signInFormAnswer(() => requestSignInLink(createSecretClient(), email)),
-  );
+  after(() => signInFormAnswer(() => requestSignInLink(createSecretClient(), email)));
   return { message: signInMessage };
 }
