@@ -292,6 +292,14 @@ p.error {
   padding: 0.6rem 0.9rem;
 }
 
+/* A confirmation, such as "Your changes are saved.", in the green of the chips. */
+p.notice {
+  background: #eef7e3;
+  color: #3e6b0e;
+  border-radius: 12px;
+  padding: 0.6rem 0.9rem;
+}
+
 .email-body {
   white-space: pre-wrap;
 }

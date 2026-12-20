@@ -47,7 +47,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R29 | Admin side menu | Built | Phase 1, PR 58; mock-up menu, step 3 | none | |
 | R30 | Members list with pages and a page per member | Built | Phase 1, PR 60; state chips and five columns, mock-up merge | R17, R29 | |
 | R31 | Member page and payments page | Built | Phase 1, PR 59; tabs, mock-up step 4 | R30 | |
-| R32 | My Account | Built | Phase 1, PR 61 | R10 | |
+| R32 | My Account | Built | Phase 1, PR 61; three tabs, mock-up merge | R10 | |
 | R33 | Add an email | Built | Phase 1, PR 62 | R32 | |
 | R34 | Events for admins | Proposed | Phase 2 | R29 | |
 | R35 | Events for members | Proposed | Phase 2 | R34 | |
@@ -279,7 +279,7 @@ Every requirement that adds personal data also covers the data download and acco
   - "Paused" and other new statuses wait for the board (see Later; Andrei, 2026-12-18).
 - **R31. Member page and payments page.** Each person has a page at `/admin/members/<id>`, opened from the members list: details, emails, local groups, the group and community ticks (R18), suspend and reactivate (R19). Recording a payment and setting the end date (R6) move to `/admin/members/<id>/payments`. The search by email on `/admin/people` is replaced by these pages. As in the board mock-up (Andrei, 2026-12-19), both pages share a top with the name, member number, end date and state, and are two tabs: Profile (the member page) and Payments (the payment history and the two forms).
   - Done when: a payment recorded on the Payments tab shows in its payment history and in the audit log; the Profile tab has no payment form; an email address never appears in an admin URL.
-- **R32. My Account.** A button at the top right, with the member's first name, opens My Account. It replaces the Profile page (R10) and adds: location and birthday (R27), a LinkedIn profile URL and the BEST Private Area link, all editable. No Instagram URL: no requirement uses it (data minimisation, Andrei, 2026-12-18). The membership, its end date and the payments stay on the Membership page.
+- **R32. My Account.** A button at the top right, with the member's first name, opens My Account. It replaces the Profile page (R10) and adds: location and birthday (R27), a LinkedIn profile URL and the BEST Private Area link, all editable. No Instagram URL: no requirement uses it (data minimisation, Andrei, 2026-12-18). As in the board mock-up (Andrei, 2026-12-19), My Account has three tabs: **Personal details** (these fields); **Membership and payments** (the end date, member number, payments and the Stripe Customer Portal of R10); **Login, email and data** (the emails of R10 and R33, and the download, lists off and delete of R13). The old My data address leads to the third tab.
   - Done when: each field saves and shows after a reload, and appears in my-data (R13).
 - **R33. Add an email.** A member adds an email in My Account. It can sign in only after the member opens a link sent to that address, valid for 24 hours. Replaces the R10 rule that a member can't add an email, which held only because the platform sent no email then.
   - Done when: a new email can't sign in before its link is opened, can after, and an expired or reused link is refused; an address that belongs to another person is refused with the same answer as a new one, so it reveals nothing.

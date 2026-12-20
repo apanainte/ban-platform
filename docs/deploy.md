@@ -111,7 +111,7 @@ Run on 6 December 2026, after pull request #29 was merged, with a new test membe
 5. **Passed.** In the Stripe sandbox the subscription is `canceled`. Its `customer.subscription.deleted` (`evt_1UjkI7FuVMamFDq4Kw9V5CgU`) was delivered (`pending_webhooks` 0), stored, and answered 200.
 6. **Passed.** The person is "Deleted member", the membership is `cancelled`, and the payment is still there. That address has no `emails` row, no Auth user and no outbox row.
 7. **Passed.** Asking for a sign-in link for the `+delete` address showed the usual sentence, and no email arrived.
-8. **Passed.** Signed in as the admin, My data shows no delete button, only "Ask another admin to remove your admin role first."
+8. **Passed.** Signed in as the admin, My data (now My Account, "Login, email and data") shows no delete button, only "Ask another admin to remove your admin role first."
 
 Steps 5 and 6 cover what the local tests could not: a real cancellation in Stripe, and a database function deleting an Auth user on the hosted project. Removing an email deletes its Auth user the same way, but has still not been run on the demo.
 
@@ -130,7 +130,7 @@ Run on 9 December 2026, after pull request #34 was merged, with a new test membe
 9. **Passed.** Signed in, the member saw only "Your membership is suspended." Opening `/members` stayed on that page, with no member links.
 10. **Passed.** Reactivate showed "The member is active again." The end date is still 9 December 2027, and Stripe has no new subscription, only the canceled one. `/members` opened, and the member left "To remove".
 11. **Passed.** On the admin's own person there is no Suspend form, only "This person is an admin. An admin can't be suspended: remove the admin role first."
-12. **Passed.** My data has the new line about keeping the primary email and the WhatsApp number until an admin has removed them. After "Delete my account" the page said "Your account is deleted." with the sentence about the one email or number that is kept.
+12. **Passed.** My data (now My Account, "Login, email and data") has the new line about keeping the primary email and the WhatsApp number until an admin has removed them. After "Delete my account" the page said "Your account is deleted." with the sentence about the one email or number that is kept.
 13. **Passed.** "Deleted member" was under "To remove" for Events, with the `+suspend` address, and for WhatsApp community, with the number, why "account deleted". The name is not a link. "Removed" cleared both rows.
 14. **Passed.** The audit view has `export_to_add`, `list_added`, `whatsapp_added`, `suspend`, `reactivate`, `account_deleted`, `list_removed` and `whatsapp_removed`. `list_removed` says "Events, deleted account" and shows no person and no address; `whatsapp_removed` shows no number. After the deletion, the earlier rows for that person name them "Deleted member".
 

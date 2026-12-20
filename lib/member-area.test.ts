@@ -138,7 +138,7 @@ describe("openCustomerPortal (R10)", () => {
     expect(create).toHaveBeenCalledWith({
       customer: "cus_m4",
       configuration: "bpc_ban",
-      return_url: "https://site.example.com/members",
+      return_url: "https://site.example.com/members/account/membership",
     });
   });
 

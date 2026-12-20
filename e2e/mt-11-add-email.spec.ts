@@ -9,11 +9,11 @@ test("MT-11: a new email signs in only after its link, which works once", async 
 
   const second = newAddress("mt11-second");
   const asked = Date.now();
-  await page.goto("/members/account");
+  await page.goto("/members/account/login");
   await page.getByLabel("Add an email", { exact: true }).fill(second);
   await page.getByRole("button", { name: "Send the link" }).click();
   await expect(page).toHaveURL(/saved=add_email/);
-  const answer = await page.locator("main h1 + p").textContent();
+  const answer = await page.locator("main p.notice").textContent();
   expect(answer).toContain("If this address can be added, we sent a link to it.");
 
   // Before the link is opened, the new address can't sign in.
@@ -37,9 +37,9 @@ test("MT-11: a new email signs in only after its link, which works once", async 
   await other.close();
 
   // Another person's address gets the same answer as a new one.
-  await page.goto("/members/account");
+  await page.goto("/members/account/login");
   await page.getByLabel("Add an email", { exact: true }).fill("synthetic.person.02@example.com");
   await page.getByRole("button", { name: "Send the link" }).click();
   await expect(page).toHaveURL(/saved=add_email/);
-  await expect(page.locator("main h1 + p")).toHaveText(answer ?? "");
+  await expect(page.locator("main p.notice")).toHaveText(answer ?? "");
 });

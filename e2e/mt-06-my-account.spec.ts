@@ -41,6 +41,9 @@ test("MT-06: a member edits My Account, removes an email, changes a list and ope
   await expect(page.locator('select[name="birthMonth"]')).toHaveValue("11");
 
   // The second email goes; the one signed in with has no Remove button.
+  // Emails are on the "Login, email and data" tab.
+  await page.getByRole("navigation", { name: "My Account" }).getByRole("link", { name: "Login, email and data" }).click();
+  await expect(page).toHaveURL(/\/members\/account\/login$/);
   const emails = page.locator("main ul li");
   await emails.filter({ hasText: second }).getByRole("button", { name: "Remove" }).click();
   await expect(page.getByText("The email is removed.")).toBeVisible();

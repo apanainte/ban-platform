@@ -23,11 +23,13 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 // through the member_ database functions, which find the person from the
 // session again and take no person id from the form.
 
+// My Account has three tabs (R32): personal details, membership and
+// payments, and login, email and data.
 const profilePath = "/members/account";
-const membershipPath = "/members";
+const membershipPath = "/members/account/membership";
+const loginPath = "/members/account/login";
 const listsPath = "/members/lists";
 const whatsappPath = "/members/whatsapp";
-const myDataPath = "/members/my-data";
 
 export async function updateProfileAction(formData: FormData) {
   const session = await requireStates(["active"]);
@@ -83,9 +85,9 @@ export async function setPrimaryEmailAction(formData: FormData) {
     p_email_id: text(formData, "emailId"),
   });
   if (error) {
-    fail("primary email", error.message, `${profilePath}?error=email`);
+    fail("primary email", error.message, `${loginPath}?error=email`);
   }
-  redirect(`${profilePath}?saved=primary`);
+  redirect(`${loginPath}?saved=primary`);
 }
 
 export async function removeEmailAction(formData: FormData) {
@@ -98,13 +100,13 @@ export async function removeEmailAction(formData: FormData) {
     session.email,
   );
   if (check !== "ok") {
-    redirect(`${profilePath}?error=${check === "not_found" ? "email" : check}`);
+    redirect(`${loginPath}?error=${check === "not_found" ? "email" : check}`);
   }
   const { error } = await supabase.rpc("member_remove_email", { p_email_id: emailId });
   if (error) {
-    fail("remove email", error.message, `${profilePath}?error=email`);
+    fail("remove email", error.message, `${loginPath}?error=email`);
   }
-  redirect(`${profilePath}?saved=removed`);
+  redirect(`${loginPath}?saved=removed`);
 }
 
 // R33. The address waits until the link sent to it is opened.
@@ -126,15 +128,15 @@ export async function addEmailAction(formData: FormData) {
       },
     });
   } catch (error) {
-    fail("add email", error instanceof Error ? error.name : "error", `${profilePath}?error=add_email`);
+    fail("add email", error instanceof Error ? error.name : "error", `${loginPath}?error=add_email`);
   }
   if (result === "invalid") {
-    redirect(`${profilePath}?error=add_email_invalid`);
+    redirect(`${loginPath}?error=add_email_invalid`);
   }
   if (result === "too_many") {
-    redirect(`${profilePath}?error=add_email_too_many`);
+    redirect(`${loginPath}?error=add_email_too_many`);
   }
-  redirect(`${profilePath}?saved=add_email`);
+  redirect(`${loginPath}?saved=add_email`);
 }
 
 export async function openPortalAction() {
@@ -169,11 +171,11 @@ export async function setListAction(formData: FormData) {
   redirect(`${listsPath}?saved=list`);
 }
 
-// The same button is on the lists page and on My data; it returns to the
-// page it was clicked on.
+// The same button is on the lists page and on My Account (login, email and
+// data); it returns to the page it was clicked on.
 export async function turnOffListsAction(formData: FormData) {
   await requireStates(["active"]);
-  const back = text(formData, "from") === "my-data" ? myDataPath : listsPath;
+  const back = text(formData, "from") === "login" ? loginPath : listsPath;
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("member_turn_off_lists");
   if (error) {
@@ -187,10 +189,10 @@ export async function turnOffListsAction(formData: FormData) {
 export async function deleteAccountAction(formData: FormData) {
   const session = await requireStates(["active"]);
   if (session.isAdmin) {
-    redirect(`${myDataPath}?error=admin`);
+    redirect(`${loginPath}?error=admin`);
   }
   if (text(formData, "confirm") !== "yes") {
-    redirect(`${myDataPath}?error=confirm`);
+    redirect(`${loginPath}?error=confirm`);
   }
   const supabase = await createSupabaseServerClient();
   const result = await deleteAccount({
@@ -199,7 +201,7 @@ export async function deleteAccountAction(formData: FormData) {
     deleteData: () => supabase.rpc("member_delete_account"),
   });
   if (result !== "deleted") {
-    redirect(`${myDataPath}?error=${result === "stripe_failed" ? "stripe" : "delete"}`);
+    redirect(`${loginPath}?error=${result === "stripe_failed" ? "stripe" : "delete"}`);
   }
   // The auth user is gone, so Auth answers 404; signOut still clears the cookies.
   await supabase.auth.signOut();
