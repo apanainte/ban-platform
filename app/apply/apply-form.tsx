@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { localGroupsHint } from "@/lib/application";
 import { LocationBirthdayFields } from "@/app/location-birthday-fields";
 import { consentStatement, membershipAgreement, statutesUrl } from "@/lib/messages";
+import { spamTrapField } from "@/lib/spam-trap";
 import { submitApplicationAction, type ApplyState } from "./actions";
 
 const initial: ApplyState = { errors: {} };
@@ -104,6 +105,14 @@ export function ApplyForm() {
         </a>
       </label>
       {state.errors.agreement ? <p className="error">{state.errors.agreement}</p> : null}
+
+      {/* R46: a spam trap. People never see or reach it; scripts fill it in. */}
+      <div className="spam-trap" aria-hidden="true">
+        <label>
+          Website
+          <input name={spamTrapField} type="text" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
 
       <p>
         <button type="submit" disabled={pending}>

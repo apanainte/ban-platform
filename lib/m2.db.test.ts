@@ -522,6 +522,15 @@ describe("apply, review and admin sign-in", () => {
     expect(data).toEqual([
       { template: "already_applied", subject: already.subject, body: already.body },
     ]);
+
+    // R46: sending the form again the same day writes no second email.
+    expect(await submitApplication(secret, application(applicantEmail, madrid))).toBe("known");
+    const again = await secret
+      .from("outbox")
+      .select("id")
+      .eq("to_address", applicantEmail)
+      .eq("template", "already_applied");
+    expect(again.data).toHaveLength(1);
   });
 
   it("accepts an application into the outbox without taking payment", async () => {

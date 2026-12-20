@@ -10,6 +10,8 @@ import {
 
 export type SubmitOutcome = "created" | "known";
 
+export const alreadyAppliedGapMs = 24 * 60 * 60 * 1000;
+
 type SubmitRow = {
   outcome: "created" | "known";
   person_id: string;
@@ -65,6 +67,22 @@ export async function submitApplication(
     membershipEnd: row.membership_end ? new Date(row.membership_end) : null,
   };
   const already = alreadyAppliedEmail(row.first_name ?? value.firstName, place, now);
+
+  // R46: at most one such email per address a day, however often the form
+  // is sent with it. The page answers the same either way (R3).
+  const { data: recent, error: recentError } = await secret
+    .from("outbox")
+    .select("id")
+    .eq("to_address", value.email)
+    .eq("template", "already_applied")
+    .gt("created_at", new Date(now.getTime() - alreadyAppliedGapMs).toISOString())
+    .limit(1);
+  if (recentError) {
+    throw recentError;
+  }
+  if (recent && recent.length > 0) {
+    return "known";
+  }
 
   const { error: outboxError } = await secret.from("outbox").insert({
     person_id: row.person_id,

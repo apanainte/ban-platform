@@ -22,7 +22,8 @@ function fakeClient(answer: string | null, calls: unknown[][] = []): SupabaseCli
 
 function ask(client: SupabaseClient, address: string, sent: Mail[], shouldSend = true) {
   return requestAddEmail({
-    member: client,
+    secret: client,
+    personId: "20000000-0000-4000-8000-000000000001",
     rawAddress: address,
     firstName: "Synthetic",
     siteUrl: "http://127.0.0.1:3000",
@@ -59,7 +60,11 @@ describe("add an email (R33)", () => {
     expect(calls).toEqual([
       [
         "member_request_email",
-        { p_address: "new@example.com", p_token_hash: hashEmailToken(token ?? "") },
+        {
+          p_person_id: "20000000-0000-4000-8000-000000000001",
+          p_address: "new@example.com",
+          p_token_hash: hashEmailToken(token ?? ""),
+        },
       ],
     ]);
 
