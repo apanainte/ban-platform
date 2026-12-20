@@ -184,7 +184,7 @@ How BAN's current statuses map, for the import (R23):
 ### Member area
 
 - **R10. Profile** (R32 and R33 change this). The member edits their name, WhatsApp number and local groups; picks a primary email and removes others (never the last one, or the one they are signed in with; a removed email can no longer sign in); sees their end date and payments; and changes their card or cancels the renewal in the Stripe Customer Portal. BEST alumnus, member number, status and end date are set by admins. Adding an email: see R33 (until Phase 1 the page said to write to the board).
-- **R11. Mailing lists.** On the member home page, the member sees BAN's mailing lists (name, address, description) and turns each on or off; turning every list off at once is on My Account (R32). The platform records the choice; admins add and remove people in Google Groups (R18).
+- **R11. Mailing lists.** On the member home page, the member sees BAN's mailing lists (name, address, description) and turns each on or off (all lists off at once: R13). The platform records the choice; admins add and remove people in Google Groups (R18).
 - **R12. WhatsApp community.** Only active members see the invite, as a card on the member home page. Opening it records "invite opened" with the date.
 - **R13. My data (GDPR).** The member can:
   - download everything stored about them as a JSON file, emails written to them included, but not the audit log or the payment events;

@@ -75,11 +75,6 @@ async function Home({ searchParams }: { searchParams: Promise<Params> }) {
           Your choice is saved.
         </p>
       ) : null}
-      {params.saved === "all_off" ? (
-        <p className="notice" role="status">
-          Every list is off.
-        </p>
-      ) : null}
 
       <div className="home-cards">
         <article id="whatsapp" aria-labelledby="whatsapp-title">
