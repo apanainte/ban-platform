@@ -30,6 +30,7 @@ The decisions behind the platform, MVP and production. The stack, the environmen
 | ADR-024 | End-to-end tests run on demand only | Accepted | all |
 | ADR-025 | The database keeps the last admin; admins are granted by a service-role function | Accepted | R9, R42 |
 | ADR-026 | Dependabot keeps dependencies up to date | Accepted | all |
+| ADR-030 | Claude Code enforces the rules that have no exceptions | Accepted | all |
 | ADR-016 | Names stored as first name and surname | Accepted | R26 |
 | ADR-017 | Admin pages find a person by ID, not email | Accepted | R31 |
 | ADR-018 | A new email is proved by our own link | Accepted | R33 |
@@ -175,6 +176,13 @@ Accepted, Andrei, 2026-12-18. For all requirements.
 - **Why:** nobody watches the npm packages and GitHub Actions for new versions or security fixes.
 - **Decision:** GitHub's Dependabot (`.github/dependabot.yml`) opens update pull requests every Monday: npm minor and patch updates in one group, npm major updates in another, GitHub Actions in a third, with at most two npm and one Actions pull request open. Dependabot alerts and security updates are switched on in the repo settings. Its pull requests go through the same checks and are merged by Andrei like any other (AGENTS.md, Git).
 - **Trade-off:** no cost and nothing to run, but someone has to review and merge the pull requests; a major update may need code changes on its own branch.
+
+### ADR-030. Claude Code enforces the rules that have no exceptions
+
+Accepted, Andrei, 2026-12-20. For all requirements.
+- **Why:** AGENTS.md is read by the model, which follows it nearly always but not every time. Claude Code best practices put rules with no exceptions in settings the tool enforces.
+- **Decision:** `.claude/settings.json` denies reading `.env`, `.env.local`, `.env.*.local` and `data/` (a `Read` rule also stops the Edit and Write tools there), and runs a `PreToolUse` hook (`scripts/claude-guard.ts`) that refuses a push to `main`, a force-push, deleting a remote branch, and an edit to a migration already on `main`. A session that needs `.env.local` for `npm run test:db` makes it with `npm run env:local`, which writes the local stack values from `supabase status` and leaves an existing file alone. Branch protection on `main` waits for the move to the BAN GitHub organisation.
+- **Trade-off:** small, tested and free; it binds only Claude Code, so Grok, Cursor and Gemini still rely on AGENTS.md and the checks of ADR-007; a script that opens a file directly is not covered by a deny rule; a Bash edit of a merged migration (`sed -i`) and a push inside `bash -c` are not caught; if the hook itself crashes, Claude Code lets the call run.
 
 ## Production decisions
 
