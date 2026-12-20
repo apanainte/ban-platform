@@ -44,8 +44,15 @@ export async function recordPaymentAction(formData: FormData) {
   after(sendPendingOutbox);
   const personId = personIdFrom(formData);
   const method = String(formData.get("method") ?? "");
-  // A waived year is always a payment of zero (R44).
-  const amount = method === "waived" ? 0 : parseAmount(String(formData.get("amount") ?? ""));
+  // A waived year is always a payment of zero (R44): an empty amount means
+  // 0, and any other amount is refused rather than quietly dropped.
+  const typedAmount = String(formData.get("amount") ?? "");
+  const amount =
+    method === "waived"
+      ? typedAmount.trim() === "" || parseAmount(typedAmount) === 0
+        ? 0
+        : null
+      : parseAmount(typedAmount);
   const currency = parseCurrency(String(formData.get("currency") ?? "EUR"));
   const paidOn = String(formData.get("paidOn") ?? "");
   const endsAt = parseUtcDate(String(formData.get("endsAt") ?? ""));

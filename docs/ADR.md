@@ -289,7 +289,7 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 | `applications` | The application: date, status, which admin reviewed it and when. The rejection reason is only in `audit_log`, which only admins read |
 | `emails` | Several per person, one primary; the sign-in identity. Each has a kind: `personal` or `ban` (an @bestalumni.net address) |
 | `memberships` | Status (PRD, "Statuses"), start date, end date, source (`stripe`, `manual`, `import`), Stripe customer and subscription IDs, a replaced subscription still to cancel in Stripe |
-| `payments` | Method (`stripe`, `bank_transfer`, `manual`), amount (any, such as 9.79 or 20), currency, date, the Stripe invoice ID (required for `stripe`) or bank reference |
+| `payments` | Method (`stripe`, `bank_transfer`, `cash`, `waived`, `manual`), amount (any, such as 9.79 or 20; always 0 for `waived`), currency, date, the Stripe invoice ID (required for `stripe`) or bank reference (never for `cash` or `waived`, R44) |
 | `local_groups`, `person_local_groups` | Local BEST groups, with their other spellings, several per person. A typed name the platform does not know is added (R1) |
 | `roles` | Who is an admin; the last one can't be removed (ADR-025) |
 | `consents` | What the person agreed to, the text version, when; for a person added by hand, the admin who recorded their consent (R28) |

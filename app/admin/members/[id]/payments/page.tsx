@@ -68,7 +68,7 @@ async function MemberPayments({ params, searchParams }: { params: Params; search
           <input name="amount" type="number" min="0" step="0.01" aria-describedby="amount-hint" />
         </label>
         <p id="amount-hint" className="muted">
-          Leave it empty for a waived year: it is recorded as €0.
+          Leave it empty for a waived year: it is recorded as €0, and any other amount is refused.
         </p>
         <label>
           Currency

@@ -26,9 +26,7 @@ export function PaymentsTable({ payments }: { payments: AdminPayment[] }) {
       <tbody>
         {payments.map((payment, index) => (
           <tr key={`${payment.paidOn}-${index}`}>
-            <td>
-              {formatUtcDate(new Date(`${payment.paidOn}T00:00:00.000Z`))}
-            </td>
+            <td>{formatUtcDate(new Date(`${payment.paidOn}T00:00:00.000Z`))}</td>
             <td>
               {payment.amount} {payment.currency}
             </td>

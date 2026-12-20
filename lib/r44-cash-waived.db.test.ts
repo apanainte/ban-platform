@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadIncome } from "./admin-dashboard";
+import { loadPayments } from "./admin-member-page";
 import { recordPayment } from "./admin-membership";
 import { renewedEmail } from "./messages";
 import {
@@ -150,6 +151,36 @@ describe("cash and waived payments (R44)", () => {
     expect(refused.error?.message).toBe("waived amount must be 0");
     expect(await paymentsOf(waivedMember)).toEqual([]);
 
+    // A waiver needs a note, like any payment recorded by hand.
+    await expect(
+      recordPayment(adminSession, {
+        personId: waivedMember,
+        method: "waived",
+        amount: 0,
+        currency: "EUR",
+        paidOn: "2026-12-12",
+        bankReference: "",
+        endsAt: new Date("2028-01-10T00:00:00.000Z"),
+        note: "  ",
+      }),
+    ).rejects.toThrow(/note required/);
+    const noNote = await adminSession.rpc("admin_record_payment", {
+      p_person_id: waivedMember,
+      p_method: "waived",
+      p_amount: 0,
+      p_currency: "EUR",
+      p_paid_on: "2026-12-12",
+      p_bank_reference: "",
+      p_ends_at: "2028-01-10T00:00:00.000Z",
+      p_note: "",
+      p_welcome_subject: "s",
+      p_welcome_body: "b",
+      p_renewed_subject: "s",
+      p_renewed_body: "b",
+    });
+    expect(noNote.error?.message).toBe("note required");
+    expect(await paymentsOf(waivedMember)).toEqual([]);
+
     const endsAt = new Date("2028-01-10T00:00:00.000Z");
     await recordPayment(adminSession, {
       personId: waivedMember,
@@ -163,6 +194,16 @@ describe("cash and waived payments (R44)", () => {
     });
     expect(await paymentsOf(waivedMember)).toEqual([
       { method: "waived", amount: 0, bank_reference: null },
+    ]);
+    // The member page shows it as a payment of 0.
+    expect(await loadPayments(adminSession, waivedMember)).toEqual([
+      {
+        paidOn: "2026-12-12",
+        amount: "0.00",
+        currency: "EUR",
+        method: "waived",
+        bankReference: null,
+      },
     ]);
     expect(await endOf(waivedMember)).toBe(endsAt.toISOString());
     const { data: audit } = await secret
@@ -200,16 +241,19 @@ describe("cash and waived payments (R44)", () => {
 
   it("counts cash as income and leaves waived years out", async () => {
     const now = new Date("2026-12-20T12:00:00.000Z");
+    // Every EUR payment in the window, without any filter on the method.
     const { data } = await secret
       .from("payments")
       .select("method")
+      .eq("currency", "EUR")
       .gte("paid_on", "2025-12-21")
-      .lte("paid_on", "2026-12-20")
-      .neq("method", "waived");
+      .lte("paid_on", "2026-12-20");
+    const all = data ?? [];
+    expect(all.filter((row) => row.method === "waived")).toHaveLength(1);
+    expect(all.some((row) => row.method === "cash")).toBe(true);
     const income = await loadIncome(adminSession, now);
     const eur = income.find((total) => total.currency === "EUR");
-    // Every payment in the window except the waived one, the cash one included.
-    expect(eur?.payments).toBe((data ?? []).length);
-    expect((data ?? []).some((row) => row.method === "cash")).toBe(true);
+    // All of them except the one waived year; the cash payment counts.
+    expect(eur?.payments).toBe(all.length - 1);
   });
 });
