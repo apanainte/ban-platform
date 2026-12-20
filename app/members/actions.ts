@@ -28,8 +28,8 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 const profilePath = "/members/account";
 const membershipPath = "/members/account/membership";
 const loginPath = "/members/account/login";
-const listsPath = "/members/lists";
-const whatsappPath = "/members/whatsapp";
+// The mailing lists and the WhatsApp community are cards on the home page.
+const homePath = "/members";
 
 export async function updateProfileAction(formData: FormData) {
   const session = await requireStates(["active"]);
@@ -166,22 +166,21 @@ export async function setListAction(formData: FormData) {
     p_wants: text(formData, "wants") === "on",
   });
   if (error) {
-    fail("list", error.message, `${listsPath}?error=save`);
+    fail("list", error.message, `${homePath}?error=save#lists`);
   }
-  redirect(`${listsPath}?saved=list`);
+  redirect(`${homePath}?saved=list#lists`);
 }
 
-// The same button is on the lists page and on My Account (login, email and
-// data); it returns to the page it was clicked on.
-export async function turnOffListsAction(formData: FormData) {
+// The button is on My Account (login, email and data), next to the rest of
+// the member's data.
+export async function turnOffListsAction() {
   await requireStates(["active"]);
-  const back = text(formData, "from") === "login" ? loginPath : listsPath;
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("member_turn_off_lists");
   if (error) {
-    fail("lists off", error.message, `${back}?error=save`);
+    fail("lists off", error.message, `${loginPath}?error=save`);
   }
-  redirect(`${back}?saved=all_off`);
+  redirect(`${loginPath}?saved=all_off`);
 }
 
 // R13. Stripe first, then the database, then sign out. An admin keeps
@@ -212,12 +211,12 @@ export async function openWhatsAppAction() {
   await requireStates(["active"]);
   const url = whatsappInviteUrl();
   if (!url) {
-    redirect(whatsappPath);
+    redirect(`${homePath}#whatsapp`);
   }
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("member_open_whatsapp_invite");
   if (error) {
-    fail("whatsapp", error.message, `${whatsappPath}?error=save`);
+    fail("whatsapp", error.message, `${homePath}?error=whatsapp#whatsapp`);
   }
   redirect(url);
 }

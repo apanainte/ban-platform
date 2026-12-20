@@ -26,8 +26,8 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R9 | Admins | Built | M2 | none | R42 |
 | R9a | Who gets a sign-in link | Built | M7 | R7 | R45 |
 | R10 | Profile | Built | M4 | R7 | R26, R32, R33 |
-| R11 | Mailing lists | Built | M4 | R7 | R39 (proposed) |
-| R12 | WhatsApp community | Built | M4 | R7 | |
+| R11 | Mailing lists | Built | M4; home card, mock-up merge | R7 | R39 (proposed) |
+| R12 | WhatsApp community | Built | M4; home card, mock-up merge | R7 | |
 | R13 | My data (GDPR) | Built | M4, M5 | R7 | R27, R32; R37, R41 (proposed); admin note dropped, 2026-12-18 |
 | R14 | Yearly renewal | Built | M3 | R5 | |
 | R15 | Payment events are safe to repeat | Built | M3 | R5 | |
@@ -184,8 +184,8 @@ How BAN's current statuses map, for the import (R23):
 ### Member area
 
 - **R10. Profile** (R32 and R33 change this). The member edits their name, WhatsApp number and local groups; picks a primary email and removes others (never the last one, or the one they are signed in with; a removed email can no longer sign in); sees their end date and payments; and changes their card or cancels the renewal in the Stripe Customer Portal. BEST alumnus, member number, status and end date are set by admins. Adding an email: see R33 (until Phase 1 the page said to write to the board).
-- **R11. Mailing lists.** The member sees BAN's mailing lists (name, address, description) and turns each on or off. The platform records the choice; admins add and remove people in Google Groups (R18).
-- **R12. WhatsApp community.** Only active members see the invite link. Opening it records "invite opened" with the date.
+- **R11. Mailing lists.** On the member home page, the member sees BAN's mailing lists (name, address, description) and turns each on or off; turning every list off at once is on My Account (R32). The platform records the choice; admins add and remove people in Google Groups (R18).
+- **R12. WhatsApp community.** Only active members see the invite, as a card on the member home page. Opening it records "invite opened" with the date.
 - **R13. My data (GDPR).** The member can:
   - download everything stored about them as a JSON file, emails written to them included, but not the audit log or the payment events;
   - turn off every mailing list with one click;

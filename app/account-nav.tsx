@@ -8,8 +8,6 @@ export function AccountNav({ session }: { session: SignedInPerson }) {
       {session.state === "active" ? (
         <>
           <Link href="/members">Home</Link>
-          <Link href="/members/lists">Mailing lists</Link>
-          <Link href="/members/whatsapp">WhatsApp</Link>
         </>
       ) : null}
       {session.isAdmin ? <Link href="/admin">Admin</Link> : null}
