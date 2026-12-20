@@ -21,6 +21,8 @@ export async function submitApplicationAction(
 ): Promise<ApplyState> {
   // R47: a filled-in spam trap gets the normal page; nothing is saved.
   if (spamTrapFilled(formData)) {
+    // No form data in the log; it only shows if real people trip the trap.
+    console.warn("apply spam trap filled");
     redirect("/apply/received");
   }
   after(sendPendingOutbox);

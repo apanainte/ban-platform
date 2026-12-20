@@ -330,10 +330,10 @@ What Andrei took from the board mock-up (ADR-027) on 2026-12-19. It comes after 
 ### Security review (2026-12-20)
 
 - **R47. Limits on the application form** (from the security review; agreed by Andrei, 2026-12-20). Changes R3. The form is public and every sent form writes an email, so a script could send many emails from BAN's mailbox and use up its daily sending limit, which would also stop sign-in emails. So:
-  - At most **5 sent forms an hour from one connection**, and **50 an hour in all**. Over a limit, the page says "Too many applications were sent in the last hour. Please try again later." and nothing is saved or sent. A form with errors does not count.
+  - At most **5 sent forms an hour from one connection**, **50 an hour in all** and **150 a day in all**. Over a limit, the page says "Too many applications were sent recently. Please try again later." and nothing is saved or sent. A form with errors does not count.
   - For a known address (R3), at most **one "already applied" email a day**; the page still answers as R3 says.
   - A **hidden field** people never see; a form that fills it in gets the normal page, and nothing is saved or sent.
-  - Done when: the sixth form in an hour from one connection and the fifty-first in all are refused, also when sent at the same time; a known address sent twice in a day gets one email; a filled-in hidden field saves nothing; only a hash of the connection is stored, for a day; each with a test.
+  - Done when: the sixth form in an hour from one connection and the fifty-first in an hour or the hundred-and-fifty-first in a day in all are refused, also when sent at the same time; a known address sent twice in a day gets one email; a filled-in hidden field saves nothing; only a hash of the connection is stored, for a day; each with a test.
 
 ### Phase 2: events
 

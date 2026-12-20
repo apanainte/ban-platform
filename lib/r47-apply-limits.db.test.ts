@@ -64,4 +64,18 @@ describe("limits on the application form (R47)", () => {
     const anonRead = await anonClient().from("apply_form_tries").select("id");
     expect(anonRead.error).not.toBeNull();
   });
+
+  // Last: its rows are later than every other test here.
+  it("allows 150 forms a day in all, spread over the hours", async () => {
+    const day = base + 2 * 86_400_000;
+    const answers: boolean[] = [];
+    // 3 hours of 50, then the fourth hour: under the hourly limit, over the daily one.
+    for (let n = 0; n < 150; n += 1) {
+      const at = new Date(day + Math.floor(n / 50) * 3_600_000 + (n % 50) * 1000);
+      answers.push(await reserveApplyTry(secret, `198.18.${Math.floor(n / 50)}.${n % 50}`, at));
+    }
+    expect(answers.every(Boolean)).toBe(true);
+    expect(await reserveApplyTry(secret, "198.18.9.1", new Date(day + 4 * 3_600_000))).toBe(false);
+    expect(await reserveApplyTry(secret, "198.18.9.1", new Date(day + 25 * 3_600_000))).toBe(true);
+  });
 });

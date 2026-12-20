@@ -1,7 +1,7 @@
 -- Limits on the application form (docs/PRD.md, R47; docs/ADR.md, ADR-029),
 -- 2026-12-20, from the security review.
 -- Each sent form is counted here before it is saved: at most 5 an hour from
--- one connection and 50 an hour in all, so a script cannot use the form to
+-- one connection, 50 an hour in all and 150 a day in all, so a script cannot use the form to
 -- send many emails from the BAN mailbox. A row holds only the sha-256 hash
 -- of the connection address and the time, and is deleted after a day. The
 -- table has no policies: only this function and the secret key reach it.
@@ -36,7 +36,7 @@ begin
 
   perform pg_advisory_xact_lock(hashtext('public.apply_form_tries'));
 
-  delete from public.apply_form_tries where tried_at < p_at - interval '1 day';
+  delete from public.apply_form_tries where tried_at <= p_at - interval '1 day';
 
   if (
     select count(*)
@@ -51,6 +51,14 @@ begin
     from public.apply_form_tries
     where tried_at > p_at - interval '1 hour'
   ) >= 50 then
+    return false;
+  end if;
+
+  if (
+    select count(*)
+    from public.apply_form_tries
+    where tried_at > p_at - interval '1 day'
+  ) >= 150 then
     return false;
   end if;
 

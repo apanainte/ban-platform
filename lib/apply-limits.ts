@@ -26,7 +26,8 @@ export function clientHash(address: string): string {
   return createHash("sha256").update(`ban-apply:${address}`).digest("hex");
 }
 
-// At most 5 sent forms an hour from one address and 50 an hour in all.
+// At most 5 sent forms an hour from one address, 50 an hour in all and
+// 150 a day in all.
 // The try is counted before the form is saved.
 export async function reserveApplyTry(
   secret: SupabaseClient,
@@ -44,4 +45,4 @@ export async function reserveApplyTry(
 }
 
 export const applyTooManyError =
-  "Too many applications were sent in the last hour. Please try again later.";
+  "Too many applications were sent recently. Please try again later.";
