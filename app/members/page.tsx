@@ -10,11 +10,13 @@ import {
   whatsappInviteUrl,
 } from "@/lib/member-area";
 import { formatUtcDate } from "@/lib/messages";
+import { homePostCount, loadPosts } from "@/lib/posts";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { openWhatsAppAction, setListAction } from "./actions";
 
-// The member home page, as in the mock-up: the WhatsApp community (R12) and
-// the mailing lists (R11) as two cards. The membership, payments, emails and
+// The member home page, as in the mock-up: the latest posts from the board
+// (R46), then the WhatsApp community (R12) and the mailing lists (R11) as
+// two cards. The membership, payments, emails and
 // data are in My Account (R32).
 type Params = { error?: string; saved?: string };
 
@@ -37,10 +39,11 @@ async function Home({ searchParams }: { searchParams: Promise<Params> }) {
   const session = await requireStates(["active"]);
   const params = await searchParams;
   const supabase = await createSupabaseServerClient();
-  const [lists, opened, emails] = await Promise.all([
+  const [lists, opened, emails, posts] = await Promise.all([
     loadLists(supabase, session.personId),
     loadInviteOpenedAt(supabase, session.personId),
     loadMemberEmails(supabase, session.personId),
+    loadPosts(supabase, homePostCount),
   ]);
   const primary = emails.find((email) => email.isPrimary)?.address;
   const until = session.endsAt ? formatUtcDate(session.endsAt) : "";
@@ -75,6 +78,22 @@ async function Home({ searchParams }: { searchParams: Promise<Params> }) {
           Your choice is saved.
         </p>
       ) : null}
+
+      <section aria-labelledby="posts-title">
+        <h2 id="posts-title">From the board</h2>
+        {posts.length === 0 ? <p>No posts from the board yet.</p> : null}
+        <ul className="posts" role="list">
+          {posts.map((post) => (
+            <li key={post.id}>
+              <article aria-labelledby={`post-${post.id}`}>
+                <h3 id={`post-${post.id}`}>{post.title}</h3>
+                <p className="muted">The board · {formatUtcDate(new Date(post.publishedAt))}</p>
+                <p className="post-body">{post.body}</p>
+              </article>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <div className="home-cards">
         <article id="whatsapp" aria-labelledby="whatsapp-title">

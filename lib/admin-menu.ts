@@ -6,6 +6,7 @@ export const adminMenu = [
   { href: "/admin/dashboard", label: "Dashboard", section: "/admin/dashboard" },
   { href: "/admin", label: "Applications", section: null },
   { href: "/admin/members", label: "Members", section: "/admin/members" },
+  { href: "/admin/posts", label: "Posts", section: "/admin/posts" },
   { href: "/admin/activity/outbox", label: "Activity", section: "/admin/activity" },
 ] as const;
 

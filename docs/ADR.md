@@ -301,6 +301,7 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 | `outbox` | Every email the platform writes: to, template, subject, body, date, and its delivery (pending, sent, failed or skipped) with the time it was sent (R22) |
 | `audit_log` | Every admin action |
 | `stripe_events` | IDs of processed webhook events, so a repeated event is ignored |
+| `posts` | Posts from the board: title, message, when, which admin (R46). Active members and admins read them; only `admin_publish_post` and `admin_delete_post` write them |
 | `renewal_retries` | Failed renewal invoices while Stripe retries them, and when they stopped; an empty invoice marks an ended subscription (R43). The member reads their own; in the data download and removed with the account (R13) |
 
 **Table privileges (since M2).** `anon` may only read; row-level security decides which rows. `authenticated` gets only the writes a policy allows: in M2, update `applications` and insert into `outbox` and `audit_log`. A table created later gets only `select` for both. A migration that adds a policy for a new write also grants that write, or the write fails with "permission denied".
