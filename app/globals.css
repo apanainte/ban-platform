@@ -679,7 +679,6 @@ nav.filters .count {
 }
 
 .home-cards .muted {
-  color: var(--tab-text);
   font-size: 14px;
 }
 
@@ -724,4 +723,103 @@ ul.lists form {
 
 ul.lists form > button {
   margin-top: 0;
+}
+
+/* The public home page: a hero, the joining steps, what members get and
+   the price, as in the board mock-up. */
+main.public > section + section {
+  margin-top: 2.5rem;
+}
+
+.hero h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.1;
+}
+
+.hero .lead {
+  max-width: 38rem;
+  font-size: 1.1rem;
+}
+
+.hero .actions,
+.price .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+ol.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+ol.steps li {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  counter-increment: step;
+}
+
+ol.steps li::before {
+  content: counter(step);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: 0.5rem;
+  border-radius: 50%;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 700;
+}
+
+ol.steps strong {
+  display: block;
+}
+
+ul.offers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+ul.offers li {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+ul.offers h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+}
+
+ul.offers p {
+  margin: 0;
+}
+
+.price {
+  padding: 1.5rem;
+  border-radius: 20px;
+  background: var(--page);
+}
+
+.price > :first-child {
+  margin-top: 0;
+}
+
+.price .amount strong {
+  font: 700 2.5rem var(--heading);
+}
+
+/* Quieter text, such as a line under a title. */
+.muted {
+  color: var(--tab-text);
 }

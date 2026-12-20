@@ -19,7 +19,11 @@ export function SignInForm() {
           {pending ? "Sending…" : "Email me a sign-in link"}
         </button>
       </p>
-      {state.message ? <p>{state.message}</p> : null}
+      {state.message ? (
+        <p className="notice" role="status">
+          {state.message}
+        </p>
+      ) : null}
     </form>
   );
 }
