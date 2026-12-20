@@ -823,3 +823,31 @@ ul.offers p {
 .muted {
   color: var(--tab-text);
 }
+
+/* Posts from the board (R46): on the member home page and the admin Posts
+   page. Line breaks the admin typed are kept. */
+ul.posts {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+ul.posts > li {
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--line);
+}
+
+ul.posts h3 {
+  margin: 0 0 0.2rem;
+  font-size: 1.05rem;
+}
+
+ul.posts .muted {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.post-body {
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}

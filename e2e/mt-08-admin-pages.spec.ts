@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 
-// MT-08 (R16, R17, R20, R29, R30).
+// MT-08 (R16, R17, R20, R29, R30, R46).
 test("MT-08: admin menu, dashboard counts, members list and the CSV", async ({ admin }) => {
   const menu = admin.getByRole("navigation", { name: "Admin" });
   const filters = admin.getByRole("navigation", { name: "Filter by state" });
@@ -8,6 +8,7 @@ test("MT-08: admin menu, dashboard counts, members list and the CSV", async ({ a
     [/^Dashboard$/, /\/admin\/dashboard$/],
     [/^Applications( \d+ to review)?$/, /\/admin$/],
     [/^Members$/, /\/admin\/members$/],
+    [/^Posts$/, /\/admin\/posts$/],
     [/^Activity$/, /\/admin\/activity\/outbox$/],
   ] as const;
   await admin.goto("/admin/dashboard");
