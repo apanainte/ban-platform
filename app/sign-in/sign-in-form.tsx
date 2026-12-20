@@ -19,11 +19,11 @@ export function SignInForm() {
           {pending ? "Sending…" : "Email me a sign-in link"}
         </button>
       </p>
-      {state.message ? (
-        <p className="notice" role="status">
-          {state.message}
-        </p>
-      ) : null}
+      {/* The live region is always on the page, so screen readers announce
+          the message when it appears. */}
+      <p className={state.message ? "notice" : undefined} role="status">
+        {state.message}
+      </p>
     </form>
   );
 }

@@ -36,9 +36,8 @@ async function HomeContent() {
         <h1 id="hero-title">Your BEST network, for life.</h1>
         <p className="lead">
           BEST Alumni Network brings together former members of BEST&apos;s
-          local groups, wherever life took them. Stay in touch, find people who
-          know what you need to know, and help shape the network that shaped
-          you.
+          local groups, wherever life took them. Members stay in touch through
+          BAN&apos;s mailing lists and its WhatsApp community.
         </p>
         <p className="actions">
           <Link href="/apply" className="button">
@@ -52,7 +51,7 @@ async function HomeContent() {
 
       <section aria-labelledby="how-title">
         <h2 id="how-title">How joining works</h2>
-        <ol className="steps">
+        <ol className="steps" role="list">
           <li>
             <strong>Apply in a few minutes.</strong> Your details and your local
             BEST group.
@@ -73,12 +72,10 @@ async function HomeContent() {
 
       <section aria-labelledby="get-title">
         <h2 id="get-title">What members get</h2>
-        <ul className="offers">
+        <ul className="offers" role="list">
           <li>
             <h3>The WhatsApp community</h3>
-            <p>
-              Only for active members. Board news and quick questions live here.
-            </p>
+            <p>BAN&apos;s community on WhatsApp, only for active members.</p>
           </li>
           <li>
             <h3>Mailing lists</h3>

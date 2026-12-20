@@ -8,7 +8,7 @@ export default function SignInPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   return (
-    <main className="sign-in">
+    <main>
       <h1>Sign in to BAN</h1>
       <p className="muted">
         No password: we email you a sign-in link. Use any email BAN knows.

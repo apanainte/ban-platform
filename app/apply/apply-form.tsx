@@ -72,7 +72,7 @@ export function ApplyForm() {
       <p>{localGroupsHint} Required if you are a BEST alumnus.</p>
       {state.errors.localGroups ? <p className="error">{state.errors.localGroups}</p> : null}
 
-      <h2>More about you (optional)</h2>
+      <h2>More about you</h2>
       <label>
         LinkedIn profile URL (optional)
         <input name="linkedinUrl" type="url" placeholder="https://www.linkedin.com/in/…" />

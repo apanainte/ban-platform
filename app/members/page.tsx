@@ -80,7 +80,7 @@ async function Home({ searchParams }: { searchParams: Promise<Params> }) {
         <article id="whatsapp" aria-labelledby="whatsapp-title">
           <h2 id="whatsapp-title">WhatsApp community</h2>
           <p className="muted">
-            Only for active members. Board news and quick questions live here.
+            BAN&apos;s community on WhatsApp, only for active members.
           </p>
           {opened ? (
             <p>You first opened the invite on {formatUtcDate(opened)}.</p>
