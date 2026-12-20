@@ -43,13 +43,18 @@ export function guardToolCall(call: ToolCall, context: GuardContext): string | n
 
 export function guardCommand(command: string, currentBranch: string | null): string | null {
   for (const segment of command.split(/&&|\|\||[;|\n]/)) {
-    const words = segment.trim().split(/\s+/).filter(Boolean);
+    const words = segment.trim().split(/\s+/).filter(Boolean).map(unquote);
     const pushAt = gitSubcommandAt(words);
     if (pushAt === -1 || words[pushAt] !== "push") continue;
     const reason = guardPush(words.slice(pushAt + 1), currentBranch);
     if (reason) return reason;
   }
   return null;
+}
+
+// Removes one pair of surrounding quotes, so "HEAD:main" reads as HEAD:main.
+function unquote(word: string): string {
+  return /^(["']).*\1$/.test(word) && word.length >= 2 ? word.slice(1, -1) : word;
 }
 
 // Where the git subcommand is in a command's words, skipping git's own

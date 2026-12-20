@@ -181,8 +181,8 @@ Accepted, Andrei, 2026-12-18. For all requirements.
 
 Accepted, Andrei, 2026-12-20. For all requirements.
 - **Why:** AGENTS.md is read by the model, which follows it nearly always but not every time. Claude Code best practices put rules with no exceptions in settings the tool enforces.
-- **Decision:** `.claude/settings.json` denies reading `.env`, `.env.local`, `.env.*.local` and `data/`, and runs a `PreToolUse` hook (`scripts/claude-guard.ts`) that refuses a push to `main`, a force-push, deleting a remote branch, and an edit to a migration already on `main`. Branch protection on `main` waits for the move to the BAN GitHub organisation.
-- **Trade-off:** small, tested and free; it binds only Claude Code, so Grok, Cursor and Gemini still rely on AGENTS.md and the checks of ADR-007; a script that opens a file directly is not covered by a deny rule.
+- **Decision:** `.claude/settings.json` denies reading `.env`, `.env.local`, `.env.*.local` and `data/` (a `Read` rule also stops the Edit and Write tools there), and runs a `PreToolUse` hook (`scripts/claude-guard.ts`) that refuses a push to `main`, a force-push, deleting a remote branch, and an edit to a migration already on `main`. A session that needs `.env.local` for `npm run test:db` makes it with `npm run env:local`, which writes the local stack values from `supabase status` and leaves an existing file alone. Branch protection on `main` waits for the move to the BAN GitHub organisation.
+- **Trade-off:** small, tested and free; it binds only Claude Code, so Grok, Cursor and Gemini still rely on AGENTS.md and the checks of ADR-007; a script that opens a file directly is not covered by a deny rule; a Bash edit of a merged migration (`sed -i`) and a push inside `bash -c` are not caught; if the hook itself crashes, Claude Code lets the call run.
 
 ## Production decisions
 

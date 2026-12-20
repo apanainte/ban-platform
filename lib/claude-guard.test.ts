@@ -23,6 +23,8 @@ describe("Claude Code guard hook (AGENTS.md, Git)", () => {
       "npm test && git push origin main",
       "git -C /repo push origin main",
       "GIT_TRACE=1 git push origin main",
+      'git push origin "HEAD:main"',
+      "git push origin 'main'",
     ]) {
       expect(guardCommand(command, "feature"), command).toMatch(/main/);
     }
