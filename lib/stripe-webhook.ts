@@ -104,13 +104,15 @@ export async function handleStripeWebhook(input: {
     return { status: 500, body: "Event was not applied." };
   }
 
-  // R43: a paid renewal or an ended subscription ends the retries notice.
-  // Also on a repeated event, so a retry by Stripe finishes the job.
+  // R43: a paid invoice ends the retries for that invoice, an ended
+  // subscription for that subscription only. Also on a repeated event, so a
+  // retry by Stripe finishes the job.
   if (personId && (parsed.kind === "invoice.paid" || parsed.kind === "customer.subscription.deleted")) {
-    const { error: retryError } = await input.secret
-      .from("renewal_retries")
-      .delete()
-      .eq("person_id", personId);
+    const { error: retryError } = await input.secret.rpc("stop_renewal_retry", {
+      p_person_id: personId,
+      p_subscription_id: parsed.subscriptionId,
+      p_invoice_id: parsed.kind === "invoice.paid" ? parsed.invoiceId : null,
+    });
     if (retryError) {
       console.error("stripe event failed", retryError.message);
       return { status: 500, body: "Event was not applied." };

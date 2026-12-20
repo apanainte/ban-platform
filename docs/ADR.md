@@ -123,7 +123,7 @@ Accepted, 2026-12-05 (M3). For R5, R14, R15.
   - The price is found by its lookup key `ban_yearly`, never a hard-coded ID. The first Pay click creates the Stripe customer and stores it on the person; a later click reopens an open Checkout session, or stops on a subscription that is `active`, `trialing` or `incomplete`. Who may reach Checkout is checked in the server action.
   - `invoice.paid` moves the end date; the person comes from the subscription's `person_id` metadata. A payment is identified by its invoice ID (API `2026-11-18` puts no payment intent on it). Member numbers come from `member_number_seq`.
   - The webhook checks the signature (400 if wrong) and makes every change, with the event's ID in `stripe_events`, in one transaction. Tests sign events locally with `generateTestHeaderString`.
-  - Since R43, `invoice.payment_failed` for a renewal (`billing_reason` `subscription_cycle`) writes a `renewal_retries` row while the invoice names a next attempt, and removes it on the last try; `invoice.paid` and `customer.subscription.deleted` remove it too. A failure for an invoice already paid, or for a subscription that is not the current one, changes nothing, so a late event cannot bring the notice back.
+  - Since R43, `invoice.payment_failed` for a renewal (`billing_reason` `subscription_cycle`) marks that invoice as retrying in `renewal_retries` while the invoice names a next attempt. The last try and `invoice.paid` mark the invoice stopped, `customer.subscription.deleted` that subscription only. Rows are marked, never deleted, so a failure Stripe delivers late (events come in any order) finds the stop and changes nothing; a failure for a paid invoice or a subscription that is not the current one changes nothing either. As a safety net the notice ignores a failure older than 30 days.
   - Test keys only (`sk_test_`) until go-live; every Stripe call refuses any other key.
 - **Trade-off:** renewals need no board action; subscriptions made outside our Checkout, such as BAN's existing ones, don't reach the right person until they are linked (R24, deferred).
 
@@ -301,7 +301,7 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 | `outbox` | Every email the platform writes: to, template, subject, body, date, and its delivery (pending, sent, failed or skipped) with the time it was sent (R22) |
 | `audit_log` | Every admin action |
 | `stripe_events` | IDs of processed webhook events, so a repeated event is ignored |
-| `renewal_retries` | One row per person while Stripe retries a failed renewal: subscription, invoice, when it failed (R43). The member reads their own |
+| `renewal_retries` | Failed renewal invoices while Stripe retries them, and when they stopped; an empty invoice marks an ended subscription (R43). The member reads their own; in the data download and removed with the account (R13) |
 
 **Table privileges (since M2).** `anon` may only read; row-level security decides which rows. `authenticated` gets only the writes a policy allows: in M2, update `applications` and insert into `outbox` and `audit_log`. A table created later gets only `select` for both. A migration that adds a policy for a new write also grants that write, or the write fails with "permission denied".
 
