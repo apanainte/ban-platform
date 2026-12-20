@@ -18,10 +18,13 @@ import { sendSignInMail, signInMailShouldSend } from "@/lib/sign-in";
 import { requireSiteUrl } from "@/lib/site";
 import { createStripe, subscriptionClient } from "@/lib/stripe";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
+import { createSecretClient } from "@/lib/supabase-secret";
 
 // Every action checks the session on the server first. The writes go
 // through the member_ database functions, which find the person from the
-// session again and take no person id from the form.
+// session again and take no person id from the form. The one exception is
+// adding an email (R33): it passes the person of the checked session with
+// the secret key, so the browser can never choose the token.
 
 // My Account has three tabs (R32): personal details, membership and
 // payments, and login, email and data.
@@ -112,11 +115,11 @@ export async function removeEmailAction(formData: FormData) {
 // R33. The address waits until the link sent to it is opened.
 export async function addEmailAction(formData: FormData) {
   const session = await requireStates(["active"]);
-  const supabase = await createSupabaseServerClient();
   let result: AddEmailRequest;
   try {
     result = await requestAddEmail({
-      member: supabase,
+      secret: createSecretClient(),
+      personId: session.personId,
       rawAddress: text(formData, "address"),
       firstName: session.firstName,
       siteUrl: requireSiteUrl(),

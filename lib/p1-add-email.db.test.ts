@@ -52,13 +52,13 @@ function lastToken(mail: Mail | undefined): string {
 describe("add an email (Phase 1, R33)", () => {
   let secret: SupabaseClient;
   let memberSession: SupabaseClient;
-  let lapsingSession: SupabaseClient;
   let leavingSession: SupabaseClient;
   const sent: Mail[] = [];
 
-  function ask(session: SupabaseClient, address: string) {
+  function ask(personId: string, address: string) {
     return requestAddEmail({
-      member: session,
+      secret,
+      personId,
       rawAddress: address,
       firstName: "Synthetic",
       siteUrl: site,
@@ -90,7 +90,6 @@ describe("add an email (Phase 1, R33)", () => {
     `);
     secret = secretClient();
     memberSession = (await signIn(secret, memberEmail, member)).session;
-    lapsingSession = (await signIn(secret, lapsingEmail, lapsing)).session;
     leavingSession = (await signIn(secret, leavingEmail, leaving)).session;
   });
 
@@ -99,7 +98,7 @@ describe("add an email (Phase 1, R33)", () => {
   });
 
   it("adds the address only once the link is used, and only once", async () => {
-    expect(await ask(memberSession, " Synthetic.P1.Add.New@Example.com ")).toBe("sent");
+    expect(await ask(member, " Synthetic.P1.Add.New@Example.com ")).toBe("sent");
     const mail = sent.at(-1);
     expect(mail?.to).toBe(newEmail);
     expect(mail?.text).toContain("Dear Synthetic,");
@@ -146,19 +145,19 @@ describe("add an email (Phase 1, R33)", () => {
 
   it("gives the same answer for a taken address, with no row and no email", async () => {
     const before = sent.length;
-    expect(await ask(memberSession, otherEmail)).toBe("sent");
-    expect(await ask(memberSession, memberEmail)).toBe("sent");
+    expect(await ask(member, otherEmail)).toBe("sent");
+    expect(await ask(member, memberEmail)).toBe("sent");
     expect(sent.length).toBe(before);
     const rows = await secret.from("email_confirmations").select("id").eq("person_id", member);
     expect(rows.data).toEqual([]);
   });
 
   it("refuses a wrong address, and more than 5 links a day", async () => {
-    expect(await ask(memberSession, "not an address")).toBe("invalid");
+    expect(await ask(member, "not an address")).toBe("invalid");
     for (let n = 1; n <= 5; n += 1) {
-      expect(await ask(memberSession, `synthetic.p1.add.many${n}@example.com`)).toBe("sent");
+      expect(await ask(member, `synthetic.p1.add.many${n}@example.com`)).toBe("sent");
     }
-    expect(await ask(memberSession, "synthetic.p1.add.many6@example.com")).toBe("too_many");
+    expect(await ask(member, "synthetic.p1.add.many6@example.com")).toBe("too_many");
     execute(`delete from public.email_confirmations where person_id = '${member}';`);
   });
 
@@ -176,7 +175,7 @@ describe("add an email (Phase 1, R33)", () => {
   });
 
   it("refuses the link when the address was added elsewhere or the member left", async () => {
-    expect(await ask(memberSession, "synthetic.p1.add.race@example.com")).toBe("sent");
+    expect(await ask(member, "synthetic.p1.add.race@example.com")).toBe("sent");
     const raceToken = lastToken(sent.at(-1));
     execute(`
       insert into public.emails (person_id, address, kind, is_primary)
@@ -184,7 +183,7 @@ describe("add an email (Phase 1, R33)", () => {
     `);
     expect(await confirmAddEmail(secret, raceToken)).toBe("invalid");
 
-    expect(await ask(lapsingSession, "synthetic.p1.add.lapsed@example.com")).toBe("sent");
+    expect(await ask(lapsing, "synthetic.p1.add.lapsed@example.com")).toBe("sent");
     const lapsedToken = lastToken(sent.at(-1));
     execute(`
       update public.memberships set ends_at = now() - interval '1 day'
@@ -195,26 +194,43 @@ describe("add an email (Phase 1, R33)", () => {
     expect(lapsedEmails.data).toEqual([{ address: lapsingEmail }]);
   });
 
-  it("lets only a member ask, and only the server confirm", async () => {
+  it("lets only the server ask and confirm, never the browser", async () => {
     const hash = hashEmailToken("synthetic-token");
-    const anon = await anonClient().rpc("member_request_email", {
-      p_address: "synthetic.p1.add.anon@example.com",
+    const args = {
+      p_person_id: member,
+      p_address: "synthetic.p1.add.direct@example.com",
       p_token_hash: hash,
-    });
-    expect(anon.error).not.toBeNull();
-    const byMember = await memberSession.rpc("confirm_email", { p_token_hash: hash });
+    };
+    // The security review: a member who picks the token could add an
+    // address without its link, and learn whether it is taken.
+    const byMember = await memberSession.rpc("member_request_email", args);
     expect(byMember.error).not.toBeNull();
-    const badHash = await memberSession.rpc("member_request_email", {
-      p_address: "synthetic.p1.add.hash@example.com",
+    const anon = await anonClient().rpc("member_request_email", args);
+    expect(anon.error).not.toBeNull();
+    const rows = await secret
+      .from("email_confirmations")
+      .select("id")
+      .eq("address", "synthetic.p1.add.direct@example.com");
+    expect(rows.data).toEqual([]);
+    const confirmByMember = await memberSession.rpc("confirm_email", { p_token_hash: hash });
+    expect(confirmByMember.error).not.toBeNull();
+
+    const badHash = await secret.rpc("member_request_email", {
+      ...args,
       p_token_hash: "not-a-hash",
     });
     expect(badHash.error?.message).toContain("invalid token");
+    const notMember = await secret.rpc("member_request_email", {
+      ...args,
+      p_person_id: pid(999),
+    });
+    expect(notMember.error?.message).toContain("not an active member");
     const direct = await memberSession.from("email_confirmations").select("id");
     expect(direct.data ?? []).toEqual([]);
   });
 
   it("deletes the waiting addresses with the account", async () => {
-    expect(await ask(leavingSession, "synthetic.p1.add.gone@example.com")).toBe("sent");
+    expect(await ask(leaving, "synthetic.p1.add.gone@example.com")).toBe("sent");
     const deleted = await leavingSession.rpc("member_delete_account");
     expect(deleted.error).toBeNull();
     const rows = await secret.from("email_confirmations").select("id").eq("person_id", leaving);

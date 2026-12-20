@@ -47,6 +47,7 @@ Which tests check each Built or Agreed requirement in [PRD.md](PRD.md), and the 
 | R44 | Cash and waived (€0) payments recorded, end date moved, email and audit; waived refuses an amount; no bank reference; waived not counted as income | `r44-cash-waived.db.test.ts`, `admin-membership.test.ts` | | Full |
 | R45 | Link opens a page and only its button signs in (GET checks nothing, post from another site refused); the code alone signs in; link and code are one sign-in; the right code refused after 5 wrong ones; same answer, after the same minimum time, for an unknown address, which stores nothing | `r45-sign-in-code.db.test.ts`, `app/auth/confirm/route.test.ts`, `app/sign-in/actions.test.ts`, `sign-in.test.ts`, `messages.test.ts` | | Full |
 | R46 | An admin publishes, active members read, expired members, visitors and non-admins don't; empty or too long refused; take down; audited; menu has Posts | `r46-posts.db.test.ts`, `posts.test.ts`, `admin-menu.test.ts` | MT-08 | Partly |
+| R47 | Sixth form an hour from one connection and fifty-first an hour and 151st a day in all refused, also at the same time; one "already applied" email a day per address; a filled-in hidden field saves nothing; only a hash of the connection stored; the function closed to the browser | `r47-apply-limits.db.test.ts`, `apply-limits.test.ts`, `app/apply/actions.test.ts`, `m2.db.test.ts` | | Full |
 
 ## Gaps
 

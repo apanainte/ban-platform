@@ -35,6 +35,7 @@ The decisions behind the platform, MVP and production. The stack, the environmen
 | ADR-018 | A new email is proved by our own link | Accepted | R33 |
 | ADR-027 | The board mock-up sets the visual design, in plain CSS | Accepted | all pages |
 | ADR-028 | The sign-in code comes from the same Supabase call as the link | Accepted; supersedes part of ADR-013 | R7, R9a, R45 |
+| ADR-029 | The application form is limited in the database, with no outside service | Accepted | R47 |
 | ADR-019 | Event images in Supabase Storage | Proposed | R34 |
 | ADR-020 | Privacy enforced in the database | Proposed | R37, R38 |
 | ADR-021 | Hosting and backups for production | Proposed | go-live |
@@ -196,7 +197,7 @@ Accepted, 2026-12-18, with Phase 1 (Andrei). For R33.
 - **Options:** Supabase Auth's change-of-email flow; our own one-use token, stored hashed, sent by our SMTP.
 - **Decision:** our own token: Supabase's flow puts the real address on the Auth user, which ADR-013 rules out.
 - **Trade-off:** one more table and flow to test.
-- **Built as:** `email_confirmations` keeps the waiting address with the sha-256 hash of a random token, for 24 hours. The link opens a page with a button, so a mail scanner that only opens links does not use it up. The page answers the same whether or not the address is free, and the link is sent after the answer, as for sign-in (ADR-013). At most 5 waiting links per member per day.
+- **Built as:** `email_confirmations` keeps the waiting address with the sha-256 hash of a random token, for 24 hours. The link opens a page with a button, so a mail scanner that only opens links does not use it up. The page answers the same whether or not the address is free, and the link is sent after the answer, as for sign-in (ADR-013). At most 5 waiting links per member per day. Since the security review (2026-12-20), `member_request_email` is for the service role only: the server checks the session, makes the token and passes the person, so a member can never choose a token or see "taken".
 
 ### ADR-019. Event images in Supabase Storage
 
@@ -237,6 +238,14 @@ Accepted, Andrei, 2026-12-19. For R7, R9a, R45. Supersedes the "magic link only"
 - **One token, so a button:** the code and the link's `hashed_token` are the same Supabase one-time token (the hash of the hidden address and the code), so whatever uses one uses the other. The link therefore opens a page with a "Sign in" button, and the token is checked only when the button posts the form, as for a new email (ADR-018). A GET of the link never calls `verifyOtp`.
 - **Code length:** Supabase's `otp_length` setting, 6 in `supabase/config.jsonc` and set to 6 on the hosted projects (demo and production), so the code is always 6 digits.
 - **Trade-off:** one more page, one more click on the link and a counter; no new service, and Auth users still hold no real address.
+
+### ADR-029. The application form is limited in the database, with no outside service
+
+Accepted, Andrei, 2026-12-20, from the security review. For R47.
+- **Options:** a CAPTCHA service (Cloudflare Turnstile, hCaptcha); a rate-limit service (Upstash); our own counter in Postgres.
+- **Decision:** our own counter, like the sign-in limits (ADR-013): `reserve_apply_try`, a service-role function, locks the table, counts the tries of the last hour for the connection and in all, and of the last day in all, and counts one before the form is saved. A hidden field catches simple scripts. The "already applied" email is skipped when the outbox already has one to that address from the last 24 hours.
+- **The connection:** on Vercel, `x-real-ip`, which Vercel sets; elsewhere (Cloud Run), the last `x-forwarded-for` entry, the one the host adds. Only its sha-256 hash is stored, and rows are deleted after a day. If the host puts a load balancer in front, every visitor may share one key; the overall limit still holds.
+- **Trade-off:** no new account, service or cookie banner, and it works the same on every host; but a spread-out attack from many connections can still fill the overall limits and block real applicants for up to a day. If that happens, add a CAPTCHA (needs Andrei's OK, AGENTS.md).
 
 ## System reference
 
@@ -288,6 +297,7 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 | `email_confirmations` | An address a member asked to add, waiting for its link to be opened: the hash of the link token and when it expires (R33, ADR-018). Deleted when used or past its 24 hours |
 | `sign_in_link_sends` | When a sign-in link was sent to each email row, for the limit of one a minute and five an hour (since M7) |
 | `sign_in_code_tries` | When a sign-in code was typed for each email row and was wrong, for the limit of five (R45, ADR-028) |
+| `apply_form_tries` | When the application form was sent, with the sha-256 hash of the connection, for the limits of R47 (ADR-029). Deleted after a day |
 | `applications` | The application: date, status, which admin reviewed it and when. The rejection reason is only in `audit_log`, which only admins read |
 | `emails` | Several per person, one primary; the sign-in identity. Each has a kind: `personal` or `ban` (an @bestalumni.net address) |
 | `memberships` | Status (PRD, "Statuses"), start date, end date, source (`stripe`, `manual`, `import`), Stripe customer and subscription IDs, a replaced subscription still to cancel in Stripe |
@@ -306,4 +316,4 @@ The Stripe price is found by its lookup key, `ban_yearly`, written in the code: 
 
 **Table privileges (since M2).** `anon` may only read; row-level security decides which rows. `authenticated` gets only the writes a policy allows: in M2, update `applications` and insert into `outbox` and `audit_log`. A table created later gets only `select` for both. A migration that adds a policy for a new write also grants that write, or the write fails with "permission denied".
 
-**Database functions (since M3).** A write that touches several tables goes through one `security definer` function. The admin ones (set the end date, record a payment, add a member, and since M5 suspend, reactivate and the three ticks) check `is_admin()` themselves and write `audit_log`; `authenticated` may call them. The ones only server code calls (`apply_stripe_event`, `clear_pending_subscription_cancel`, `link_auth_user`, `remember_stripe_customer`, and since R42 `grant_admin`) are for the service role only. A new function revokes `execute` from `public` and `anon`, since Supabase grants it by default.
+**Database functions (since M3).** A write that touches several tables goes through one `security definer` function. The admin ones (set the end date, record a payment, add a member, and since M5 suspend, reactivate and the three ticks) check `is_admin()` themselves and write `audit_log`; `authenticated` may call them. The ones only server code calls (`apply_stripe_event`, `clear_pending_subscription_cancel`, `link_auth_user`, `remember_stripe_customer`, since R42 `grant_admin`, since R47 `reserve_apply_try`, and since the security review (R33) `member_request_email`) are for the service role only. A new function revokes `execute` from `public` and `anon`, since Supabase grants it by default.

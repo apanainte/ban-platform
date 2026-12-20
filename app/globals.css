@@ -548,6 +548,15 @@ nav a[aria-current="page"] {
   white-space: nowrap;
 }
 
+/* The spam trap of the apply form (R47): off the page, for scripts only. */
+.spam-trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 /* Tabs inside a page, such as the two of Activity. */
 nav.tabs {
   border-bottom: 1px solid var(--line);

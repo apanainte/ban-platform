@@ -17,7 +17,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 |---|---|---|---|---|---|
 | R1 | Application form | Built | M2, PR 50 | none | R26, R27 |
 | R2 | After sending | Built | M2 | R1, R22 | |
-| R3 | Applying twice | Built | M2 | R1, R2 | |
+| R3 | Applying twice | Built | M2 | R1, R2 | R47 |
 | R4 | Review queue | Built | M2 | R1, R9, R22 | R27, R29 |
 | R5 | Payment | Built | M3 | R4, R7 | R43 |
 | R6 | Add or extend by hand | Built | M3 | R9, R21 | R26, R27, R28, R31, R44 |
@@ -62,6 +62,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R44 | Cash and waived payments | Built | Phase 1b | R6, R21 | |
 | R45 | Sign-in code in the same email | Built | Phase 1b | R7, R9a | |
 | R46 | Posts from the board | Built | Phase 1b | R21, R29 | |
+| R47 | Limits on the application form | Built | Security review | R1, R3 | |
 
 
 ## The problem
@@ -283,7 +284,7 @@ Every requirement that adds personal data also covers the data download and acco
 - **R32. My Account.** A button at the top right, with the member's first name, opens My Account. It replaces the Profile page (R10) and adds: location and birthday (R27), a LinkedIn profile URL and the BEST Private Area link, all editable. No Instagram URL: no requirement uses it (data minimisation, Andrei, 2026-12-18). As in the board mock-up (Andrei, 2026-12-19), My Account has three tabs: **Personal details** (these fields); **Membership and payments** (the end date, member number, payments and the Stripe Customer Portal of R10); **Login, email and data** (the emails of R10 and R33, and the download, lists off and delete of R13). The old My data address leads to the third tab.
   - Done when: each field saves and shows after a reload, and appears in my-data (R13).
 - **R33. Add an email.** A member adds an email in My Account. It can sign in only after the member opens a link sent to that address, valid for 24 hours. Replaces the R10 rule that a member can't add an email, which held only because the platform sent no email then.
-  - Done when: a new email can't sign in before its link is opened, can after, and an expired or reused link is refused; an address that belongs to another person is refused with the same answer as a new one, so it reveals nothing.
+  - Done when: a new email can't sign in before its link is opened, can after, and an expired or reused link is refused; an address that belongs to another person is refused with the same answer as a new one, so it reveals nothing. Only the server asks for the link (security review, 2026-12-20): a member who calls the database from their browser can neither add an address nor learn whether it is taken.
 
 - **R41. Keep personal data only as long as needed** (GDPR data minimisation, Andrei, 2026-12-18). Changes R13, which today only lets an active member delete themselves.
   - **People who never became or stopped being members** are emptied, as account deletion does it (R13, without the Stripe step when nothing is live), after a period in that state: rejected, applied and never reviewed, accepted and never paid, expired, cancelled. Each emptying is in the audit log, without details. Suspended people are kept until an admin decides. Admins are never emptied (R42).
@@ -325,6 +326,14 @@ What Andrei took from the board mock-up (ADR-027) on 2026-12-19. It comes after 
   - **WhatsApp:** WhatsApp lets no software post in a community, so each published post has a "Copy for WhatsApp" button; the admin pastes the text into the community's announcements.
   - Not in this requirement: emailing a post to members, a teaser on the public site, polls and attached documents, all shown in the mock-up. Each needs its own decision.
   - Done when: an admin publishes a post and an active member sees it on the home page; an expired member, a non-admin writing one and an empty or too long post are refused; taking a post down hides it; both are audited.
+
+### Security review (2026-12-20)
+
+- **R47. Limits on the application form** (from the security review; agreed by Andrei, 2026-12-20). Changes R3. The form is public and every sent form writes an email, so a script could send many emails from BAN's mailbox and use up its daily sending limit, which would also stop sign-in emails. So:
+  - At most **5 sent forms an hour from one connection**, **50 an hour in all** and **150 a day in all**. Over a limit, the page says "Too many applications were sent recently. Please try again later." and nothing is saved or sent. A form with errors does not count.
+  - For a known address (R3), at most **one "already applied" email a day**; the page still answers as R3 says.
+  - A **hidden field** people never see; a form that fills it in gets the normal page, and nothing is saved or sent.
+  - Done when: the sixth form in an hour from one connection and the fifty-first in an hour or the hundred-and-fifty-first in a day in all are refused, also when sent at the same time; a known address sent twice in a day gets one email; a filled-in hidden field saves nothing; only a hash of the connection is stored, for a day; each with a test.
 
 ### Phase 2: events
 

@@ -27,10 +27,14 @@ export function addEmailLink(siteUrl: string, token: string): string {
   return url.toString();
 }
 
-// Called with the member session. "sent" also covers an address that
-// someone already has: no row, no email, the same answer on the page.
+// Called with the secret key, for the person of a session the caller has
+// already checked. The database function is not open to the browser, so
+// the token is always made here and only reaches the address by email.
+// "sent" also covers an address that someone already has: no row, no
+// email, the same answer on the page.
 export async function requestAddEmail(input: {
-  member: SupabaseClient;
+  secret: SupabaseClient;
+  personId: string;
   rawAddress: string;
   firstName: string;
   siteUrl: string;
@@ -42,7 +46,8 @@ export async function requestAddEmail(input: {
     return "invalid";
   }
   const { token, hash } = newEmailToken();
-  const { data, error } = await input.member.rpc("member_request_email", {
+  const { data, error } = await input.secret.rpc("member_request_email", {
+    p_person_id: input.personId,
     p_address: address,
     p_token_hash: hash,
   });
