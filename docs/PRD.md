@@ -64,7 +64,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R46 | Posts from the board | Built | Phase 1b | R21, R29 | |
 | R47 | Limits on the application form | Built | Security review | R1, R3 | |
 | R48 | A @bestalumni.net account for every member | Proposed | After the hosting move | R41; admin rights on BAN's Google Workspace | |
-| R49 | Google Groups kept in sync | Proposed | After the hosting move | R11, R18; rights on BAN's Google Groups | |
+| R49 | Google Groups kept in sync | Proposed | After the hosting move | R11, R18, R48; rights on BAN's Google Groups | |
 
 
 ## The problem
@@ -351,7 +351,7 @@ What Andrei took from the board mock-up (ADR-027) on 2026-12-19. It comes after 
 
 ### BAN accounts and mailing lists (proposed, 2026-12-22)
 
-After the move to BAN's own hosting. Both need the board's agreement and rights on BAN's Google Workspace. Which comes first is open.
+After the move to BAN's own hosting. Both need the board's agreement and rights on BAN's Google Workspace. R48 comes first: the lists use its addresses.
 
 - **R48. A @bestalumni.net account for every member.** Changes R10, R13, R19 and R22. A full Google account, with its own inbox and access to BAN's Google Drive.
   - **Created on the first payment,** once an admin has accepted the person (R4) and they have paid (R5, R6). The address joins their emails and can sign in to the platform (R7).
@@ -371,13 +371,12 @@ After the move to BAN's own hosting. Both need the board's agreement and rights 
     - What is the address when two members have the same name?
     - Which rules does a member accept for the account, including whether an admin may ever open it?
   - Done when: a paid member gets one account, and a second payment creates no other; the sign-in details are in no outbox row; an expired or suspended member's account is suspended, and works again after renewal; no account is deleted without an admin's approval; an account the platform did not create or link never changes; a failure at Google is listed and tried again.
-- **R49. Google Groups kept in sync.** Changes R11 and R18. The platform adds an active member to the mailing lists they chose, and removes them when they leave the list or are no longer active. The mailing lists leave the to-do; WhatsApp stays there, by hand.
+- **R49. Google Groups kept in sync.** Changes R11 and R18. The platform adds an active member to the mailing lists they chose, always with their @bestalumni.net address (R48), never a personal one. It removes them when they turn the list off, and from every list at the same time as their account is suspended, with no approval needed. When they renew, they are back in the lists they had chosen. The mailing lists leave the to-do; WhatsApp stays there, by hand.
   - It adds and removes only people it knows. Anyone else in a group, such as an outside address the board added, stays.
-  - When a member changes the address they use for lists, the group follows.
   - If Google fails, the person stays on the to-do list and it is tried again. Every change is in the audit log (R21).
   - Review before Agreed: the BAN president.
-  - Open: do lists use the member's BAN address or their primary email, as today?
-  - Done when: on a test group, a choice turned on adds the member and one turned off removes them; an expired member is removed and one who renews is added back; an address the platform does not know stays; a failure at Google leaves the person on the to-do list.
+  - Open: members who are in a group today with a personal address: does the platform swap it for their BAN address, or does the board clean the groups first?
+  - Done when: on a test group, a choice turned on adds the member and one turned off removes them; only @bestalumni.net addresses are added; an expired or suspended member is removed from every list and one who renews is added back; an address the platform does not know stays; a failure at Google leaves the person on the to-do list.
 
 ### Phase 2: events
 
