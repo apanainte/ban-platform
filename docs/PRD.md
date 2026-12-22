@@ -25,19 +25,19 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R8 | Not active | Built | M3 | R7 | R43 |
 | R9 | Admins | Built | M2 | none | R42 |
 | R9a | Who gets a sign-in link | Built | M7 | R7 | R45 |
-| R10 | Profile | Built | M4 | R7 | R26, R32, R33 |
-| R11 | Mailing lists | Built | M4; home card, mock-up merge | R7 | R39 (proposed) |
+| R10 | Profile | Built | M4 | R7 | R26, R32, R33; R48 (proposed) |
+| R11 | Mailing lists | Built | M4; home card, mock-up merge | R7 | R39, R49 (proposed) |
 | R12 | WhatsApp community | Built | M4; home card, mock-up merge | R7 | |
-| R13 | My data (GDPR) | Built | M4, M5 | R7 | R27, R32; R37, R41 (proposed); admin note dropped, 2026-12-18 |
+| R13 | My data (GDPR) | Built | M4, M5 | R7 | R27, R32; R37, R41, R48 (proposed); admin note dropped, 2026-12-18 |
 | R14 | Yearly renewal | Built | M3 | R5 | |
 | R15 | Payment events are safe to repeat | Built | M3 | R5 | |
 | R16 | Dashboard | Built | M5; income, mock-up merge | R9 | R29; R34 (proposed) |
 | R17 | Members table | Built | M5 | R9 | R26, R30; R40 (proposed) |
-| R18 | Lists and WhatsApp to-do | Built | M5 | R11, R12, R17 | R29, R31 |
-| R19 | Suspend and reactivate | Built | M5 | R9, R21 | R31 |
+| R18 | Lists and WhatsApp to-do | Built | M5 | R11, R12, R17 | R29, R31; R41, R49 (proposed) |
+| R19 | Suspend and reactivate | Built | M5 | R9, R21 | R31; R48 (proposed) |
 | R20 | Export of active members | Built | M5 | R17, R21 | R26 |
 | R21 | Audit | Built | M5 | R9 | R29 |
-| R22 | Emails | Built | M2, PR 42 | none | R26 |
+| R22 | Emails | Built | M2, PR 42 | none | R26; R41, R48 (proposed) |
 | R23 | Import | Built | M6 | R6 | |
 | R24 | Link Stripe customers to people | Deferred | Later | R5, R23, BAN's Stripe account | Removed on 2026-12-09 (PR 49), now Deferred: waits for the switch to BAN's Stripe account and the real database. The text is in PR 48 |
 | R25 | Past payments from Stripe | Deferred | Later | R24 | As R24 |
@@ -56,13 +56,15 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R38 | Members directory | Proposed | Phase 3 | R27, R37 | |
 | R39 | Interest groups | Proposed | Phase 3 | R37, R35 | |
 | R40 | Channels overview for admins | Proposed | Phase 3 | R30, R39 | |
-| R41 | Keep personal data only as long as needed | Proposed | Phase 1 | R13; the board sets the periods | |
+| R41 | Keep personal data only as long as needed | Proposed | Phase 1 | R13; the board agrees the periods | R48 (proposed) |
 | R42 | Never without an admin | Built | Phase 1, PR 69 | R9, R21 | |
 | R43 | Payment failed: update your card | Built | Phase 1b | R5, R14 | |
 | R44 | Cash and waived payments | Built | Phase 1b | R6, R21 | |
 | R45 | Sign-in code in the same email | Built | Phase 1b | R7, R9a | |
 | R46 | Posts from the board | Built | Phase 1b | R21, R29 | |
 | R47 | Limits on the application form | Built | Security review | R1, R3 | |
+| R48 | A @bestalumni.net account for every member | Proposed | After the hosting move | R41; admin rights on BAN's Google Workspace | |
+| R49 | Google Groups kept in sync | Proposed | After the hosting move | R11, R18; rights on BAN's Google Groups | |
 
 
 ## The problem
@@ -261,7 +263,7 @@ How BAN's current statuses map, for the import (R23):
 
 ## Production requirements
 
-From the board testers' feedback (Andrei's notes, 2026-12-18). Phase 1 (R26 to R33) was **Agreed** (Andrei, 2026-12-18) and is built; in Phase 1b, R44 and R45 are **Agreed** (Andrei, 2026-12-19) and R43 and R46 too (Andrei, 2026-12-20, "let's finish Phase 1"); all four are built. The rest are **Proposed**, and nobody builds them until Andrei agrees the text. They come in phases, by what each depends on. Phase 1 needs nothing from anyone else. Items that need an API, an account or a board decision are under "Later" below.
+From the board testers' feedback (Andrei's notes, 2026-12-18). Phase 1 (R26 to R33) was **Agreed** (Andrei, 2026-12-18) and is built; in Phase 1b, R44 and R45 are **Agreed** (Andrei, 2026-12-19) and R43 and R46 too (Andrei, 2026-12-20, "let's finish Phase 1"); all four are built. The rest are **Proposed**, and nobody builds them until Andrei agrees the text. They come in phases, by what each depends on. Phase 1 needs nothing from anyone else. Items that need an API, an account or a board decision are under "Later" below, except R48 and R49, which are specified.
 
 Every requirement that adds personal data also covers the data download and account deletion (R13). The import (R23) does not change: it reads none of the new fields, and imported members fill them in themselves.
 
@@ -286,14 +288,26 @@ Every requirement that adds personal data also covers the data download and acco
 - **R33. Add an email.** A member adds an email in My Account. It can sign in only after the member opens a link sent to that address, valid for 24 hours. Replaces the R10 rule that a member can't add an email, which held only because the platform sent no email then.
   - Done when: a new email can't sign in before its link is opened, can after, and an expired or reused link is refused; an address that belongs to another person is refused with the same answer as a new one, so it reveals nothing. Only the server asks for the link (security review, 2026-12-20): a member who calls the database from their browser can neither add an address nor learn whether it is taken.
 
-- **R41. Keep personal data only as long as needed** (GDPR data minimisation, Andrei, 2026-12-18). Changes R13, which today only lets an active member delete themselves.
-  - **People who never became or stopped being members** are emptied, as account deletion does it (R13, without the Stripe step when nothing is live), after a period in that state: rejected, applied and never reviewed, accepted and never paid, expired, cancelled. Each emptying is in the audit log, without details. Suspended people are kept until an admin decides. Admins are never emptied (R42).
-  - **Emails in the outbox** are deleted 12 months after they were sent, failed or skipped.
-  - **Sign-in link times** and **wrong sign-in code times** are deleted once they no longer count for their limits (R9a, R45).
+- **R41. Keep personal data only as long as needed** (GDPR data minimisation, Andrei, 2026-12-18; periods proposed 2026-12-22). Changes R13, which today only lets an active member delete themselves, and adds emails to R22 and a list to the to-do (R18). The periods are a proposal, not legal advice.
+
+  | Whose data | Deleted after | How |
+  |---|---|---|
+  | Rejected applicants | 6 months from the rejection | Automatically |
+  | Applied and never reviewed, or accepted and never paid | 6 months from that last step, with an email 30 days before | Automatically |
+  | Former members (expired or resigned), with their BAN account (R48) | 1 year after the membership ended, with an email 30 days before | An admin approves |
+  | Suspended by an admin | Kept until an admin decides | By an admin |
+  | Emails in the outbox | 6 months after they were sent, failed or skipped | Automatically |
+  | Sign-in link times and wrong sign-in code times | Once they no longer count for their limits (R9a, R45) | Automatically |
+  | Audit log | 2 years | Automatically |
+  | Payments: amount, date and invoice, without personal data (R13) | The period accounting law sets | To be confirmed |
+  | Anyone who asks | Within 1 month of asking, payments excepted | Automatically in My Account (R13); otherwise an admin approves |
+
+  - **Deleting** means emptying the person, as account deletion does it (R13). Each one is in the audit log, without details. Admins are never emptied (R42).
+  - **To approve:** former members past their year, and people who asked the board in writing, are listed on the dashboard with the date they are due. Nobody on the list is deleted until an admin approves them, one by one. Someone who pays again leaves the list.
   - **Local groups** that no person uses and that have no other spellings are deleted.
-  - **Payments** keep amount, date and invoice, without personal data (R13), for the period the board sets for accounting.
-  - Open, for the board: the period for each state (proposed: 12 months after rejection, expiry or the last unanswered step) and for payments. The board's GDPR person signs these off before real data goes in.
-  - Done when: a synthetic person past the period in each state above is emptied and one before it is not; an active or suspended member is never touched; outbox rows and sign-in times past their period are gone; payments stay.
+  - Review before Agreed: the BAN treasurer for payments, the BAN secretary for everything else.
+  - Open: which country's accounting law applies, and for how long payments are kept. Do imported members (R23) whose membership ended long ago count from their end date or from the import, and do they get the email, since the import contacts nobody?
+  - Done when: a synthetic applicant past each period is emptied and one before it is not; a former member past the year is listed, and emptied only after an admin approves; one who renews leaves the list; an active or suspended member and an admin are never touched; the 30-day emails are written once; outbox, sign-in and audit rows past their period are gone; payments stay.
 
 - **R42. Never without an admin** (Andrei, 2026-12-19). Changes R9. Without an admin, members still sign in and pay, but nobody can review applications or edit members.
   - **The last admin stays.** Removing the admin role of the last admin is refused, whatever the path: the website, SQL, or deleting the person.
@@ -335,6 +349,36 @@ What Andrei took from the board mock-up (ADR-027) on 2026-12-19. It comes after 
   - A **hidden field** people never see; a form that fills it in gets the normal page, and nothing is saved or sent.
   - Done when: the sixth form in an hour from one connection and the fifty-first in an hour or the hundred-and-fifty-first in a day in all are refused, also when sent at the same time; a known address sent twice in a day gets one email; a filled-in hidden field saves nothing; only a hash of the connection is stored, for a day; each with a test.
 
+### BAN accounts and mailing lists (proposed, 2026-12-22)
+
+After the move to BAN's own hosting. Both need the board's agreement and rights on BAN's Google Workspace. Which comes first is open.
+
+- **R48. A @bestalumni.net account for every member.** Changes R10, R13, R19 and R22. A full Google account, with its own inbox and access to BAN's Google Drive.
+  - **Created on the first payment,** once an admin has accepted the person (R4) and they have paid (R5, R6). The address joins their emails and can sign in to the platform (R7).
+  - **Sign-in details go to the personal email,** with a temporary password that must be changed at first use. Like a sign-in link (R9a), this email is never in the outbox, so no admin can read it.
+  - **One personal email always stays,** so the platform can reach a member whose BAN account is suspended. A member can't remove their last one.
+  - **Suspended when the membership ends,** or when an admin suspends the member (R19). Nothing in it is deleted, but nobody can use it and new mail to it is refused. The email about it says how to get it back.
+  - **Switched back on when they renew** or are reactivated, with everything still there.
+  - **Deleted with the person's other data** (R41): after 1 year, or when the person asks, and only once an admin approves. A member who deletes their account (R13) has the BAN account suspended at once and is told that its deletion waits for that approval, within the month. Google can restore a deleted account for 20 days; after that its mail and files are gone.
+  - **Existing BAN accounts** are linked to their member, not created again. The platform never touches an account it did not create or link, nor an admin's or a shared one such as the board's.
+  - **If Google fails,** the payment and the membership still count; the admin sees what is waiting on the dashboard, and it is tried again. Every change is in the audit log (R21).
+  - Review before Agreed: the BAN president.
+  - Open:
+    - Is accepting the application enough, or does the secretary or president approve each account too?
+    - Is the account suspended the day the membership ends, or after a grace period ([go-live-decisions.md](go-live-decisions.md), question 1)? A renewal being retried (R43) can take weeks.
+    - How many accounts does BAN's Google plan allow, and do suspended ones count?
+    - What does a member see on BAN's Drive? What happens to files they own there when the account is deleted?
+    - What is the address when two members have the same name?
+    - Which rules does a member accept for the account, including whether an admin may ever open it?
+  - Done when: a paid member gets one account, and a second payment creates no other; the sign-in details are in no outbox row; an expired or suspended member's account is suspended, and works again after renewal; no account is deleted without an admin's approval; an account the platform did not create or link never changes; a failure at Google is listed and tried again.
+- **R49. Google Groups kept in sync.** Changes R11 and R18. The platform adds an active member to the mailing lists they chose, and removes them when they leave the list or are no longer active. The mailing lists leave the to-do; WhatsApp stays there, by hand.
+  - It adds and removes only people it knows. Anyone else in a group, such as an outside address the board added, stays.
+  - When a member changes the address they use for lists, the group follows.
+  - If Google fails, the person stays on the to-do list and it is tried again. Every change is in the audit log (R21).
+  - Review before Agreed: the BAN president.
+  - Open: do lists use the member's BAN address or their primary email, as today?
+  - Done when: on a test group, a choice turned on adds the member and one turned off removes them; an expired member is removed and one who renews is added back; an address the platform does not know stays; a failure at Google leaves the person on the to-do list.
+
 ### Phase 2: events
 
 Free events only. Paid events wait for BAN's Stripe (Later).
@@ -364,7 +408,6 @@ Not numbered until they are specified.
 - **New statuses** such as fees due: after the board answers on a grace period ([go-live-decisions.md](go-live-decisions.md), question 1). A failed renewal is covered by R43. **"Paused"**, shown in the board mock-up, is not planned: with a yearly fee a member who takes a break lets the membership end and renews later (Andrei, 2026-12-19). It comes back only if the board asks for it.
 - **BAN's Stripe account, linking Stripe customers and past payments** (R24 and R25, Deferred; text in PR 48), with the move to the real database. Paid events follow.
 - **Connecting the BEST Private Area:** BEST has no known API. Until it has one, the optional link (R1) stays. Even with an API, the Private Area only proves someone was in BEST: an admin still reviews every application before payment (ADR-001). The board mock-up's instant join without review is not adopted (Andrei, 2026-12-19).
-- **A @bestalumni.net address for every member, and Google Groups kept in sync automatically** (from the board mock-up): both need admin access to BAN's Google Workspace and a board decision on the existing @bestalumni.net accounts. Until then members use their own addresses and admins update the groups from the to-do lists (R6, R18, ADR-005; Andrei, 2026-12-19).
 - **Card saved when applying, charged on approval** (from the board mock-up): would remove "accepted but never paid", but needs more Stripe work and a saved card can fail by the time it is charged. Later; until then people pay after approval, through the link (R5; Andrei, 2026-12-19).
 - **Vouching by three members:** each named member gets a link to confirm. Low priority (Andrei, 2026-12-18); needs the directory (R38). WhatsApp messages need the WhatsApp Business API, so email first. The board mock-up has it in its first phase; it stays here, and until then the admin decides alone, helped by the answer to "How are you connected?" (R1, R4; Andrei, 2026-12-19).
 - **Dropped: a "Needs you" ticket box** on the dashboard (Andrei, 2026-12-18): hard to build robustly and to extend as automations grow. R40 and the to-do lists (R18) cover it.
@@ -389,7 +432,6 @@ The MVP was built in these milestones, all merged. Their full plans and "Done wh
 
 - An automatic check against BEST's member database instead of approval by hand.
 - More real emails (the outbox ones are sent since R22): renewal reminder before the end date, a monthly digest to the board of who joined and who left.
-- Syncing the Google Groups automatically.
 - Inviting new BEST alumni to join as soon as they become alumni, only with their consent.
 - A free guest level and a LinkedIn sync. Events are now proposed as R34 to R36.
 - Visual design: the board mock-up is adopted (Andrei, 2026-12-19; ADR-027). Its screens are rebuilt in steps; where it differs from a requirement here, this file wins until Andrei changes it.
@@ -407,7 +449,8 @@ The MVP was built in these milestones, all merged. Their full plans and "Done wh
 | Where the BAN website and domain are hosted, and whether it can send email | the BAN president | going live, real emails |
 | Which mailing list "Added to ML" in the members list means, and the real list names | the board | the lists and the to-do (R11, R18) |
 | The permissions matrix (who may see what) | the BAN secretary | who becomes admin |
-| Admin rights on BAN's Google Groups | the board | syncing mailing lists |
+| Rights to manage member accounts and groups in BAN's Google Workspace, and the number of accounts its plan allows | the BAN president and the Workspace admin | BAN accounts and mailing lists (R48, R49) |
 | Whether BEST's member database has an API or an export | someone technical at BEST | the automatic membership check |
-| Who in BAN is responsible for GDPR | the board | consent texts, data retention |
+| Who in BAN is responsible for GDPR | the board | consent texts, data retention (R41) |
+| How long payment records must be kept, and under which country's law | the BAN treasurer | data retention (R41) |
 | A `@bestalumni.net` mailbox that may send the demo's emails | the board | sign-in emails from BAN instead of a Gmail made for the demo |

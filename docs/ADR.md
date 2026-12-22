@@ -41,6 +41,7 @@ The decisions behind the platform, MVP and production. The stack, the environmen
 | ADR-020 | Privacy enforced in the database | Proposed | R37, R38 |
 | ADR-021 | Hosting and backups for production | Proposed | go-live |
 | ADR-023 | A daily database job deletes what is kept too long | Proposed | R41 |
+| ADR-031 | Google accounts and groups managed by a limited service account | Proposed | R48, R49 |
 
 ## Accepted decisions
 
@@ -228,8 +229,16 @@ Proposed to the board, 2026-12-09. Options and costs: [go-live-decisions.md](go-
 
 Proposed, 2026-12-18. For R41.
 - **Options:** a daily job inside the database (Supabase's `pg_cron`); a scheduled GitHub Actions workflow calling a function, as in ADR-022; an admin button.
-- **Proposal:** `pg_cron` runs one `security definer` function each night, which reuses the account deletion code (ADR-014) and the periods R41 sets. It needs no secret outside the database and runs wherever the database runs.
+- **Proposal:** `pg_cron` runs one `security definer` function each night, which reuses the account deletion code (ADR-014) and the periods R41 sets. Where R41 asks for an admin's approval, the job only marks the person as due; the approval, a server action, does the rest, because a BAN account has to be deleted at Google too (ADR-031). It needs no secret outside the database and runs wherever the database runs.
 - **Trade-off:** `pg_cron` must be turned on in each Supabase project, and the job is tested only on the local stack; an admin button would forget to run.
+
+### ADR-031. Google accounts and groups managed by a limited service account
+
+Proposed, 2026-12-22. For R48, R49. If accepted, it supersedes the mailing-list part of ADR-005; WhatsApp stays by hand.
+- **Options:** accounts created by hand from a to-do list; addresses that only forward to the member's own inbox; full accounts through Google's Admin SDK.
+- **Proposal:** the Admin SDK, called by a service account that has its own [custom admin role](https://support.google.com/a/answer/9807615) and never super admin or domain-wide delegation. Google can limit rights over users to one organisational unit, so member accounts live in their own unit and board, admin and shared accounts are out of reach. The Groups right [can't be limited that way](https://knowledge.workspace.google.com/admin/users/administrator-privilege-definitions), so for R49 the service account is made an owner of each mailing list instead.
+- **Work that waits:** each change is a row in the database, written with the action that causes it and tried again until Google confirms, so a Google failure never undoes a payment.
+- **Trade-off:** no manual work and no shared admin password, but the platform then holds a right to suspend and delete member accounts, and Google allows [20 days](https://knowledge.workspace.google.com/admin/users/delete-or-remove-a-user-from-your-organization) to undo a deletion. Suspended accounts [cost the same as active ones](https://support.google.com/a/answer/18507539) on paid plans; whether they count towards the limit of BAN's plan is to be checked.
 
 ### ADR-027. The board mock-up sets the visual design, in plain CSS
 
