@@ -28,15 +28,15 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R10 | Profile | Built | M4 | R7 | R26, R32, R33; R48 (proposed) |
 | R11 | Mailing lists | Built | M4; home card, mock-up merge | R7 | R39, R49 (proposed) |
 | R12 | WhatsApp community | Built | M4; home card, mock-up merge | R7 | |
-| R13 | My data (GDPR) | Built | M4, M5 | R7 | R27, R32; R37, R41, R48 (proposed); admin note dropped, 2026-12-18 |
+| R13 | My data (GDPR) | Built | M4, M5 | R7 | R27, R32; R37, R41, R48, R49 (proposed); admin note dropped, 2026-12-18 |
 | R14 | Yearly renewal | Built | M3 | R5 | |
 | R15 | Payment events are safe to repeat | Built | M3 | R5 | |
 | R16 | Dashboard | Built | M5; income, mock-up merge | R9 | R29; R34 (proposed) |
 | R17 | Members table | Built | M5 | R9 | R26, R30; R40 (proposed) |
 | R18 | Lists and WhatsApp to-do | Built | M5 | R11, R12, R17 | R29, R31; R41, R49 (proposed) |
-| R19 | Suspend and reactivate | Built | M5 | R9, R21 | R31; R48 (proposed) |
+| R19 | Suspend and reactivate | Built | M5 | R9, R21 | R31; R41, R48 (proposed) |
 | R20 | Export of active members | Built | M5 | R17, R21 | R26 |
-| R21 | Audit | Built | M5 | R9 | R29 |
+| R21 | Audit | Built | M5 | R9 | R29; R41 (proposed) |
 | R22 | Emails | Built | M2, PR 42 | none | R26; R41, R48 (proposed) |
 | R23 | Import | Built | M6 | R6 | |
 | R24 | Link Stripe customers to people | Deferred | Later | R5, R23, BAN's Stripe account | Removed on 2026-12-09 (PR 49), now Deferred: waits for the switch to BAN's Stripe account and the real database. The text is in PR 48 |
@@ -288,7 +288,7 @@ Every requirement that adds personal data also covers the data download and acco
 - **R33. Add an email.** A member adds an email in My Account. It can sign in only after the member opens a link sent to that address, valid for 24 hours. Replaces the R10 rule that a member can't add an email, which held only because the platform sent no email then.
   - Done when: a new email can't sign in before its link is opened, can after, and an expired or reused link is refused; an address that belongs to another person is refused with the same answer as a new one, so it reveals nothing. Only the server asks for the link (security review, 2026-12-20): a member who calls the database from their browser can neither add an address nor learn whether it is taken.
 
-- **R41. Keep personal data only as long as needed** (GDPR data minimisation, Andrei, 2026-12-18; periods proposed 2026-12-22). Changes R13, which today only lets an active member delete themselves, and adds emails to R22 and a list to the to-do (R18). The periods are a proposal, not legal advice.
+- **R41. Keep personal data only as long as needed** (GDPR data minimisation, Andrei, 2026-12-18; periods proposed 2026-12-22). Changes R13, which today only lets an active member delete themselves; R19 and the Statuses table, whose "admins never delete members" and "never deleted" would then hold only until a deletion is due or asked for; and R21, whose audit rows would no longer be kept forever. Adds emails to R22 and a list to the to-do (R18). The periods are a proposal, not legal advice.
 
   | Whose data | Deleted after | How |
   |---|---|---|
@@ -303,11 +303,12 @@ Every requirement that adds personal data also covers the data download and acco
   | Anyone who asks | Within 1 month of asking, payments excepted | Automatically in My Account (R13); otherwise an admin approves |
 
   - **Deleting** means emptying the person, as account deletion does it (R13). Each one is in the audit log, without details. Admins are never emptied (R42).
-  - **To approve:** former members past their year, and people who asked the board in writing, are listed on the dashboard with the date they are due. Nobody on the list is deleted until an admin approves them, one by one. Someone who pays again leaves the list.
+  - **To approve:** former members past their year, and people who asked the board in writing, are listed on the dashboard with the date they are due. An admin adds the second kind from the member page, whatever their state. Nobody on the list is deleted until an admin approves them, one by one. Someone who pays again leaves the list.
+  - **No deletion without the warning.** Where the table names an email 30 days before, the person is deleted at the earliest 30 days after it was sent. If it can't be sent, they go on the list for an admin instead.
   - **Local groups** that no person uses and that have no other spellings are deleted.
-  - Review before Agreed: the BAN treasurer for payments, the BAN secretary for everything else.
+  - Review before Agreed: the BAN treasurer for payments, the BAN secretary for everything else. Before real data goes in, the board's GDPR person signs off all the periods.
   - Open: which country's accounting law applies, and for how long payments are kept. Do imported members (R23) whose membership ended long ago count from their end date or from the import, and do they get the email, since the import contacts nobody?
-  - Done when: a synthetic applicant past each period is emptied and one before it is not; a former member past the year is listed, and emptied only after an admin approves; one who renews leaves the list; an active or suspended member and an admin are never touched; the 30-day emails are written once; outbox, sign-in and audit rows past their period are gone; payments stay.
+  - Done when: a synthetic applicant past each period is emptied and one before it is not; a former member past the year is listed, and emptied only after an admin approves; one who renews leaves the list; a person who asked in writing is added by an admin, and emptied only after the approval; nothing automatic ever touches an active or suspended member or an admin; the 30-day email is sent once, and without it nobody is emptied automatically; outbox, sign-in and audit rows past their period are gone; payments stay.
 
 - **R42. Never without an admin** (Andrei, 2026-12-19). Changes R9. Without an admin, members still sign in and pay, but nobody can review applications or edit members.
   - **The last admin stays.** Removing the admin role of the last admin is refused, whatever the path: the website, SQL, or deleting the person.
@@ -354,29 +355,30 @@ What Andrei took from the board mock-up (ADR-027) on 2026-12-19. It comes after 
 After the move to BAN's own hosting. Both need the board's agreement and rights on BAN's Google Workspace. R48 comes first: the lists use its addresses.
 
 - **R48. A @bestalumni.net account for every member.** Changes R10, R13, R19 and R22. A full Google account, with its own inbox and access to BAN's Google Drive.
-  - **Created on the first payment,** once an admin has accepted the person (R4) and they have paid (R5, R6). The address joins their emails and can sign in to the platform (R7).
+  - **Created the first time someone becomes a member,** by payment (R5) or by an admin (R6), like the member number. An imported member (R23) without a BAN account gets one when they first sign in, so the import still contacts nobody. The address joins their emails and can sign in to the platform (R7).
   - **Sign-in details go to the personal email,** with a temporary password that must be changed at first use. Like a sign-in link (R9a), this email is never in the outbox, so no admin can read it.
-  - **One personal email always stays,** so the platform can reach a member whose BAN account is suspended. A member can't remove their last one.
-  - **Suspended when the membership ends,** or when an admin suspends the member (R19). Nothing in it is deleted, but nobody can use it and new mail to it is refused. The email about it says how to get it back.
+  - **A personal email always stays,** so the platform can reach a member whose BAN account is suspended. A member can't remove their last one, and emails about the end of the membership, the account or a deletion go to a personal address even when the BAN one is primary. A member who has only a BAN address, as some imported ones do, is asked for a personal one when they sign in; until they give it their account is not suspended automatically but listed for an admin.
+  - **Suspended within a day of the membership ending,** or at once when an admin suspends the member (R19). Nothing in it is deleted, but nobody can use it and new mail to it is refused. The email about it says how to get it back.
   - **Switched back on when they renew** or are reactivated, with everything still there.
-  - **Deleted with the person's other data** (R41): after 1 year, or when the person asks, and only once an admin approves. A member who deletes their account (R13) has the BAN account suspended at once and is told that its deletion waits for that approval, within the month. Google can restore a deleted account for 20 days; after that its mail and files are gone.
+  - **Deleted with the person's other data** (R41): after 1 year, or when the person asks, and only once an admin approves. A member who deletes their account (R13) has the BAN account suspended at once and is told that its deletion waits for that approval, within the month. Until then the platform keeps only the account's address and the date it is due, with no link to the person, and deletes both once Google confirms. Google can restore a deleted account for 20 days; after that its mail and files are gone.
   - **Existing BAN accounts** are linked to their member, not created again. The platform never touches an account it did not create or link, nor an admin's or a shared one such as the board's.
   - **If Google fails,** the payment and the membership still count; the admin sees what is waiting on the dashboard, and it is tried again. Every change is in the audit log (R21).
   - Review before Agreed: the BAN president.
   - Open:
     - Is accepting the application enough, or does the secretary or president approve each account too?
-    - Is the account suspended the day the membership ends, or after a grace period ([go-live-decisions.md](go-live-decisions.md), question 1)? A renewal being retried (R43) can take weeks.
+    - Existing accounts of people whose membership ended before the import: suspended at go-live, or only once the board has checked the list?
+    - Is the account suspended when the membership ends, or after a grace period ([go-live-decisions.md](go-live-decisions.md), question 1)? A renewal being retried (R43) can take weeks.
     - How many accounts does BAN's Google plan allow, and do suspended ones count?
     - What does a member see on BAN's Drive? What happens to files they own there when the account is deleted?
     - What is the address when two members have the same name?
     - Which rules does a member accept for the account, including whether an admin may ever open it?
-  - Done when: a paid member gets one account, and a second payment creates no other; the sign-in details are in no outbox row; an expired or suspended member's account is suspended, and works again after renewal; no account is deleted without an admin's approval; an account the platform did not create or link never changes; a failure at Google is listed and tried again.
-- **R49. Google Groups kept in sync.** Changes R11 and R18. The platform adds an active member to the mailing lists they chose, always with their @bestalumni.net address (R48), never a personal one. It removes them when they turn the list off, and from every list at the same time as their account is suspended, with no approval needed. When they renew, they are back in the lists they had chosen. The mailing lists leave the to-do; WhatsApp stays there, by hand.
+  - Done when: a new member gets one account by either route, and a later payment creates no other; an imported member gets none before signing in; the sign-in details are in no outbox row; an expired member's account is suspended within a day and a suspended member's at once, and works again after renewal; the emails about it go to a personal address; after a member deletes their account only the BAN address and the due date are left, and nothing once Google confirms; no account is deleted without an admin's approval; an account the platform did not create or link never changes; a failure at Google is listed and tried again.
+- **R49. Google Groups kept in sync.** Changes R11, R18 and, for the lists, the "to remove" rows R13 keeps. The platform adds an active member to the mailing lists they chose, always with their @bestalumni.net address (R48), never a personal one. It removes them when they turn the list off, and from every list at the same time as their account is suspended, with no approval needed. When they renew, they are back in the lists they had chosen. The mailing lists leave the to-do, except the changes Google refused; WhatsApp stays there, by hand.
   - It adds and removes only people it knows. Anyone else in a group, such as an outside address the board added, stays.
-  - If Google fails, the person stays on the to-do list and it is tried again. Every change is in the audit log (R21).
+  - If Google fails, the change is shown on the to-do list and tried again. Every change is in the audit log (R21).
   - Review before Agreed: the BAN president.
   - Open: members who are in a group today with a personal address: does the platform swap it for their BAN address, or does the board clean the groups first?
-  - Done when: on a test group, a choice turned on adds the member and one turned off removes them; only @bestalumni.net addresses are added; an expired or suspended member is removed from every list and one who renews is added back; an address the platform does not know stays; a failure at Google leaves the person on the to-do list.
+  - Done when: on a test group, a choice turned on adds the member and one turned off removes them; only @bestalumni.net addresses are added; an expired or suspended member is removed from every list and one who renews is added back; an address the platform does not know stays; a failure at Google shows the change on the to-do list.
 
 ### Phase 2: events
 
