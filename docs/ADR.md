@@ -224,6 +224,7 @@ Proposed, 2026-12-18. For R37, R38.
 
 Proposed to the board, 2026-12-09. Options and costs: [go-live-decisions.md](go-live-decisions.md), questions 3 and 4.
 - **Proposal:** free hosting on Google Cloud Run in BAN's Google Workspace at members.bestalumni.net (the steps are in [deploy.md](deploy.md), "Going live"), Supabase's free plan and a nightly copy of the data on BAN's Google Drive; the paid database (about €280 a year) is the fallback. The code runs on either by configuration only.
+- **Update, 2026-12-23:** ADR-032 (proposed) keeps the free database only until real data goes in, then Supabase Pro.
 - **Risk of the free database:** it pauses after 7 days without activity until someone restores it; the demo did (2026-12-18). Production on Free needs a small daily job that keeps it active, or the paid plan.
 
 ### ADR-023. A daily database job deletes what is kept too long
@@ -259,6 +260,7 @@ Proposed, 2026-12-23, after the stakeholders' call. For go-live, R48, R54, R55, 
 Proposed, 2026-12-23. For R57.
 - **Proposal:** a second Cloud Run service at its own address, for example test.members.bestalumni.net, built from `main`, with its own free Supabase project, BAN's Stripe test keys, the synthetic seed, and `SEND_EMAILS` limited to Mailpit or the team's test addresses. The live service is updated only after a change has been tried there.
 - **The free project pauses** after 7 days without use. It is restored before a test round, or kept awake as the demo is (ADR-022).
+- **It replaces the online demo** (ADR-022, [deploy.md](deploy.md)) once it runs: it reuses the demo's free Supabase project, and Vercel is no longer used. Until then the demo stays as it is.
 - **Real data never goes in.** The test with real data is a rehearsal on the live platform before it opens (R57). That keeps one copy of the members' data to protect, not two.
 - **Trade-off:** €0 and no real data at risk, but the test copy can lag behind the live one in size, and a paused project costs a few minutes before testing.
 
