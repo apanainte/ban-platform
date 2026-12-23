@@ -238,8 +238,9 @@ Proposed, 2026-12-18. For R41.
 Proposed, 2026-12-23, after the stakeholders' call. For go-live, R48, R54, R55, R57. If accepted, it replaces the free-database part of ADR-021; the hosting part (Cloud Run) stays.
 - **Why decide now:** whatever runs at go-live holds real members and payments afterwards, and every page built until then adds to what a later move rewrites. A move after go-live also means moving live data and payments. So the choice is made before go-live, not revisited after it.
 - **Options:** (a) all on Google: Cloud Run, Cloud SQL and Google's sign-in service; (b) Cloud Run for hosting, Supabase for the database and sign-in, Google Workspace for accounts, email, Drive and groups.
-- **Proposal:** (b). Supabase's Pro plan for the live database, a free Supabase project for the test environment (ADR-033).
-- **Why not (a):** it saves about €170 a year, but rewrites the sign-in (ADR-013, ADR-028) and the access rules, which use Supabase's sign-in in the database (ADR-008): the most security-sensitive code, before go-live. Google's sign-in service has no emailed code, which ADR-028 chose because email scanners open links. Sign in with Google (R55) works through Supabase, so it is no reason to move.
+- **Proposal:** (b). The live database stays on Supabase's free plan until real data goes in, then moves to the Pro plan; the upgrade takes minutes and changes no code. The test environment is a free Supabase project (ADR-033).
+- **What Pro buys:** daily backups kept 7 days, no pausing after 7 days without use, and support. Free with our own nightly backup and a keep-awake job (ADR-021, ADR-022) also works at this size; the risk is that those homemade parts fail without anyone noticing while real data depends on them. The BAN treasurer chooses.
+- **Why not (a):** the smallest Cloud SQL database costs about €110 a year with backups, about €170 less than Supabase Pro, but rewrites the sign-in (ADR-013, ADR-028) and the access rules, which use Supabase's sign-in in the database (ADR-008): the most security-sensitive code, before go-live. Google's sign-in service has no emailed code, which ADR-028 chose because email scanners open links. Sign in with Google (R55) works through Supabase, so it is no reason to move.
 - **Costs, per year, at about 130 members paying €10:**
 
   | Part | Cost |
