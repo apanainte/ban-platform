@@ -15,13 +15,13 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 
 | Number | Requirement | Status | Milestone | Depends on | Changed by |
 |---|---|---|---|---|---|
-| R1 | Application form | Built | M2, PR 50 | none | R26, R27 |
+| R1 | Application form | Built | M2, PR 50 | none | R26, R27; R50, R51, R56 (proposed) |
 | R2 | After sending | Built | M2 | R1, R22 | |
 | R3 | Applying twice | Built | M2 | R1, R2 | R47 |
-| R4 | Review queue | Built | M2 | R1, R9, R22 | R27, R29 |
-| R5 | Payment | Built | M3 | R4, R7 | R43 |
+| R4 | Review queue | Built | M2 | R1, R9, R22 | R27, R29; R50, R51 (proposed) |
+| R5 | Payment | Built | M3 | R4, R7 | R43; R52 (proposed) |
 | R6 | Add or extend by hand | Built | M3 | R9, R21 | R26, R27, R28, R31, R44 |
-| R7 | Sign-in | Built | M3 | none | R45 |
+| R7 | Sign-in | Built | M3 | none | R45; R55 (proposed) |
 | R8 | Not active | Built | M3 | R7 | R43 |
 | R9 | Admins | Built | M2 | none | R42 |
 | R9a | Who gets a sign-in link | Built | M7 | R7 | R45 |
@@ -29,7 +29,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R11 | Mailing lists | Built | M4; home card, mock-up merge | R7 | R39 (proposed) |
 | R12 | WhatsApp community | Built | M4; home card, mock-up merge | R7 | |
 | R13 | My data (GDPR) | Built | M4, M5 | R7 | R27, R32; R37, R41 (proposed); admin note dropped, 2026-12-18 |
-| R14 | Yearly renewal | Built | M3 | R5 | |
+| R14 | Yearly renewal | Built | M3 | R5 | R53 (proposed) |
 | R15 | Payment events are safe to repeat | Built | M3 | R5 | |
 | R16 | Dashboard | Built | M5; income, mock-up merge | R9 | R29; R34 (proposed) |
 | R17 | Members table | Built | M5 | R9 | R26, R30; R40 (proposed) |
@@ -42,7 +42,7 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R24 | Link Stripe customers to people | Deferred | Later | R5, R23, BAN's Stripe account | Removed on 2026-12-09 (PR 49), now Deferred: waits for the switch to BAN's Stripe account and the real database. The text is in PR 48 |
 | R25 | Past payments from Stripe | Deferred | Later | R24 | As R24 |
 | R26 | First name and surname | Built | Phase 1, PR 56, PR 59 | none | |
-| R27 | Location and birthday | Built | Phase 1, PR 57, PR 61 | none | |
+| R27 | Location and birthday | Built | Phase 1, PR 57, PR 61 | none | R56 (proposed) |
 | R28 | Consent on Add member | Built | Phase 1, PR 60 | R6 | |
 | R29 | Admin side menu | Built | Phase 1, PR 58; mock-up menu, step 3 | none | |
 | R30 | Members list with pages and a page per member | Built | Phase 1, PR 60; state chips and five columns, mock-up merge | R17, R29 | |
@@ -63,6 +63,14 @@ Owner: Andrei Panainte. Older code comments and migrations that say "README, Râ€
 | R45 | Sign-in code in the same email | Built | Phase 1b | R7, R9a | |
 | R46 | Posts from the board | Built | Phase 1b | R21, R29 | |
 | R47 | Limits on the application form | Built | Security review | R1, R3 | |
+| R50 | Proof of BEST, three ways | Proposed | From the call | R1, R4, R33 | |
+| R51 | Vouching by three BAN members | Proposed | From the call | R50, R22 | |
+| R52 | Card saved when applying, charged on approval | Proposed | From the call | R5, BAN's Stripe test mode | |
+| R53 | Email before each yearly charge | Proposed | From the call | R14, R22 | |
+| R54 | Forwarding of the BAN account is the member's choice | Proposed | From the call | R48 (PR 89) | |
+| R55 | Sign in with Google, with the BAN account | Proposed | From the call | R48 (PR 89), R9a | |
+| R56 | Only what is needed at sign-up | Proposed | From the call | R50 | |
+| R57 | A test environment for acceptance testing | Proposed | From the call | none | |
 
 
 ## The problem
@@ -356,6 +364,63 @@ Depends on Phase 1 (the fields to show) and Phase 2 (a group's meetings are even
 - **R40. Channels overview for admins.** The members list (R17, R30) also shows each person's interest groups, next to the mailing lists and WhatsApp it shows today. This is the overview Andrei preferred to a "Needs you" ticket box.
 - Done when (Phase 3): a member who has not turned on R37 never appears in the directory or in a group's member list, and a hidden number or email is never in a page sent to another member.
 
+### From the stakeholders' call (proposed, 2026-12-23)
+
+From the call of the BAN IT team with the BAN president, BAN's first president (who set up most of BAN's current tools) and an advisor, 2026-12-23. All **Proposed**: nobody builds them until the text is agreed and the BAN president signs off. Some change requirements that are already built, or move items out of "Later" below; each says which. R48 and R49 (the @bestalumni.net account and the Google Groups sync) are proposed separately in PR 89; R54 and R55 assume them.
+
+**Assumption:** every member gets a @bestalumni.net account (R48), and chooses whether its mail is forwarded to their personal email (R54). If the board later decides on less, R54 and R55 fall away; nothing else here depends on them.
+
+- **R50. Proof of BEST, three ways** (call, 2026-12-23). Changes R1 and R4. The apply form asks for at least one of these, and the review queue shows which ones the applicant gave and whether they are confirmed:
+  1. **The BEST Private Area profile link**, with a short help text on where to find it. An admin opens it and looks; the platform never fetches it and never signs in to BEST with anyone's account.
+  2. **A @best.eu.org address**, confirmed by a link sent to it, valid for 24 hours, as in R33. It shows the person was in BEST, not that they are an alumnus.
+  3. **Three BAN members who vouch for them** (R51).
+  - **The board always looks before approving** (ADR-001 holds). No route approves anyone by itself.
+  - Open: is a confirmed @best.eu.org address enough on its own, or only together with another route?
+  - Done when: an application with none of the three is refused with a clear message; a @best.eu.org address shows as confirmed only after its link is opened; the review queue shows each route given and its state; nothing approves an application without an admin.
+
+- **R51. Vouching by three BAN members** (call, 2026-12-23; the Statutes ask for three). Moves "Vouching by three members" out of "Later". Changes R1 and R4.
+  - The applicant names three BAN members, each with a name and an email or WhatsApp number.
+  - **An admin looks first**, then presses "Ask the vouchers". The platform matches each one to an active member by email or WhatsApp number, never by name alone (ADR-010), and emails each match a link to confirm or decline. WhatsApp messages are not sent (no API; "Later").
+  - The review queue shows each voucher as not found, asked, confirmed or declined. A voucher who is not found or does not answer is shown to the admin, who can ask the applicant for another.
+  - The vouchers see only the applicant's name and their answer to "How are you connected?". The page an applicant sees never says whether a voucher is a member (as R3).
+  - Asking is limited per application and per voucher, so the form can't be used to send email to members (as R47).
+  - Open: after how many days does an unanswered request count as no answer? Can the board accept one voucher, or override, when the Statutes say three? Does this need the directory (R38), as "Later" said? This proposal says no: matching is done by the platform, and the applicant sees nothing.
+  - Done when: no request goes out before an admin presses the button; a voucher is matched only by email or number, and only an active member is asked; each answer shows in the review queue; a confirmed voucher can't confirm twice; the applicant's pages never show whether a voucher is a member; the limits hold.
+
+- **R52. Card saved when applying, charged on approval** (call, 2026-12-23). Moves it out of "Later". Changes R5: the separate Pay step after acceptance goes, and with it most "accepted but never paid" people.
+  - The last step of the form saves a card in Stripe (test mode until go-live) without charging it, and says when it will be charged.
+  - Approving charges it and starts the yearly subscription (ADR-003, ADR-012). Rejecting removes the saved card.
+  - If the charge fails or the bank asks the member to confirm, the person becomes `accepted` and gets the R5 Pay link, as today.
+  - Open: how long may an application wait before the saved card is dropped?
+  - Done when: applying charges nothing; approving charges once, even if pressed twice; a failed or unconfirmed charge leaves the person `accepted` with the Pay link; rejecting removes the card in Stripe.
+
+- **R53. Email before each yearly charge** (call, 2026-12-23). Moves "renewal reminder before the end date" out of "After the MVP". Changes R14.
+  - A set number of days before each renewal the member gets an email with the date, the amount, and links to change the card or cancel (Stripe Customer Portal, R10).
+  - Sent once per renewal, through the outbox (R22).
+  - Open: how many days before? 14 is suggested.
+  - Done when: a synthetic member with a renewal due gets the email once, on the right day; a cancelled subscription gets none.
+
+- **R54. Forwarding of the BAN account is the member's choice** (call, 2026-12-23). Changes R48 (proposed, PR 89).
+  - In My Account (R32) the member turns forwarding of their @bestalumni.net mail to their personal email on or off; their inbox stays usable either way.
+  - Forwarding is on for a new account until the member turns it off.
+  - Emails from the platform keep going to the personal address, so a member who reads neither the BAN inbox nor the forward still gets renewal and payment emails.
+  - Done when: turning forwarding on or off changes it at Google and is in the audit log (R21); a member with forwarding off still gets the platform's emails at their personal address.
+
+- **R55. Sign in with Google, with the BAN account** (call, 2026-12-23). Changes R7. A "Sign in with Google" button accepts only @bestalumni.net accounts that the platform created or linked (R48); the emailed link and code (R7, R45) stay for everyone.
+  - Open: R9a and ADR-013 say a sign-in account never holds a real address. Google sign-in needs a design that keeps that rule, or an agreed exception for @bestalumni.net addresses, before this can be agreed.
+  - Done when: a member signs in with their BAN Google account; any other Google account is refused with the same answer as an unknown email; the R9a tests still pass.
+
+- **R56. Only what is needed at sign-up** (call, 2026-12-23). Changes R1 and R27.
+  - The apply form keeps only what the review and the membership need: name, personal email, WhatsApp number, local groups, proof of BEST (R50), the card (R52) and the consents.
+  - Location and birthday (R27), LinkedIn and anything for networking move to My Account (R32), optional, asked after the first sign-in.
+  - Open: which fields the board counts as needed; whether the form is split into steps on screen.
+  - Done when: an application with only the needed fields is accepted; location and birthday can be added later in My Account.
+
+- **R57. A test environment for acceptance testing** (call, 2026-12-23). Before go-live, every change can be tried end to end in a test copy of the platform, separate from the live one: its own address, its own database, Stripe test mode, and emails only to Mailpit or the team's test addresses.
+  - It holds synthetic people only. Real member data never goes into it (AGENTS.md).
+  - The test with real data is a rehearsal on the live platform before it opens: the import (R23) with sending off (R22), checked by the board, then sending on.
+  - Done when: a change merged to `main` can be tried in the test environment before it reaches the live one; the test environment has no real person in it; a payment there reaches only Stripe test mode.
+
 ### Later: needs an account, an API or a board decision
 
 Not numbered until they are specified.
@@ -365,8 +430,8 @@ Not numbered until they are specified.
 - **BAN's Stripe account, linking Stripe customers and past payments** (R24 and R25, Deferred; text in PR 48), with the move to the real database. Paid events follow.
 - **Connecting the BEST Private Area:** BEST has no known API. Until it has one, the optional link (R1) stays. Even with an API, the Private Area only proves someone was in BEST: an admin still reviews every application before payment (ADR-001). The board mock-up's instant join without review is not adopted (Andrei, 2026-12-19).
 - **A @bestalumni.net address for every member, and Google Groups kept in sync automatically** (from the board mock-up): both need admin access to BAN's Google Workspace and a board decision on the existing @bestalumni.net accounts. Until then members use their own addresses and admins update the groups from the to-do lists (R6, R18, ADR-005; Andrei, 2026-12-19).
-- **Card saved when applying, charged on approval** (from the board mock-up): would remove "accepted but never paid", but needs more Stripe work and a saved card can fail by the time it is charged. Later; until then people pay after approval, through the link (R5; Andrei, 2026-12-19).
-- **Vouching by three members:** each named member gets a link to confirm. Low priority (Andrei, 2026-12-18); needs the directory (R38). WhatsApp messages need the WhatsApp Business API, so email first. The board mock-up has it in its first phase; it stays here, and until then the admin decides alone, helped by the answer to "How are you connected?" (R1, R4; Andrei, 2026-12-19).
+- **Card saved when applying, charged on approval:** now proposed as R52 (call, 2026-12-23). Earlier note (from the board mock-up): would remove "accepted but never paid", but needs more Stripe work and a saved card can fail by the time it is charged. Later; until then people pay after approval, through the link (R5; Andrei, 2026-12-19).
+- **Vouching by three members:** now proposed as R51 (call, 2026-12-23). Earlier note: each named member gets a link to confirm. Low priority (Andrei, 2026-12-18); needs the directory (R38). WhatsApp messages need the WhatsApp Business API, so email first. The board mock-up has it in its first phase; it stays here, and until then the admin decides alone, helped by the answer to "How are you connected?" (R1, R4; Andrei, 2026-12-19).
 - **Dropped: a "Needs you" ticket box** on the dashboard (Andrei, 2026-12-18): hard to build robustly and to extend as automations grow. R40 and the to-do lists (R18) cover it.
 
 ## Milestones
@@ -388,7 +453,7 @@ The MVP was built in these milestones, all merged. Their full plans and "Done wh
 ## After the MVP (not yet requirements)
 
 - An automatic check against BEST's member database instead of approval by hand.
-- More real emails (the outbox ones are sent since R22): renewal reminder before the end date, a monthly digest to the board of who joined and who left.
+- More real emails (the outbox ones are sent since R22): renewal reminder before the end date (now proposed as R53), a monthly digest to the board of who joined and who left.
 - Syncing the Google Groups automatically.
 - Inviting new BEST alumni to join as soon as they become alumni, only with their consent.
 - A free guest level and a LinkedIn sync. Events are now proposed as R34 to R36.
@@ -411,3 +476,7 @@ The MVP was built in these milestones, all merged. Their full plans and "Done wh
 | Whether BEST's member database has an API or an export | someone technical at BEST | the automatic membership check |
 | Who in BAN is responsible for GDPR | the board | consent texts, data retention |
 | A `@bestalumni.net` mailbox that may send the demo's emails | the board | sign-in emails from BAN instead of a Gmail made for the demo |
+| Moving this repo to BAN's GitHub organisation | Andrei, with the right to create repositories there | shared ownership of the code |
+| A Google Cloud project with billing, and admin access to BAN's Workspace for it | BAN's first president or the BAN president | hosting (ADR-021, ADR-032) and the BAN accounts (R48, R54) |
+| Access to BAN's Stripe account in test mode | BAN's first president | R52, R57 |
+| The yearly budget for hosting and the database | the BAN treasurer | ADR-032 |
