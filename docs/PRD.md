@@ -94,7 +94,7 @@ Real data never enters this repo (AGENTS.md). Its structure is in the synthetic 
 
 ### BAN's membership admin files (read on 2026-12-05)
 
-The board's own files: a members list (about 330 rows since 2019), the application form answers (about 520 rows since 2018), a payments log (about 1,000 rows), the secretary and treasurer procedures and a GDPR policy. Only their structure is written here.
+The board's own files: a members list (since 2019), the application form answers (since 2018), a payments log, the secretary and treasurer procedures and a GDPR policy. Only their structure is written here.
 
 | Finding | What the platform needs |
 |---|---|
@@ -103,7 +103,7 @@ The board's own files: a members list (about 330 rows since 2019), the applicati
 | About half the payments are **bank transfers** to BAN's bank; amounts vary (9.79 after bank fees, 20 for two years). BAN has used **its own Stripe account** since 2019. | A payment records its method and bank reference, not only Stripe IDs (R6). The demo stays on Andrei's test account; going live means BAN's account. |
 | Each member has a **@bestalumni.net Google account** next to their personal email. Payments are linked to members through that address. | An email has a kind (personal or BAN); the importer joins payments on the BAN address. |
 | Every member has a **sequential member number**. | Kept as the member number. |
-| The members list (330 rows, read on 2026-12-09) also holds **postal addresses and nationalities**, but no local group, no BEST alumnus field and only one phone column. A dry check of R23 on it (2026-12-09, counts only): 245 of 330 rows pass; 74 fail on 37 member numbers each given to two people, and 8 on 4 emails used twice; 100 phones have no `+` or `00`, 67 of them starting with the code of the row's country; 47 people marked Active have an end date that has passed. | The import takes only what the platform needs (R23). The board fixes the duplicates before a real import. |
+| The members list (read on 2026-12-09) also holds **postal addresses and nationalities**, but no local group, no BEST alumnus field and only one phone column. A dry check of R23 on it (2026-12-09) passes most rows. The rest fail on member numbers given to two people and on emails used twice. Many phones have no `+` or `00`, and most of those start with the code of the row's country. Some people marked Active have an end date that has passed. | The import takes only what the platform needs (R23). The board fixes the duplicates before a real import. |
 | BAN's statuses come from its statutes: Active, Active (fees due), **Suspended (= did not pay)**, Excluded (by the general assembly), Resigned. | Mapped to the platform's statuses (see "Statuses"). |
 | Today an expired member stays active for a week, is deactivated after three months, and must then apply again. | Not copied: see ADR-004 in [ADR.md](ADR.md). |
 | The data is messy: four date formats, phones with `00`, `(+34)`, spaces or no prefix, "Not Available" instead of an address, first name and surname swapped, duplicate rows. | The seed (M1) and the importer (R23) reproduce and handle this mess. |
@@ -401,8 +401,8 @@ The MVP was built in these milestones, all merged. Their full plans and "Done wh
 | Needs | From | For |
 |---|---|---|
 | BAN's Stripe account (live keys, and an export of past payments) | the BAN president | going live, and cleaning up the real list |
-| The 37 member numbers given to two people each, and the 4 emails used twice, in the members list | the BAN secretary | importing those members (R23) |
-| Whether the 47 people marked Active whose end date has passed have paid | the BAN treasurer | their end dates, before a real import (R23) |
+| The member numbers given to two people each, and the emails used twice, in the members list | the BAN secretary | importing those members (R23) |
+| Whether the people marked Active whose end date has passed have paid | the BAN treasurer | their end dates, before a real import (R23) |
 | Whether to import the real members list at all, and how members are told | the board | go-live (R23) |
 | Where the BAN website and domain are hosted, and whether it can send email | the BAN president | going live, real emails |
 | Which mailing list "Added to ML" in the members list means, and the real list names | the board | the lists and the to-do (R11, R18) |

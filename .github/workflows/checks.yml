@@ -4,6 +4,10 @@ on:
   pull_request:
   push:
 
+# The checks only read the code.
+permissions:
+  contents: read
+
 jobs:
   checks:
     name: Checks

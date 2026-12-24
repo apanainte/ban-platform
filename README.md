@@ -20,7 +20,7 @@ The MVP is complete: milestones M0 to M7 are merged (the last on 2026-12-09). Th
 | [docs/test-cases.md](docs/test-cases.md) | Which tests check each requirement, the gaps, and manual test cases for the demo |
 | [docs/deploy.md](docs/deploy.md) | The online demo: what was set up, how to keep it running, the steps to go live |
 | [docs/go-live-decisions.md](docs/go-live-decisions.md) | A note for the BAN board: where the platform stands and what it must decide |
-| [docs/members-list-cleanup.md](docs/members-list-cleanup.md) | What the secretary and treasurer fix in the members list before a real import (counts only) |
+| [docs/members-list-cleanup.md](docs/members-list-cleanup.md) | What the secretary and treasurer fix in the members list before a real import (no counts or names) |
 | [AGENTS.md](AGENTS.md) | The rules for every agent: data, git, how to work |
 
 ## Stack
