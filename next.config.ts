@@ -10,8 +10,8 @@ const nextConfig: NextConfig = {
     agentUpgrade: false,
   },
   // Browser protection headers on every page (security review, 2026-12-20).
-  // No full script policy: Next.js and Stripe Checkout need inline scripts,
-  // so the policy only stops framing, plugins and a changed base address.
+  // No script policy yet: Next.js renders inline scripts, which would need
+  // nonces. The policy only stops framing, plugins and a changed base address.
   async headers() {
     return [
       {
