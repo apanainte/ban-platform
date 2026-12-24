@@ -34,7 +34,7 @@ The person must have applied or been imported first, and not be cancelled or sus
 ## Vercel
 
 - Team: BEST Alumni Network.
-- Project: `ban-platform`, from `apanainte/ban-platform`.
+- Project: `ban-platform`, from `bestalumninetwork/ban-platform`.
 - Production branch: `main`.
 - Production URL: `https://ban-platform.vercel.app`.
 - Function region: Frankfurt (`fra1`), set in `vercel.json`, so the server is next to the database. Until 7 December 2026 the functions ran in Washington (`iad1`), the default, and every database call crossed the Atlantic.
