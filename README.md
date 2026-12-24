@@ -19,6 +19,7 @@ The MVP is complete: milestones M0 to M7 are merged (the last on 2026-12-09). Th
 | [docs/emails.md](docs/emails.md) | The text of every email, word for word |
 | [docs/test-cases.md](docs/test-cases.md) | Which tests check each requirement, the gaps, and manual test cases for the demo |
 | [docs/deploy.md](docs/deploy.md) | The online demo: what was set up, how to keep it running, the steps to go live |
+| [docs/minutes/2026-12-23-board-meeting.md](docs/minutes/2026-12-23-board-meeting.md) | The minutes of the 2026-12-23 meeting: decisions, actions and open points |
 | [docs/presentations/2026-12-23-board-meeting.html](docs/presentations/2026-12-23-board-meeting.html) | The presentation of the 2026-12-23 board meeting, as shown that day and not updated since (download it and open it in a browser) |
 | [docs/go-live-decisions.md](docs/go-live-decisions.md) | A note for the BAN board: where the platform stands and what it must decide |
 | [docs/members-list-cleanup.md](docs/members-list-cleanup.md) | What the secretary and treasurer fix in the members list before a real import (no counts or names) |
