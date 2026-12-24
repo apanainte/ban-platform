@@ -401,8 +401,8 @@ The MVP was built in these milestones, all merged. Their full plans and "Done wh
 | Needs | From | For |
 |---|---|---|
 | BAN's Stripe account (live keys, and an export of past payments) | the BAN president | going live, and cleaning up the real list |
-| The 37 member numbers given to two people each, and the 4 emails used twice, in the members list | the BAN secretary | importing those members (R23) |
-| Whether the 47 people marked Active whose end date has passed have paid | the BAN treasurer | their end dates, before a real import (R23) |
+| The member numbers given to two people each, and the emails used twice, in the members list | the BAN secretary | importing those members (R23) |
+| Whether the people marked Active whose end date has passed have paid | the BAN treasurer | their end dates, before a real import (R23) |
 | Whether to import the real members list at all, and how members are told | the board | go-live (R23) |
 | Where the BAN website and domain are hosted, and whether it can send email | the BAN president | going live, real emails |
 | Which mailing list "Added to ML" in the members list means, and the real list names | the board | the lists and the to-do (R11, R18) |
