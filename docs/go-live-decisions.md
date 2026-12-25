@@ -32,7 +32,7 @@ Each question has a recommended answer.
 1. **Should a member keep access for a while after their year ends?** Today access stops the next day. *Recommended: yes, 30 days, with a reminder email, as the statutes' "Active (fees due)" suggests.*
 2. **Which board members may do what in the admin area?** Today every admin can do everything. *Recommended: keep it that way at the start, with two or three admins.*
 3. **Where does the platform live?** *Recommended: at members.bestalumni.net, with emails sent from a bestalumni.net address.*
-4. **Free hosting with our own backups, or about €280 a year for a paid database with backups included?** *Recommended: free, run on BAN's Google Workspace, with a nightly copy of the data kept on BAN's Google Drive.*
+4. **Free hosting with our own backups, or about €280 a year for a paid database with backups included?** *Recommended: free, run on BAN's Google Workspace, with a nightly copy of the data kept on BAN's Google Drive.* *Update, 2026-12-23: the IT team now proposes free until real members' data goes in, then the paid database (docs/ADR.md, ADR-032).*
 5. **Who in BAN is responsible for data protection (GDPR)?** Members who are brought in from the current list gave their consent on the old form. *Recommended: name one board member, who also decides whether those members are asked to confirm their consent when they first sign in.*
 6. **One fee for everyone?** *Recommended: yes, €10 a year, until the board decides otherwise.*
 7. **How are members told about the new platform, and when?** *Recommended: one email from the board once the list is clean and a test with one board member has passed.*
